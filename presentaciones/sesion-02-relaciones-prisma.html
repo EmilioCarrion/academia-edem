@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sesión 2: Prisma avanzado — relaciones, queries, paginación y transacciones</title>
+
+  <link rel="stylesheet" href="node_modules/reveal.js/dist/reset.css" />
+  <link rel="stylesheet" href="node_modules/reveal.js/dist/reveal.css" />
+
+  <link rel="stylesheet" href="node_modules/@fontsource/archivo/400.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/archivo/500.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/archivo/600.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/archivo/700.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/big-shoulders-display/700.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/big-shoulders-display/800.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/space-mono/400.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/space-mono/700.css" />
+
+  <link rel="stylesheet" href="theme/academia-theme.css" />
+</head>
+<body>
+  <div class="reveal">
+    <div class="reg-tick tl"></div>
+    <div class="reg-tick tr"></div>
+    <div class="reg-tick bl"></div>
+    <div class="reg-tick br"></div>
+
+    <div class="titleblock">
+      <div class="tb-cell">
+        <div class="tb-label">SESIÓN</div>
+        <div class="tb-value">02</div>
+      </div>
+      <div class="tb-cell tb-grow">
+        <div class="tb-label">PROYECTO</div>
+        <div class="tb-value">ACADEMIA — PRISMA AVANZADO: RELACIONES Y TRANSACCIONES</div>
+      </div>
+    </div>
+
+    <div class="slides">
+
+      <!-- PORTADA -->
+      <section class="slide-title">
+        <p class="kicker">Bloque: ORMs, APIs REST y Seguridad</p>
+        <h1>Sesión 2</h1>
+        <h2>Prisma avanzado: relaciones, queries, paginación y transacciones</h2>
+        <p class="meta">Miércoles 25 de noviembre · Proyecto guía: Academ<span class="brand-ia">IA</span></p>
+        <aside class="notes">
+          10 min: no lo expliques tú. Pide a 2-3 personas al azar "¿qué es
+          un ORM?" y "¿qué genera prisma migrate dev?" para detectar quién
+          se quedó atrás el lunes. Pregunta quién no terminó la práctica de
+          Category + published — si son muchos, dales 10 min extra ahora en
+          vez de construir sobre una base rota.
+        </aside>
+      </section>
+
+      <!-- SECCIÓN 01 -->
+      <section class="slide-section">
+        <span class="section-number">01</span>
+        <h2>Relaciones en Prisma: 1:1, 1:N, N:M</h2>
+        <aside class="notes">
+          30 min. Repaso rápido de los tres tipos de relación en un modelo
+          relacional antes de verlo en Prisma.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">Concepto</span>
+        <h2>1:1 y 1:N</h2>
+        <ul>
+          <li>1:1 — <code>Profile</code> ↔ <code>User</code>: el <code>@unique</code> en la FK es lo que la distingue de una 1:N</li>
+          <li>1:N ya conocida: <code>Course.instructorId</code> → <code>User</code></li>
+          <li>1:N nueva de hoy: <code>Category</code> → <code>Course</code> (<code>categoryId</code> opcional)</li>
+        </ul>
+        <aside class="notes">
+          No vamos a implementar Profile hoy, solo para contraste — buen
+          ejercicio extra si sobra tiempo al final. categoryId es Int?
+          porque un curso puede no tener categoría todavía: remarcar que es
+          una decisión de negocio, no una limitación técnica.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>N:M: implícita vs explícita</h2>
+        <div class="compare-grid compare-2">
+          <div class="callout">
+            <p class="callout-label">Implícita</p>
+            <pre><code data-trim class="language-prisma">model User {
+  enrolledCourses Course[]
+    @relation("Enrollments")
+}
+model Course {
+  enrolledStudents User[]
+    @relation("Enrollments")
+}</code></pre>
+          </div>
+          <div class="callout">
+            <p class="callout-label">Explícita</p>
+            <pre><code data-trim class="language-prisma">model Enrollment {
+  userId   Int
+  courseId Int
+  user   User
+  course Course
+}</code></pre>
+          </div>
+        </div>
+        <aside class="notes">
+          Implícita: Prisma gestiona la tabla intermedia, válida solo si la
+          relación no necesita datos propios. Explícita: tú defines el
+          modelo intermedio — necesario en cuanto quieres guardar algo sobre
+          la inscripción en sí.
+        </aside>
+      </section>
+
+      <section class="slide-question">
+        <span class="badge badge-pregunta">Pregunta</span>
+        <p class="question-text">
+          ¿Cuándo NO nos sirve la forma implícita para inscripciones?
+        </p>
+        <aside class="notes">
+          Respuesta esperada: en cuanto queremos guardar datos sobre la
+          inscripción misma (fecha, estado, nota final) necesitamos la
+          forma explícita. Es el punto pedagógico central del bloque de
+          relaciones — el criterio (¿la relación necesita datos propios?)
+          es transferible a Sequelize, TypeORM o cualquier otro ORM.
+        </aside>
+      </section>
+
+      <!-- SECCIÓN 02 -->
+      <section class="slide-section">
+        <span class="section-number">02</span>
+        <h2>Modelar N:M explícito: Enrollment</h2>
+        <aside class="notes">30 min.</aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>El modelo Enrollment</h2>
+        <pre><code data-trim data-line-numbers class="language-prisma">model Enrollment {
+  id         Int              @id @default(autoincrement())
+  userId     Int
+  courseId   Int
+  status     EnrollmentStatus @default(ACTIVE)
+  grade      Int?
+  user       User             @relation(fields: [userId], references: [id])
+  course     Course           @relation(fields: [courseId], references: [id])
+
+  @@unique([userId, courseId])
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}</code></pre>
+        <aside class="notes">
+          También añadimos enrollments Enrollment[] en User y Course, y
+          maxSeats Int @default(20) en Course — lo usamos luego en la
+          transacción para controlar el aforo.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">Concepto</span>
+        <h2>Piezas nuevas del modelo</h2>
+        <ul>
+          <li><code>@@unique([userId, courseId])</code>: regla de negocio aplicada en la base de datos, no solo en código</li>
+          <li><code>maxSeats</code> en <code>Course</code>: se usa luego para controlar el aforo</li>
+          <li><code>grade</code> es <code>Int?</code> porque no existe hasta que el curso se completa</li>
+        </ul>
+        <aside class="notes">Timing: 16:10–16:40.</aside>
+      </section>
+
+      <section class="slide-question">
+        <span class="badge badge-pregunta">Pregunta</span>
+        <p class="question-text">
+          ¿Por qué <code>@@unique</code> y no simplemente comprobarlo en el
+          código antes de crear la fila?
+        </p>
+        <aside class="notes">
+          Gancho para "condición de carrera": si dos requests llegan casi a
+          la vez, ambos pueden pasar la comprobación en código antes de que
+          ninguno haya insertado. La constraint en DB es la única garantía
+          real. Se conecta directamente con las transacciones más adelante.
+        </aside>
+      </section>
+
+      <!-- SECCIÓN 03 -->
+      <section class="slide-section">
+        <span class="section-number">03</span>
+        <h2>Migración + actualizar seed</h2>
+        <aside class="notes">30 min, tras el descanso de 16:40–16:55.</aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>Migrar y revisar el SQL generado</h2>
+        <pre><code data-trim class="language-bash">npx prisma migrate dev --name add_enrollments</code></pre>
+        <pre><code data-trim class="language-sql">ALTER TABLE "Enrollment"
+  ADD CONSTRAINT "Enrollment_userId_courseId_key"
+  UNIQUE ("userId", "courseId");</code></pre>
+        <aside class="notes">
+          Revisar en pantalla la clave foránea compuesta y el UNIQUE
+          constraint generados — no solo el resultado, el SQL en sí.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>Seed: añadir inscripciones</h2>
+        <pre><code data-trim class="language-typescript">const enrollment = await prisma.enrollment.create({
+  data: {
+    userId: student.id,
+    courseId: course.id,
+    status: 'ACTIVE',
+  },
+});</code></pre>
+        <aside class="notes">
+          Extiende src/seed-manual.ts de la sesión 1 — mismo patrón, ahora
+          con inscripciones.
+        </aside>
+      </section>
+
+      <section class="slide-demo">
+        <span class="badge badge-demo">Demo en vivo</span>
+        <h2>Ejecutar el seed dos veces seguidas</h2>
+        <aside class="notes">
+          Demo en vivo obligatoria, no simularla. Sin limpiar la DB, ejecutar
+          el seed dos veces: van a ver el error de @@unique violado en el
+          segundo enrollment.create con el mismo userId/courseId. Es la
+          demostración perfecta de por qué la constraint importa.
+        </aside>
+      </section>
+
+      <!-- SECCIÓN 04 -->
+      <section class="slide-section">
+        <span class="section-number">04</span>
+        <h2>Queries con relaciones</h2>
+        <aside class="notes">35 min.</aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>include vs select</h2>
+        <div class="compare-grid compare-2">
+          <div class="callout">
+            <p class="callout-label">include</p>
+            <pre><code data-trim class="language-typescript">prisma.user.findUnique({
+  where: { id },
+  include: {
+    enrollments: { include: { course: true } },
+  },
+});</code></pre>
+          </div>
+          <div class="callout">
+            <p class="callout-label">select</p>
+            <pre><code data-trim class="language-typescript">prisma.enrollment.findMany({
+  where: { userId },
+  select: {
+    status: true,
+    course: { select: { title: true } },
+  },
+});</code></pre>
+          </div>
+        </div>
+        <aside class="notes">
+          include = "todo lo del modelo actual + esta relación", select =
+          "solo estos campos". select preferible cuando el payload de una
+          API debe controlarse — menos datos viajando, menos riesgo de
+          exponer campos sensibles (se conecta con sesión 5, "excessive data
+          exposure"). Mención rápida: también se puede filtrar por campos de
+          una relación, ej. category: { name: 'Backend' } o enrollments:
+          { some: { status: 'COMPLETED' } } — se ve en el editor si hay
+          tiempo.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>Nested writes: connect vs connectOrCreate</h2>
+        <div class="compare-grid compare-2">
+          <div class="callout">
+            <p class="callout-label">connect</p>
+            <pre><code data-trim class="language-typescript">prisma.enrollment.create({
+  data: {
+    status: 'ACTIVE',
+    user: {
+      connect: { id: student.id },
+    },
+    course: {
+      connect: { id: course.id },
+    },
+  },
+});</code></pre>
+          </div>
+          <div class="callout">
+            <p class="callout-label">connectOrCreate</p>
+            <pre><code data-trim class="language-typescript">prisma.course.create({
+  data: {
+    title: 'Testing con Vitest',
+    category: {
+      connectOrCreate: {
+        where: { name: 'Testing' },
+        create: { name: 'Testing' },
+      },
+    },
+  },
+});</code></pre>
+          </div>
+        </div>
+        <aside class="notes">
+          connect = relacionar con un registro que YA existe.
+          connectOrCreate suele generar un "ajá" en clase — muy útil en
+          formularios donde el usuario puede escribir una categoría nueva o
+          elegir una existente. Vale la pena pararse 2-3 min con el ejemplo
+          hablado de un formulario de alta de curso.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>_count: contar relaciones sin traerlas</h2>
+        <pre><code data-trim class="language-typescript">prisma.course.findMany({
+  select: {
+    title: true,
+    _count: { select: { enrollments: true } },
+  },
+});</code></pre>
+        <aside class="notes">
+          Útil para dashboards ("cuántos inscritos tiene cada curso") sin
+          traer todas las filas de Enrollment y contarlas en memoria.
+        </aside>
+      </section>
+
+      <!-- SECCIÓN 05 -->
+      <section class="slide-section">
+        <span class="section-number">05</span>
+        <h2>Paginación: offset vs cursor</h2>
+        <aside class="notes">25 min, tras el descanso de 18:00–18:10.</aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>skip/take vs cursor/take</h2>
+        <div class="compare-grid compare-2">
+          <div class="callout">
+            <p class="callout-label">Offset</p>
+            <pre><code data-trim class="language-typescript">prisma.course.findMany({
+  skip: (page - 1) * pageSize,
+  take: pageSize,
+  orderBy: { createdAt: 'desc' },
+});</code></pre>
+          </div>
+          <div class="callout">
+            <p class="callout-label">Cursor</p>
+            <pre><code data-trim class="language-typescript">prisma.course.findMany({
+  take: 10,
+  skip: 1, // saltar el propio cursor
+  cursor: { id: lastSeenCourseId },
+  orderBy: { id: 'asc' },
+});</code></pre>
+          </div>
+        </div>
+        <aside class="notes">
+          Offset: simple, permite ir directo a la página 5; pero "page
+          drift" si se inserta/borra mientras alguien pagina, y skip grande
+          es lento en tablas enormes. Cursor: estable ante inserciones/
+          borrados, usa el índice; pero no permite saltar a una página
+          arbitraria. Regla práctica: scroll infinito/feeds → cursor-based;
+          panel de administración con paginación numerada → offset-based si
+          la tabla no es gigante. Se van a topar con esto en sesión 3 al
+          diseñar el endpoint de listado.
+        </aside>
+      </section>
+
+      <!-- SECCIÓN 06 -->
+      <section class="slide-section">
+        <span class="section-number">06</span>
+        <h2>Transacciones y el problema N+1</h2>
+        <aside class="notes">25 min.</aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">Concepto</span>
+        <h2>$transaction: dos formas</h2>
+        <ul>
+          <li>Forma en array: varias operaciones independientes, todas o ninguna</li>
+          <li>Forma interactiva: cuando una operación depende del resultado de la anterior</li>
+          <li>Nuestro caso — comprobar aforo (<code>maxSeats</code>) antes de inscribir → interactiva</li>
+        </ul>
+        <aside class="notes">
+          Si preguntan por isolation levels: existen, Prisma permite
+          configurarlos, pero es tema para profundizar más adelante — hoy
+          se quedan con: si varias operaciones deben ser atómicas, van
+          dentro de $transaction.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>Transacción interactiva: controlar aforo</h2>
+        <pre><code data-trim data-line-numbers class="language-typescript">async function enrollStudent(userId: number, courseId: number) {
+  return prisma.$transaction(async (tx) => {
+    const course = await tx.course.findUniqueOrThrow({ where: { id: courseId } });
+    const current = await tx.enrollment.count({ where: { courseId } });
+
+    if (current >= course.maxSeats) throw new Error('Curso completo');
+
+    return tx.enrollment.create({
+      data: { userId, courseId, status: 'ACTIVE' },
+    });
+  });
+}</code></pre>
+        <aside class="notes">
+          Conecta con la pregunta de @@unique/condición de carrera de antes.
+          La transacción no elimina duplicados exactos por sí sola (eso lo
+          evita @@unique), pero sí evita que el conteo de aforo quede
+          inconsistente si dos inscripciones llegan casi a la vez sobre el
+          mismo curso.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>El problema N+1</h2>
+        <div class="compare-grid compare-2">
+          <div class="callout callout-bad">
+            <p class="callout-label">✗ 101 queries con 100 estudiantes</p>
+            <pre><code data-trim class="language-typescript">const users = await prisma.user.findMany({
+  where: { role: 'STUDENT' },
+});
+
+for (const u of users) {
+  const e = await prisma.enrollment
+    .findMany({
+      where: { userId: u.id },
+    });
+}</code></pre>
+          </div>
+          <div class="callout callout-good">
+            <p class="callout-label">✓ 1 sola query</p>
+            <pre><code data-trim class="language-typescript">const users = await prisma.user.findMany({
+  where: { role: 'STUDENT' },
+  include: { enrollments: true },
+});</code></pre>
+          </div>
+        </div>
+        <aside class="notes">
+          Cómo detectarlo en la práctica: activar el logging de queries de
+          Prisma (log: ['query']) y contar cuántas se disparan.
+        </aside>
+      </section>
+
+      <section class="slide-demo">
+        <span class="badge badge-demo">Demo en vivo</span>
+        <h2>log: ['query'] — contar las queries en vivo</h2>
+        <aside class="notes">
+          Demo en vivo obligatoria, no solo teoría. Ejecutar primero la
+          versión mala con el logging activo y que vean en terminal la
+          ráfaga de queries repetidas. Luego la versión buena con include y
+          que vean una sola query con el JOIN. El contraste visual en la
+          terminal es lo que fija el concepto.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-practica">Práctica</span>
+        <h2>Práctica guiada</h2>
+        <ol>
+          <li>Crear ≥3 <code>Enrollment</code> con <code>connect</code>, cubriendo los 3 estados</li>
+          <li>Query con <code>_count</code>: título + nº de inscritos por curso</li>
+          <li>Implementar <code>enrollStudent</code> y probarla con <code>maxSeats: 1</code></li>
+          <li>Activar <code>log: ['query']</code> y comprobar que el punto 2 es 1 sola query</li>
+        </ol>
+        <p class="done-criteria">✓ Hecho cuando: el segundo intento de inscripción sobre un curso con <code>maxSeats: 1</code> falla de forma controlada (no revienta el proceso, se captura el error)</p>
+        <aside class="notes">
+          20 min es ambicioso para 4 puntos — si vas corto, prioriza 1 y 3
+          (conectan directo con transacciones) y deja el punto 4 como tarea
+          para antes del jueves.
+        </aside>
+      </section>
+
+      <!-- CIERRE -->
+      <section class="slide-section slide-closing">
+        <h2>Resumen de la sesión</h2>
+        <ul>
+          <li>Cuándo una relación N:M necesita modelo explícito</li>
+          <li>Diferencia entre include y select</li>
+          <li>Por qué usar cursor-based en listados grandes</li>
+          <li>Qué es el problema N+1 y cómo se ve en los logs</li>
+        </ul>
+        <aside class="notes">
+          Pedir que lo digan ellos, no darlo tú. Adelanto sesión 3 (26 nov):
+          vamos a exponer todo esto como una API REST de verdad con Express
+          — diseño de endpoints, capas (controlador/servicio/repositorio),
+          validación con Zod y manejo de errores centralizado. El modelo de
+          datos de hoy es exactamente lo que se va a exponer mañana.
+        </aside>
+      </section>
+
+    </div>
+  </div>
+
+  <script src="node_modules/reveal.js/dist/reveal.js"></script>
+  <script src="node_modules/reveal.js/dist/plugin/notes.js"></script>
+  <script src="node_modules/reveal.js/dist/plugin/highlight.js"></script>
+  <script>
+    Reveal.initialize({
+      width: 1280,
+      height: 720,
+      margin: 0.08,
+      minScale: 0.2,
+      maxScale: 2.0,
+      hash: true,
+      controls: true,
+      progress: true,
+      slideNumber: 'c/t',
+      transition: 'fade',
+      transitionSpeed: 'fast',
+      plugins: [ RevealHighlight, RevealNotes ],
+    });
+  </script>
+</body>
+</html>

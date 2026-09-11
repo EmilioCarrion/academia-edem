@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sesión 6: Testing Backend</title>
+
+  <link rel="stylesheet" href="node_modules/reveal.js/dist/reset.css" />
+  <link rel="stylesheet" href="node_modules/reveal.js/dist/reveal.css" />
+
+  <link rel="stylesheet" href="node_modules/@fontsource/archivo/400.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/archivo/500.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/archivo/600.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/archivo/700.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/big-shoulders-display/700.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/big-shoulders-display/800.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/space-mono/400.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/space-mono/700.css" />
+
+  <link rel="stylesheet" href="theme/academia-theme.css" />
+</head>
+<body>
+  <div class="reveal">
+    <div class="reg-tick tl"></div>
+    <div class="reg-tick tr"></div>
+    <div class="reg-tick bl"></div>
+    <div class="reg-tick br"></div>
+
+    <div class="titleblock">
+      <div class="tb-cell">
+        <div class="tb-label">SESIÓN</div>
+        <div class="tb-value">06</div>
+      </div>
+      <div class="tb-cell tb-grow">
+        <div class="tb-label">PROYECTO</div>
+        <div class="tb-value">ACADEMIA — TESTING BACKEND</div>
+      </div>
+    </div>
+
+    <div class="slides">
+
+      <!-- ================================================================
+           PORTADA
+           ================================================================ -->
+      <section class="slide-title">
+        <p class="kicker">Bloque: ORMs, APIs REST y Seguridad + Testing Backend</p>
+        <h1>Sesión 6</h1>
+        <h2>Testing Backend</h2>
+        <p class="meta">Lunes 14 de diciembre · Proyecto guía: Academ<span class="brand-ia">IA</span></p>
+        <aside class="notes">
+          Retoma literalmente la promesa del 1 de diciembre: "la arquitectura
+          en capas y separar app.ts de server.ts no era gratis, hoy se cobra
+          esa inversión". Pregunta quién ha tocado el proyecto en estas dos
+          semanas y resuelve bloqueos de setup ahora, no durante la sesión.
+          Hoy no se añade funcionalidad: se testea CRUD, auth, autorización
+          (RBAC + ownership) y las protecciones de la sesión 5.
+        </aside>
+      </section>
+
+      <!-- ================================================================
+           SECCIÓN — Por qué testear
+           ================================================================ -->
+      <section class="slide-section">
+        <span class="section-number">01</span>
+        <h2>¿Por qué testear?</h2>
+        <aside class="notes">
+          10 min. No es "probarlo a mano con Postman otra vez" — es
+          repetible, detecta regresiones y documenta el comportamiento
+          esperado.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">Concepto</span>
+        <h2>Un test no es un Postman más lento</h2>
+        <ul>
+          <li>Corre en segundos, de forma repetible, sin depender de que alguien recuerde el caso límite</li>
+          <li>Detecta regresiones: si en 3 meses rompéis la autorización de la sesión 4, lo sabréis al instante</li>
+          <li>Es documentación viva: un test bien nombrado explica qué espera el sistema</li>
+        </ul>
+        <aside class="notes">
+          Dejar que se quejen un poco de lo tedioso de probar todo a mano
+          antes de entrar en materia — conecta mejor la motivación.
+        </aside>
+      </section>
+
+      <!-- ================================================================
+           SECCIÓN — Pirámide de testing
+           ================================================================ -->
+      <section class="slide-section">
+        <span class="section-number">02</span>
+        <h2>La pirámide de testing</h2>
+        <aside class="notes">
+          20 min. No todos los tests deben ser del mismo tipo — la mezcla es
+          lo que da velocidad + confianza a la vez.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">Comparativa</span>
+        <h2>Unit · Integration · E2E</h2>
+        <div class="compare-grid compare-3">
+          <div class="card">
+            <h3>Unit</h3>
+            <p>Una función/clase aislada, dependencias mockeadas. Muy rápida (ms), confianza baja-media.</p>
+            <p class="card-note">Hoy: sí — capa de servicios</p>
+          </div>
+          <div class="card">
+            <h3>Integration</h3>
+            <p>Varias capas juntas: ruta → controller → service → repo → DB real. Media, confianza alta.</p>
+            <p class="card-note">Hoy: sí — con Supertest</p>
+          </div>
+          <div class="card">
+            <h3>E2E</h3>
+            <p>Todo el sistema, navegador/cliente real. Lenta, muy alta confianza pero frágil.</p>
+            <p class="card-note">Hoy: no — fuera de alcance de backend</p>
+          </div>
+        </div>
+        <aside class="notes">
+          Pregunta con intención: "¿por qué no hacer solo tests de
+          integración, si dan más confianza?" → son más lentos y más
+          difíciles de aislar (si falla uno, cuesta más saber cuál de las 4
+          capas es la culpable). Ningún tipo sustituye al otro: muchos unit
+          en la base, menos integration en los flujos críticos, e2e ni se
+          toca hoy.
+        </aside>
+      </section>
+
+      <!-- ================================================================
+           SECCIÓN — Setup de Vitest
+           ================================================================ -->
+      <section class="slide-section">
+        <span class="section-number">03</span>
+        <h2>Setup de Vitest</h2>
+        <aside class="notes">
+          30 min. Objetivo del bloque: solo ver el ciclo escribir test →
+          npm run test → verde/rojo funcionando, sin ruido añadido.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>Instalar y configurar</h2>
+        <pre><code data-trim class="language-bash">npm install -D vitest supertest @types/supertest</code></pre>
+        <pre><code data-trim class="language-typescript">// vitest.config.ts
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  test: { environment: 'node', globals: false },
+});</code></pre>
+        <aside class="notes">
+          globals: false porque preferimos imports explícitos de
+          describe/it/expect. Scripts en package.json: "test": "vitest run",
+          "test:watch": "vitest".
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>Primer test: describe / it / expect</h2>
+        <pre><code data-trim data-line-numbers class="language-typescript">// src/utils/slugify.test.ts
+import { describe, it, expect } from 'vitest';
+import { slugify } from './slugify';
+
+describe('slugify', () => {
+  it('convierte espacios en guiones y pasa a minúsculas', () => {
+    expect(slugify('Testing con Vitest')).toBe('testing-con-vitest');
+  });
+});</code></pre>
+        <aside class="notes">
+          Caso sintético sin dependencias antes de meterse con mocks o DB. Si
+          no hay una función tan simple a mano en AcademIA, crearla como
+          excusa (un slug para URLs de curso es útil de verdad). Matchers
+          comunes: toBe (igualdad estricta), toEqual (igualdad profunda),
+          toThrow, toHaveBeenCalledWith. Ejecutar npm run test en vivo.
+        </aside>
+      </section>
+
+      <!-- ================================================================
+           SECCIÓN — Unit testing con mocks
+           ================================================================ -->
+      <section class="slide-section">
+        <span class="section-number">04</span>
+        <h2>Unit testing de servicios</h2>
+        <aside class="notes">
+          35 min. Aquí se cobra la arquitectura en capas de la sesión 3:
+          testear coursesService.updateCourse sin tocar la DB ni Express,
+          mockeando coursesRepository.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>vi.mock del repositorio</h2>
+        <pre><code data-trim data-line-numbers class="language-typescript">vi.mock('../repositories/courses.repository');
+
+describe('coursesService.updateCourse', () => {
+  beforeEach(() => vi.resetAllMocks());
+
+  it('lanza 403 si el usuario no es dueño ni admin', async () => {
+    vi.mocked(coursesRepository.findById).mockResolvedValue({
+      id: 1,
+      instructorId: 99,
+    } as any);
+
+    await expect(
+      coursesService.updateCourse(1, 42, 'INSTRUCTOR', { title: 'x' }),
+    ).rejects.toThrow(AppError);
+  });
+});</code></pre>
+        <aside class="notes">
+          El "as any" es intencional: solo necesitamos los campos que la
+          función usa (instructorId), no un Course completo — trade-off
+          aceptado, no descuido. Este test cubre exactamente la regla
+          "ownership O admin" de la sesión 4, en milisegundos, sin Postgres.
+          Pregunta de comprensión: "¿y si mockeáramos PrismaClient
+          directamente?" → seguiría siendo válido, pero más acoplado a
+          Prisma que a vuestra interfaz (findById). Mockear vuestra propia
+          capa da tests más estables.
+        </aside>
+      </section>
+
+      <!-- ================================================================
+           SECCIÓN — Integration testing con Supertest
+           ================================================================ -->
+      <section class="slide-section">
+        <span class="section-number">05</span>
+        <h2>Integration testing con Supertest</h2>
+        <aside class="notes">
+          30 min. Prueba la pila completa: ruta → middleware → controller →
+          service → repository → Prisma real contra una DB de test.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>Supertest envuelve la app, sin puerto</h2>
+        <pre><code data-trim data-line-numbers class="language-typescript">describe('GET /api/v1/courses', () => {
+  beforeEach(async () => {
+    await prisma.enrollment.deleteMany();
+    await prisma.course.deleteMany();
+    await prisma.category.deleteMany();
+    await prisma.user.deleteMany();
+  });
+
+  it('devuelve solo los cursos publicados', async () => {
+    const i = await prisma.user.create({ data: { email: 'i@test.dev',
+      name: 'I', password: 'x', role: 'INSTRUCTOR' } });
+    await prisma.course.create({ data: { title: 'Publicado', price: 10,
+      published: true, instructorId: i.id } });
+
+    const res = await request(app).get('/api/v1/courses');
+
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveLength(1);
+  });
+});</code></pre>
+        <aside class="notes">
+          app.ts exporta la app de Express sin app.listen() (sesión 3) —
+          Supertest simula requests HTTP en memoria. Contraste con la slide
+          anterior: aquí SÍ hay DB real (prisma.user.create inserta de
+          verdad). Es la parte de la pirámide con más confianza: prueba
+          también las constraints de la sesión 2 (@@unique, FKs) que un mock
+          nunca detectaría rotas. Caso extra mencionado: GET a un id
+          inexistente devuelve 404.
+        </aside>
+      </section>
+
+      <!-- ================================================================
+           SECCIÓN — Testear rutas JWT
+           ================================================================ -->
+      <section class="slide-section">
+        <span class="section-number">06</span>
+        <h2>Testear rutas protegidas por JWT</h2>
+        <aside class="notes">
+          25 min. Para requireAuth/requireRole necesitamos generar tokens
+          válidos en los tests, sin pasar por un login real cada vez.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>Token de test + ruta protegida</h2>
+        <pre><code data-trim class="language-typescript">// src/test-utils/auth.ts
+export function generateTestToken(payload: {
+  sub: string; role: 'STUDENT' | 'INSTRUCTOR' | 'ADMIN';
+}) {
+  return jwt.sign(payload, process.env.JWT_SECRET!, { expiresIn: '1h' });
+}</code></pre>
+        <pre><code data-trim data-line-numbers class="language-typescript">it('devuelve 403 si el token es de un STUDENT', async () => {
+  const token = generateTestToken({ sub: '1', role: 'STUDENT' });
+
+  const res = await request(app)
+    .post('/api/v1/courses')
+    .set('Authorization', `Bearer ${token}`)
+    .send({ title: 'x', price: 10 });
+
+  expect(res.status).toBe(403);
+});</code></pre>
+        <aside class="notes">
+          Diagnóstico clave: si el JWT_SECRET de test no coincide con el que
+          usa la app al arrancar (.env.test mal cargado), jwt.verify falla
+          con 401 en TODOS los tests protegidos aunque el resto esté bien.
+          Primera pregunta ante cualquier 401 inesperado aquí: "¿seguro que
+          el proceso de test lee el mismo JWT_SECRET?". Preparar de
+          antemano un caso de 401 provocado a propósito para demostrarlo.
+          También existen: sin token → 401; rol/ownership correcto → 201.
+        </aside>
+      </section>
+
+      <!-- ================================================================
+           SECCIÓN — DB de test
+           ================================================================ -->
+      <section class="slide-section">
+        <span class="section-number">07</span>
+        <h2>Base de datos de test</h2>
+        <aside class="notes">
+          20 min. Estrategias de limpieza entre ejecuciones.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>Limpiar respetando el orden de FKs</h2>
+        <div class="compare-grid compare-2">
+          <div class="callout callout-bad">
+            <p class="callout-label">✗ Orden incorrecto</p>
+            <pre><code data-trim class="language-typescript">await prisma.user.deleteMany();
+await prisma.course.deleteMany();
+// FK constraint error</code></pre>
+          </div>
+          <div class="callout callout-good">
+            <p class="callout-label">✓ Orden correcto</p>
+            <pre><code data-trim class="language-typescript">await prisma.enrollment.deleteMany();
+await prisma.course.deleteMany();
+await prisma.category.deleteMany();
+await prisma.user.deleteMany();</code></pre>
+          </div>
+        </div>
+        <aside class="notes">
+          DATABASE_URL de .env.test debe apuntar a academia_test, NUNCA a la
+          DB de desarrollo — un deleteMany en beforeEach borraría datos con
+          los que estáis trabajando a mano. Enrollment → Course → Category →
+          User: se borra primero lo que depende de otras tablas. Mención
+          breve de alternativa avanzada: transacciones con rollback por test
+          (más rápido, más complejo de configurar con Prisma) — fuera de
+          alcance hoy, solo que sepan que existe para suites de cientos de
+          tests.
+        </aside>
+      </section>
+
+      <!-- ================================================================
+           DEMO EN VIVO
+           ================================================================ -->
+      <section class="slide-demo">
+        <span class="badge badge-demo">Demo en vivo</span>
+        <h2>npm run test — dos veces seguidas</h2>
+        <aside class="notes">
+          Correr la suite completa dos veces seguidas debe dar exactamente
+          el mismo resultado, sin datos residuales. Es la forma más rápida
+          de detectar un beforeEach mal ordenado o un test que depende del
+          orden de ejecución de otro (anti-patrón común y silencioso). Haced
+          que todos lo prueben en su máquina antes de seguir.
+        </aside>
+      </section>
+
+      <!-- ================================================================
+           SECCIÓN — Cobertura y CI
+           ================================================================ -->
+      <section class="slide-section">
+        <span class="section-number">08</span>
+        <h2>Cobertura de código y CI</h2>
+        <aside class="notes">
+          10 min. Mención breve, se retoma con detalle en el bloque de
+          DevOps del máster.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">Concepto</span>
+        <h2>Cobertura ≠ tests correctos</h2>
+        <ul>
+          <li>Dice qué líneas se ejecutaron, no si la lógica es correcta — un test sin <code>expect</code> útil puede dar 100%</li>
+          <li>Es una métrica de guía, no un objetivo en sí mismo</li>
+          <li>CI: la suite corre en cada push, un PR no se fusiona si falla</li>
+        </ul>
+        <aside class="notes">
+          npm install -D @vitest/coverage-v8, script "test:coverage":
+          "vitest run --coverage". Todo lo escrito hoy está pensado para
+          correr así, sin intervención manual — se profundiza en DevOps.
+        </aside>
+      </section>
+
+      <!-- ================================================================
+           SECCIÓN — Práctica final
+           ================================================================ -->
+      <section class="slide-section">
+        <span class="section-number">09</span>
+        <h2>Práctica final: suite completa</h2>
+        <aside class="notes">
+          25 min. Sobre vuestro propio AcademIA, no un proyecto de ejemplo.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-practica">Práctica</span>
+        <h2>Suite completa sobre Academ<span class="brand-ia">IA</span></h2>
+        <ol>
+          <li>2 tests unitarios de <code>coursesService</code> (mock del repo); al menos uno de error</li>
+          <li>3 tests de integración: un <code>GET</code> público, el mismo endpoint protegido sin token (401) y con rol/ownership correcto e incorrecto (403/200)</li>
+          <li>Limpieza con <code>beforeEach</code> respetando el orden de FKs</li>
+        </ol>
+        <p class="done-criteria">✓ Hecho cuando: <code>npm run test</code> pasa en verde corriendo la suite dos veces seguidas, sin datos residuales</p>
+        <aside class="notes">
+          Circular por la sala. El criterio de "dos veces seguidas" es
+          deliberado (ver demo anterior) — hacer que todos lo comprueben
+          antes de dar la práctica por cerrada.
+        </aside>
+      </section>
+
+      <!-- ================================================================
+           PREGUNTA DE SÍNTESIS
+           ================================================================ -->
+      <section class="slide-question">
+        <span class="badge badge-pregunta">Pregunta</span>
+        <p class="question-text">
+          Si tuvierais que elegir solo 3 tests para todo el proyecto por
+          falta de tiempo, ¿cuáles serían y por qué?
+        </p>
+        <aside class="notes">
+          No hay respuesta única — que respondan entre ellos, razonando en
+          riesgo/impacto (probablemente: login exitoso, un caso de
+          autorización fallida, y un CRUD básico). Warm-up antes de esta
+          pregunta: "¿por qué un unit test que mockea el repo no detectaría
+          un @@unique roto, y por qué un integration test sí?". Buen cierre
+          porque obliga a sintetizar todo el bloque en una decisión
+          concreta.
+        </aside>
+      </section>
+
+      <!-- ================================================================
+           CIERRE DEL BLOQUE COMPLETO
+           ================================================================ -->
+      <section class="slide-section slide-closing">
+        <h2>Cierre del bloque</h2>
+        <ul>
+          <li>Sesiones 1–2: ORMs y modelado con Prisma</li>
+          <li>Sesión 3: APIs REST en capas</li>
+          <li>Sesión 4: Autenticación y autorización</li>
+          <li>Sesión 5: Seguridad OWASP y hardening</li>
+          <li>Sesión 6: Testing — todo lo anterior, verificado automáticamente</li>
+        </ul>
+        <aside class="notes">
+          Cada sesión añadió una capa sobre la misma base de código
+          (AcademIA); hoy esa base queda verificada automáticamente. No hay
+          "próxima sesión" — es el cierre del bloque completo. Dejar que sea
+          la clase la que resuma en voz alta, no dártelo tú.
+        </aside>
+      </section>
+
+    </div>
+  </div>
+
+  <script src="node_modules/reveal.js/dist/reveal.js"></script>
+  <script src="node_modules/reveal.js/dist/plugin/notes.js"></script>
+  <script src="node_modules/reveal.js/dist/plugin/highlight.js"></script>
+  <script>
+    Reveal.initialize({
+      width: 1280,
+      height: 720,
+      margin: 0.08,
+      minScale: 0.2,
+      maxScale: 2.0,
+      hash: true,
+      controls: true,
+      progress: true,
+      slideNumber: 'c/t',
+      transition: 'fade',
+      transitionSpeed: 'fast',
+      plugins: [ RevealHighlight, RevealNotes ],
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plantilla — Sesión 1: Fundamentos de ORMs + Prisma</title>
+
+  <link rel="stylesheet" href="node_modules/reveal.js/dist/reset.css" />
+  <link rel="stylesheet" href="node_modules/reveal.js/dist/reveal.css" />
+
+  <link rel="stylesheet" href="node_modules/@fontsource/archivo/400.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/archivo/500.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/archivo/600.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/archivo/700.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/big-shoulders-display/700.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/big-shoulders-display/800.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/space-mono/400.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/space-mono/700.css" />
+
+  <link rel="stylesheet" href="theme/academia-theme.css" />
+</head>
+<body>
+  <div class="reveal">
+    <div class="reg-tick tl"></div>
+    <div class="reg-tick tr"></div>
+    <div class="reg-tick bl"></div>
+    <div class="reg-tick br"></div>
+
+    <div class="titleblock">
+      <div class="tb-cell">
+        <div class="tb-label">SESIÓN</div>
+        <div class="tb-value">01</div>
+      </div>
+      <div class="tb-cell tb-grow">
+        <div class="tb-label">PROYECTO</div>
+        <div class="tb-value">ACADEMIA — FUNDAMENTOS DE ORMS + PRISMA</div>
+      </div>
+    </div>
+
+    <div class="slides">
+
+      <!-- ================================================================
+           TIPO 1 — PORTADA DE SESIÓN
+           ================================================================ -->
+      <section class="slide-title">
+        <p class="kicker">Bloque: ORMs, APIs REST y Seguridad</p>
+        <h1>Sesión 1</h1>
+        <h2>Fundamentos de ORMs + Prisma</h2>
+        <p class="meta">Lunes 23 de noviembre · Proyecto guía: Academ<span class="brand-ia">IA</span></p>
+        <aside class="notes">
+          Arranca con una pregunta abierta, no con la definición: "¿quién ha
+          escrito ya una query con 3 JOINs a mano? ¿cómo os sentisteis
+          manteniendo eso?". Deja que se quejen un poco de lo tedioso que es
+          y conecta con "para eso existen los ORMs". Deja claro que
+          AcademIA se reutiliza en las 6 sesiones del bloque.
+        </aside>
+      </section>
+
+      <!-- ================================================================
+           TIPO 2 — SEPARADOR DE SECCIÓN
+           ================================================================ -->
+      <section class="slide-section">
+        <span class="section-number">02</span>
+        <h2>¿Qué es un ORM?</h2>
+        <aside class="notes">
+          Transición desde el contexto inicial. Objetivo de este bloque de
+          slides: que salgan con la definición y, sobre todo, con el
+          criterio de cuándo NO usar un ORM.
+        </aside>
+      </section>
+
+      <!-- ================================================================
+           TIPO 3 — CONCEPTO (minimalista: idea clave, tú desarrollas hablando)
+           ================================================================ -->
+      <section>
+        <span class="badge badge-concepto">Concepto</span>
+        <h2>ORM = Object-Relational Mapping</h2>
+        <ul>
+          <li>Traduce entre objetos de tu código y filas de una base de datos relacional</li>
+          <li>Describes <strong>modelos</strong>, el ORM genera las queries</li>
+          <li>Protección automática frente a inyección SQL</li>
+        </ul>
+        <aside class="notes">
+          Ejemplo en voz alta: SQL con 3 JOINs a mano vs
+          prisma.user.findUnique con include anidado. Misma información,
+          pero la segunda es type-safe y autocompletada.
+        </aside>
+      </section>
+
+      <!-- ================================================================
+           TIPO 3b — CONCEPTO con pregunta trampa incluida (variante)
+           ================================================================ -->
+      <section>
+        <span class="badge badge-concepto">Concepto</span>
+        <h2>¿Cuándo NO usar un ORM?</h2>
+        <ul>
+          <li>Queries muy complejas: reportes, agregaciones pesadas</li>
+          <li>Si no entiendes el SQL que genera, hay sorpresas de rendimiento (N+1)</li>
+          <li>Overhead innecesario en scripts puntuales muy simples</li>
+        </ul>
+        <aside class="notes">
+          Pregunta para lanzar: "¿un ORM os protege de inyección SQL al
+          100%?" → No del todo: si usáis queries raw dentro del ORM
+          ($queryRawUnsafe en Prisma) el riesgo vuelve. Se retoma en la
+          sesión 5 de seguridad.
+        </aside>
+      </section>
+
+      <!-- ================================================================
+           TIPO 4 — CÓDIGO (snippet único)
+           ================================================================ -->
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>Prisma Client: crear un registro</h2>
+        <pre><code data-trim data-line-numbers class="language-typescript">const user = await prisma.user.create({
+  data: {
+    email: 'ana@academia.dev',
+    name: 'Ana',
+    role: 'INSTRUCTOR',
+  },
+});</code></pre>
+        <aside class="notes">
+          Haced que todo el mundo lo ejecute en vivo contra su propia DB,
+          no solo que lo vean en pantalla — es la parte que más fija el
+          aprendizaje.
+        </aside>
+      </section>
+
+      <!-- ================================================================
+           TIPO 5 — CÓDIGO COMPARATIVO ❌ / ✅ (2 columnas)
+           ================================================================ -->
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>Dinero: Decimal, nunca Float</h2>
+        <div class="compare-grid compare-2">
+          <div class="callout callout-bad">
+            <p class="callout-label">✗ Float</p>
+            <pre><code data-trim class="language-prisma">price Float</code></pre>
+          </div>
+          <div class="callout callout-good">
+            <p class="callout-label">✓ Decimal</p>
+            <pre><code data-trim class="language-prisma">price Decimal @db.Decimal(10, 2)</code></pre>
+          </div>
+        </div>
+        <aside class="notes">
+          Con Float, 19.99 puede acabar como 19.990000000000002 por
+          representación binaria. Buen "dato curioso" que se queda grabado.
+        </aside>
+      </section>
+
+      <!-- ================================================================
+           TIPO 6 — COMPARATIVA EN TARJETAS (sustituye a tablas densas)
+           ================================================================ -->
+      <section>
+        <span class="badge badge-concepto">Comparativa</span>
+        <h2>Panorama de ORMs en Node</h2>
+        <div class="compare-grid compare-3">
+          <div class="card card-accent">
+            <h3>Prisma</h3>
+            <p>Type-safety excelente, DX moderna</p>
+            <p class="card-note">Elegido para este curso</p>
+          </div>
+          <div class="card">
+            <h3>Sequelize</h3>
+            <p>Maduro, muy extendido</p>
+            <p class="card-note">Habitual en proyectos legacy</p>
+          </div>
+          <div class="card">
+            <h3>Drizzle</h3>
+            <p>Muy ligero, SQL-like</p>
+            <p class="card-note">Alternativa moderna sin "magia"</p>
+          </div>
+        </div>
+        <aside class="notes">
+          No enrollarse: es contexto de mercado, no hay que memorizarlo.
+        </aside>
+      </section>
+
+      <!-- ================================================================
+           TIPO 7 — DEMO EN VIVO
+           ================================================================ -->
+      <section class="slide-demo">
+        <span class="badge badge-demo">Demo en vivo</span>
+        <h2>docker compose up -d + npx prisma init</h2>
+        <aside class="notes">
+          Error típico: puerto 5432 ya ocupado si alguien tiene Postgres
+          local. Solución rápida: mapear a "5433:5432" y ajustar
+          DATABASE_URL.
+        </aside>
+      </section>
+
+      <!-- ================================================================
+           TIPO 8 — PREGUNTA A CLASE
+           ================================================================ -->
+      <section class="slide-question">
+        <span class="badge badge-pregunta">Pregunta</span>
+        <p class="question-text">
+          ¿Qué pasaría si dos personas del equipo generan migraciones en
+          paralelo sobre el mismo schema?
+        </p>
+        <aside class="notes">
+          Gancho para hablar de conflictos de migración: hay que rebasar y
+          regenerar, igual que con cualquier archivo versionado.
+        </aside>
+      </section>
+
+      <!-- ================================================================
+           TIPO 9 — PRÁCTICA
+           ================================================================ -->
+      <section>
+        <span class="badge badge-practica">Práctica</span>
+        <h2>Modelar Academ<span class="brand-ia">IA</span></h2>
+        <ol>
+          <li>Añadir <code>published: Boolean</code> a <code>Course</code></li>
+          <li>Crear el modelo <code>Category</code> (sin relación todavía)</li>
+          <li>Generar la migración</li>
+          <li>Seed: 1 instructor, 2 cursos, 2 categorías</li>
+        </ol>
+        <p class="done-criteria">✓ Hecho cuando: el script imprime solo el curso <code>published: true</code></p>
+        <aside class="notes">
+          Circular por la sala, no sentarse. Bloqueos típicos: olvidar
+          regenerar el cliente tras migrar, y el tipo especial
+          Prisma.Decimal de "price" si intentan tratarlo como number plano.
+        </aside>
+      </section>
+
+      <!-- ================================================================
+           CIERRE (reutiliza slide-section)
+           ================================================================ -->
+      <section class="slide-section slide-closing">
+        <h2>Resumen de la sesión</h2>
+        <ul>
+          <li>Qué es un ORM y cuándo NO usarlo</li>
+          <li>Prisma: schema → migración → cliente</li>
+          <li>CRUD básico con Prisma Client</li>
+        </ul>
+        <aside class="notes">
+          Pedir que lo digan ellos, no darlo tú. Adelanto sesión 2:
+          relaciones 1:N y N:M de verdad, include/select, paginación,
+          transacciones y el problema N+1.
+        </aside>
+      </section>
+
+    </div>
+  </div>
+
+  <script src="node_modules/reveal.js/dist/reveal.js"></script>
+  <script src="node_modules/reveal.js/dist/plugin/notes.js"></script>
+  <script src="node_modules/reveal.js/dist/plugin/highlight.js"></script>
+  <script>
+    Reveal.initialize({
+      width: 1280,
+      height: 720,
+      margin: 0.08,
+      minScale: 0.2,
+      maxScale: 2.0,
+      hash: true,
+      controls: true,
+      progress: true,
+      slideNumber: 'c/t',
+      transition: 'fade',
+      transitionSpeed: 'fast',
+      plugins: [ RevealHighlight, RevealNotes ],
+    });
+  </script>
+</body>
+</html>

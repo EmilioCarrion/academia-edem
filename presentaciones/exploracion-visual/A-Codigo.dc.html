@@ -1,0 +1,58 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,wght@0,400;0,500;1,400;1,500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    .edA3-eyebrow { font: 600 13px/1 'IBM Plex Sans', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #B54A2C; }
+    .edA3-rule { height: 1px; background: #D9CFC0; }
+    .edA3-h2 { font: 500 44px/1.2 'Newsreader', serif; color: #211D1A; margin: 0; }
+    .edA3-fig { border: 1px solid #D9CFC0; background: #FBF7EF; padding: 22px 24px; }
+    .edA3-code { font: 400 16px/1.6 'IBM Plex Mono', monospace; color: #211D1A; white-space: pre; }
+    .edA3-caption { font: italic 400 15px/1.4 'Newsreader', serif; color: #6B6259; margin-top: 10px; }
+    .edA3-label { font: 600 12px/1 'IBM Plex Sans', sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+    .edA3-meta { font: 500 14px/1 'IBM Plex Sans', sans-serif; letter-spacing: .04em; color: #6B6259; }
+  </style>
+</helmet>
+<div style="width:1280px;height:720px;position:relative;overflow:hidden;box-sizing:border-box;background:#FBF7EF;padding:64px 72px;display:flex;flex-direction:column;justify-content:space-between;">
+
+  <div style="display:flex;flex-direction:column;gap:28px;">
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div class="edA3-eyebrow">Código</div>
+      <div class="edA3-rule" style="width:92px;"></div>
+    </div>
+    <h2 class="edA3-h2">Dinero: Decimal, nunca Float</h2>
+
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:32px;margin-top:8px;">
+      <div>
+        <div class="edA3-fig">
+          <div class="edA3-code">price Float</div>
+        </div>
+        <div class="edA3-caption"><span class="edA3-label" style="color:#8C2F22;">Fig. A —</span> incorrecto: error de representación binaria</div>
+      </div>
+      <div>
+        <div class="edA3-fig" style="border-color:#B7C4B4;">
+          <div class="edA3-code">price Decimal @db.Decimal(10, 2)</div>
+        </div>
+        <div class="edA3-caption"><span class="edA3-label" style="color:#3F6B4B;">Fig. B —</span> correcto: precisión exacta garantizada</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:14px;">
+    <div class="edA3-rule"></div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;">
+      <div class="edA3-meta">Sesión 1 — Fundamentos de ORMs + Prisma</div>
+      <div class="edA3-meta">06</div>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

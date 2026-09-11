@@ -1,0 +1,54 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    .tB2-bg { background-color: #F6F7F5; background-image: radial-gradient(#DCE1DE 1.4px, transparent 1.4px); background-size: 26px 26px; }
+    .tB2-win { border: 1px solid #D7DCDA; background: #FFFFFF; }
+    .tB2-bar { height: 40px; border-bottom: 1px solid #D7DCDA; display: flex; align-items: center; gap: 8px; padding: 0 16px; }
+    .tB2-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .tB2-path { font: 500 12px/1 'JetBrains Mono', monospace; color: #5B6460; margin-left: 8px; }
+    .tB2-tag { display: inline-flex; align-items: center; font: 600 13px/1 'JetBrains Mono', monospace; color: #0E7C86; border: 1px solid #0E7C86; padding: 6px 12px; }
+    .tB2-h2 { font: 700 46px/1.2 'Space Grotesk', sans-serif; color: #14181A; margin: 0; }
+    .tB2-line { font: 500 21px/1.6 'JetBrains Mono', monospace; color: #33403D; display: flex; gap: 14px; }
+    .tB2-glyph { color: #0E7C86; flex: none; }
+    .tB2-status { font: 500 14px/1 'JetBrains Mono', monospace; color: #5B6460; }
+  </style>
+</helmet>
+<div class="tB2-bg" style="width:1280px;height:720px;position:relative;overflow:hidden;box-sizing:border-box;padding:56px;display:flex;">
+
+  <div class="tB2-win" style="flex:1;display:flex;flex-direction:column;">
+    <div class="tB2-bar">
+      <div class="tB2-dot" style="background:#C4342B;"></div>
+      <div class="tB2-dot" style="background:#C98A1D;"></div>
+      <div class="tB2-dot" style="background:#1F7A4D;"></div>
+      <div class="tB2-path">bash — ~/academia — concepto.md</div>
+    </div>
+
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 64px;gap:32px;">
+      <div class="tB2-tag">concepto</div>
+      <h2 class="tB2-h2">ORM = Object-Relational Mapping</h2>
+
+      <div style="display:flex;flex-direction:column;gap:18px;margin-top:8px;">
+        <div class="tB2-line"><span class="tB2-glyph">&gt;</span><span>Traduce entre objetos de tu código y filas de una base de datos relacional</span></div>
+        <div class="tB2-line"><span class="tB2-glyph">&gt;</span><span>Describes <strong>modelos</strong>; el ORM genera las queries</span></div>
+        <div class="tB2-line"><span class="tB2-glyph">&gt;</span><span>Protección automática frente a inyección SQL</span></div>
+      </div>
+    </div>
+
+    <div style="border-top:1px solid #D7DCDA;padding:14px 24px;display:flex;justify-content:space-between;">
+      <div class="tB2-status">[sesion-01] academia@edem</div>
+      <div class="tB2-status">03/11</div>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

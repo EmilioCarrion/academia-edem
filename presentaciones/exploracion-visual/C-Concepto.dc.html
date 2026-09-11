@@ -1,0 +1,63 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Archivo:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap">
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    .bpC2-bg {
+      background-color: #F3F6FB;
+      background-image:
+        linear-gradient(rgba(27,58,107,.07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(27,58,107,.07) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+    .bpC2-tick { position: absolute; width: 16px; height: 16px; }
+    .bpC2-tick::before, .bpC2-tick::after { content: ''; position: absolute; background: #1B3A6B; }
+    .bpC2-tick::before { width: 16px; height: 2px; top: 7px; left: 0; }
+    .bpC2-tick::after { width: 2px; height: 16px; left: 7px; top: 0; }
+    .bpC2-badge { display: inline-flex; font: 700 13px/1 'Space Mono', monospace; letter-spacing: .06em; text-transform: uppercase; color: #E2622B; border: 1.5px solid #E2622B; padding: 6px 14px; width: fit-content; }
+    .bpC2-h2 { font: 800 56px/1.02 'Big Shoulders Display', sans-serif; letter-spacing: .01em; text-transform: uppercase; color: #1B3A6B; margin: 0; }
+    .bpC2-item { display: flex; align-items: flex-start; gap: 16px; }
+    .bpC2-marker { width: 26px; height: 26px; border: 2px solid #1B3A6B; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; font: 700 13px/1 'Space Mono', monospace; color: #1B3A6B; }
+    .bpC2-leader { width: 24px; height: 2px; background: #1B3A6B; margin-top: 12px; flex: none; }
+    .bpC2-text { font: 400 22px/1.5 'Archivo', sans-serif; color: #33425A; }
+    .bpC2-tb { border: 1px solid #1B3A6B; display: flex; }
+    .bpC2-tbcell { padding: 10px 22px; border-right: 1px solid #1B3A6B; }
+    .bpC2-tbcell:last-child { border-right: none; }
+    .bpC2-tblabel { font: 700 10px/1 'Space Mono', monospace; letter-spacing: .08em; color: #E2622B; margin-bottom: 4px; }
+    .bpC2-tbvalue { font: 700 14px/1 'Space Mono', monospace; color: #1B3A6B; }
+  </style>
+</helmet>
+<div class="bpC2-bg" style="width:1280px;height:720px;position:relative;overflow:hidden;box-sizing:border-box;padding:48px;display:flex;flex-direction:column;justify-content:space-between;">
+
+  <div class="bpC2-tick" style="top:24px;left:24px;"></div>
+  <div class="bpC2-tick" style="top:24px;right:24px;"></div>
+  <div class="bpC2-tick" style="bottom:24px;left:24px;"></div>
+  <div class="bpC2-tick" style="bottom:24px;right:24px;"></div>
+
+  <div style="display:flex;flex-direction:column;gap:32px;padding:32px 24px 0 24px;">
+    <div class="bpC2-badge">Concepto</div>
+    <h2 class="bpC2-h2">ORM = Object-Relational Mapping</h2>
+
+    <div style="display:flex;flex-direction:column;gap:22px;margin-top:8px;">
+      <div class="bpC2-item"><div class="bpC2-marker">01</div><div class="bpC2-leader"></div><div class="bpC2-text">Traduce entre objetos de tu código y filas de una base de datos relacional</div></div>
+      <div class="bpC2-item"><div class="bpC2-marker">02</div><div class="bpC2-leader"></div><div class="bpC2-text">Describes <strong>modelos</strong>; el ORM genera las queries</div></div>
+      <div class="bpC2-item"><div class="bpC2-marker">03</div><div class="bpC2-leader"></div><div class="bpC2-text">Protección automática frente a inyección SQL</div></div>
+    </div>
+  </div>
+
+  <div class="bpC2-tb" style="margin:0 24px 8px 24px;">
+    <div class="bpC2-tbcell"><div class="bpC2-tblabel">SESIÓN</div><div class="bpC2-tbvalue">01</div></div>
+    <div class="bpC2-tbcell" style="flex:1;"><div class="bpC2-tblabel">PROYECTO</div><div class="bpC2-tbvalue">ACADEMIA — FUNDAMENTOS DE ORMS + PRISMA</div></div>
+    <div class="bpC2-tbcell"><div class="bpC2-tblabel">HOJA</div><div class="bpC2-tbvalue">03/11</div></div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AcademIA — Sesión 4: Autenticación y autorización</title>
+
+  <link rel="stylesheet" href="node_modules/reveal.js/dist/reset.css" />
+  <link rel="stylesheet" href="node_modules/reveal.js/dist/reveal.css" />
+
+  <link rel="stylesheet" href="node_modules/@fontsource/archivo/400.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/archivo/500.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/archivo/600.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/archivo/700.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/big-shoulders-display/700.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/big-shoulders-display/800.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/space-mono/400.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/space-mono/700.css" />
+
+  <link rel="stylesheet" href="theme/academia-theme.css" />
+</head>
+<body>
+  <div class="reveal">
+    <div class="reg-tick tl"></div>
+    <div class="reg-tick tr"></div>
+    <div class="reg-tick bl"></div>
+    <div class="reg-tick br"></div>
+
+    <div class="titleblock">
+      <div class="tb-cell">
+        <div class="tb-label">SESIÓN</div>
+        <div class="tb-value">04</div>
+      </div>
+      <div class="tb-cell tb-grow">
+        <div class="tb-label">PROYECTO</div>
+        <div class="tb-value">ACADEMIA — AUTENTICACIÓN Y AUTORIZACIÓN</div>
+      </div>
+    </div>
+
+    <div class="slides">
+
+      <!-- ================================================================
+           PORTADA
+           ================================================================ -->
+      <section class="slide-title">
+        <p class="kicker">Bloque: ORMs, APIs REST y Seguridad</p>
+        <h1>Sesión 4</h1>
+        <h2>Autenticación y autorización</h2>
+        <p class="meta">Lunes 30 de noviembre · Proyecto guía: Academ<span class="brand-ia">IA</span></p>
+        <aside class="notes">
+          Retoma literalmente la pregunta con la que cerraste la sesión 3:
+          "¿qué pasaría si publico esta API tal cual está en internet ahora
+          mismo?". Deja que enumeren ellos los problemas (cualquiera crea o
+          borra cualquier cosa, no hay forma de saber quién hace la
+          petición) — esa lista es el temario de hoy. 15:30, 10 min de
+          repaso antes de arrancar contenido nuevo.
+        </aside>
+      </section>
+
+      <!-- ================================================================
+           SECCIÓN 02 — Autenticación vs autorización
+           ================================================================ -->
+      <section class="slide-section">
+        <span class="section-number">02</span>
+        <h2>Autenticación vs autorización</h2>
+        <aside class="notes">
+          Dos conceptos que ya aparecieron sin nombrar en la sesión 3 (los
+          códigos 401 y 403). Objetivo: que salgan con la distinción clara
+          y sepan mapear cada fallo a su código HTTP. 15:40–16:00.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">Concepto</span>
+        <h2>Autenticación ≠ autorización</h2>
+        <ul>
+          <li>Autenticación: ¿quién eres? → falla con <code>401 Unauthorized</code></li>
+          <li>Autorización: ¿qué puedes hacer? → falla con <code>403 Forbidden</code></li>
+          <li>Login con email/contraseña autentica; que solo un <code>INSTRUCTOR</code> cree cursos, autoriza</li>
+        </ul>
+        <aside class="notes">
+          "401 Unauthorized" es un error histórico de la spec HTTP —
+          debería llamarse "Unauthenticated". Decirlo en voz alta: es
+          fuente real de confusión hasta en código de producción. Flujo
+          que se construye hoy: registro (hash) → login (verifica +
+          emite JWT) → petición con "Authorization: Bearer" → middleware
+          autentica → middleware de rol/ownership autoriza.
+        </aside>
+      </section>
+
+      <!-- ================================================================
+           SECCIÓN 03 — Hashing de contraseñas con bcrypt
+           ================================================================ -->
+      <section class="slide-section">
+        <span class="section-number">03</span>
+        <h2>Hashing de contraseñas con bcrypt</h2>
+        <aside class="notes">
+          16:00–16:30. Punto pedagógico central nº1 de la sesión: por qué
+          un hash rápido es exactamente lo que NO queréis para contraseñas.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">Concepto</span>
+        <h2>¿Por qué bcrypt y no un hash cualquiera?</h2>
+        <ul>
+          <li>Texto plano: si la DB se filtra, todas las contraseñas quedan expuestas</li>
+          <li>SHA-256/MD5 son rápidos a propósito → fuerza bruta masiva contra hashes filtrados</li>
+          <li>bcrypt es deliberadamente lento + añade un salt aleatorio distinto en cada hash</li>
+        </ul>
+        <aside class="notes">
+          Dato memorable: SHA-256 calcula cientos de millones de hashes/seg
+          en una GPU; bcrypt bien configurado, unos pocos cientos/seg. El
+          salt evita que dos usuarios con "123456" acaben con el mismo
+          hash en la base de datos — rompe los rainbow tables
+          precalculados.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>hashPassword / verifyPassword</h2>
+        <pre><code data-trim data-line-numbers class="language-typescript">const SALT_ROUNDS = 10; // cada +1 dobla el tiempo de cómputo
+
+export async function hashPassword(plain: string) {
+  return bcrypt.hash(plain, SALT_ROUNDS);
+}
+
+export async function verifyPassword(plain: string, hash: string) {
+  return bcrypt.compare(plain, hash);
+}</code></pre>
+        <aside class="notes">
+          Pregunta para lanzar: "¿por qué no ponemos 20 rounds
+          directamente, si es 'más seguro'?" → cada login que hace un
+          usuario paga ese cómputo en el servidor; hay que balancear
+          seguridad contra experiencia de usuario y CPU. 10-12 es el
+          rango típico en 2026.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>Nunca comparéis hashes con ===</h2>
+        <div class="compare-grid compare-2">
+          <div class="callout callout-bad">
+            <p class="callout-label">✗ ===</p>
+            <pre><code data-trim class="language-typescript">if (hashedInput === storedHash) {
+  // vulnerable a timing attack
+}</code></pre>
+          </div>
+          <div class="callout callout-good">
+            <p class="callout-label">✓ bcrypt.compare</p>
+            <pre><code data-trim class="language-typescript">await bcrypt.compare(plain, hash)</code></pre>
+          </div>
+        </div>
+        <aside class="notes">
+          bcrypt.compare está diseñado para tardar lo mismo si la
+          comparación es correcta o incorrecta — resistente a timing
+          attacks. El ejemplo malo es literal del documento: ni siquiera
+          compara hashes reales. Nunca comparéis hashes ni tokens
+          sensibles con === a mano.
+        </aside>
+      </section>
+
+      <!-- ================================================================
+           SECCIÓN 04 — JWT: estructura y firma
+           ================================================================ -->
+      <section class="slide-section">
+        <span class="section-number">04</span>
+        <h2>JWT: estructura y firma</h2>
+        <aside class="notes">
+          16:45–17:05 (tras el descanso).
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>Anatomía de un JWT</h2>
+        <pre><code data-trim>eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiI0MiIsInJvbGUiOiJTVFVERU5UIn0.4f2a1c...
+└─── header ───┘ └────────── payload ──────────┘ └─ signature ─┘</code></pre>
+        <aside class="notes">
+          Header = algoritmo de firma (HS256 aquí). Payload = claims
+          (sub, role, exp). Signature = firma criptográfica del
+          header+payload con el secreto del servidor — garantiza
+          integridad, no confidencialidad.
+        </aside>
+      </section>
+
+      <section class="slide-demo">
+        <span class="badge badge-demo">Demo en vivo</span>
+        <h2>jwt.io: decodificar un JWT sin ningún secreto</h2>
+        <aside class="notes">
+          Demo obligatoria por lo pedagógicamente crítica que es: genera
+          un JWT cualquiera, pégalo en jwt.io delante de la clase y
+          muestra cómo se lee el payload completo sin conocer la clave
+          secreta. Esto prepara la pregunta de la siguiente slide.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">Concepto</span>
+        <h2>El payload NO está cifrado</h2>
+        <ul>
+          <li>Solo está codificado en Base64URL, no cifrado</li>
+          <li>Cualquiera lo decodifica en jwt.io o con <code>atob()</code>, sin el secreto</li>
+          <li>La firma garantiza integridad (no se alteró), nunca confidencialidad</li>
+        </ul>
+        <aside class="notes">
+          Regla práctica: en el payload solo van datos no sensibles
+          necesarios para autorizar (userId, role) — nunca contraseñas,
+          datos personales sensibles ni secretos de negocio. Mención
+          breve: HS256 (simétrica, un secreto firma y verifica — nuestro
+          caso hoy) vs RS256 (asimétrica, para microservicios que
+          verifican sin poder emitir) — con que sepan que existe basta,
+          no se implementa hoy.
+        </aside>
+      </section>
+
+      <section class="slide-question">
+        <span class="badge badge-pregunta">Pregunta</span>
+        <p class="question-text">
+          ¿Podéis meter la contraseña del usuario en el payload del JWT?
+        </p>
+        <aside class="notes">
+          El malentendido más peligroso y más común sobre JWT — dedicarle
+          peso real, no pasar rápido. Respuesta: NO, rotundamente. Que lo
+          justifiquen ellos con sus palabras (el payload es legible por
+          cualquiera, no está cifrado). Enlaza directamente con la demo
+          de jwt.io de la slide anterior.
+        </aside>
+      </section>
+
+      <!-- ================================================================
+           SECCIÓN 05 — Registro y login
+           ================================================================ -->
+      <section class="slide-section">
+        <span class="section-number">05</span>
+        <h2>Registro y login</h2>
+        <aside class="notes">
+          17:05–17:35.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>authService: register + login</h2>
+        <pre><code data-trim data-line-numbers class="language-typescript">register: async (input) => {
+  const existing = await prisma.user.findUnique({ where: { email: input.email } });
+  if (existing) throw new ConflictError('Email already registered');
+
+  const hashed = await hashPassword(input.password);
+  const user = await prisma.user.create({ data: { ...input, password: hashed, role: 'STUDENT' } });
+  const { password, ...safeUser } = user; // nunca devolver el hash
+  return safeUser;
+},
+
+login: async (input) => {
+  const user = await prisma.user.findUnique({ where: { email: input.email } });
+  if (!user || !(await verifyPassword(input.password, user.password))) {
+    throw new AppError(401, 'Invalid credentials');
+  }
+  return { token: jwt.sign({ sub: user.id, role: user.role }, JWT_SECRET, { expiresIn: '15m' }) };
+},</code></pre>
+        <aside class="notes">
+          Dos detalles con intención pedagógica: (1) mismo mensaje
+          "Invalid credentials" tanto si el email no existe como si la
+          contraseña es incorrecta — se explica en la siguiente slide.
+          (2) el destructuring de "password" es la forma simple de no
+          devolver el hash; en un proyecto real se preferiría un select
+          explícito en Prisma.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">Concepto</span>
+        <h2>El mismo error para email y contraseña</h2>
+        <ul>
+          <li>register/login siempre devuelven "Invalid credentials", nunca "ese email no existe"</li>
+          <li>Un mensaje distinto permitiría a un atacante enumerar qué emails están registrados</li>
+          <li>Se llama <strong>user enumeration</strong> — se formaliza en el OWASP API Top 10 (sesión 5)</li>
+        </ul>
+        <aside class="notes">
+          Pregunta para lanzar: "¿por qué no decir 'ese email no existe'
+          para ayudar al usuario?" Dejar que lleguen ellos mismos a la
+          respuesta de seguridad vs UX antes de dártela.
+        </aside>
+      </section>
+
+      <!-- ================================================================
+           SECCIÓN 06 — Middleware de autenticación
+           ================================================================ -->
+      <section class="slide-section">
+        <span class="section-number">06</span>
+        <h2>Middleware de autenticación</h2>
+        <aside class="notes">
+          17:35–18:05.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">Concepto</span>
+        <h2>JWT_SECRET vive en variables de entorno</h2>
+        <ul>
+          <li>Nunca hardcodeado en el código — va en <code>.env</code>, y <code>.env</code> va en <code>.gitignore</code> (sesión 1)</li>
+          <li>Si se filtra, cualquiera puede firmar tokens válidos suplantando a cualquier usuario, incluido un <code>ADMIN</code></li>
+          <li>Es uno de los secretos más críticos de toda la aplicación</li>
+        </ul>
+        <aside class="notes">
+          Conectar explícitamente con la sesión 1 y el .gitignore desde
+          el primer commit — cierra el círculo de por qué importaba
+          entonces.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>Middleware requireAuth</h2>
+        <pre><code data-trim data-line-numbers class="language-typescript">export function requireAuth(req: Request, res: Response, next: NextFunction) {
+  const header = req.headers.authorization;
+  if (!header?.startsWith('Bearer ')) {
+    return res.status(401).json({ error: 'Missing or malformed token' });
+  }
+  try {
+    req.user = jwt.verify(header.slice(7), process.env.JWT_SECRET!) as AuthPayload;
+    next();
+  } catch {
+    return res.status(401).json({ error: 'Invalid or expired token' });
+  }
+}</code></pre>
+        <aside class="notes">
+          Error típico a anticipar: alguien copia el token con comillas
+          incluidas desde la respuesta JSON del login, o le falta el
+          prefijo "Bearer ". El mensaje "Missing or malformed token" es
+          intencionadamente descriptivo para depurar en clase (en
+          producción real a veces se da menos detalle — sesión 5).
+        </aside>
+      </section>
+
+      <!-- ================================================================
+           SECCIÓN 07 — Autorización: RBAC y ownership
+           ================================================================ -->
+      <section class="slide-section">
+        <span class="section-number">07</span>
+        <h2>Autorización: RBAC y ownership</h2>
+        <aside class="notes">
+          18:15–18:45. Punto pedagógico central nº2 de la sesión.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>Middleware requireRole (RBAC)</h2>
+        <pre><code data-trim data-line-numbers class="language-typescript">export function requireRole(...roles: AuthPayload['role'][]) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (!req.user || !roles.includes(req.user.role)) {
+      return res.status(403).json({ error: 'Insufficient permissions' });
+    }
+    next();
+  };
+}
+
+coursesRouter.post('/', requireAuth, requireRole('INSTRUCTOR', 'ADMIN'), coursesController.create);</code></pre>
+        <aside class="notes">
+          Orden de middlewares siempre igual: requireAuth antes que
+          requireRole — no se puede comprobar un rol sin saber antes
+          quién es el usuario.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>RBAC no basta: ¿es tuyo el recurso?</h2>
+        <div class="compare-grid compare-2">
+          <div class="callout callout-bad">
+            <p class="callout-label">✗ Solo RBAC</p>
+            <pre><code data-trim class="language-typescript">// pasa cualquier INSTRUCTOR,
+// aunque el curso sea de otro
+requireRole(
+  'INSTRUCTOR', 'ADMIN'
+)</code></pre>
+          </div>
+          <div class="callout callout-good">
+            <p class="callout-label">✓ RBAC + ownership</p>
+            <pre><code data-trim class="language-typescript">const isOwner =
+  course.instructorId === userId;
+if (!isOwner && !isAdmin) {
+  throw new AppError(
+    403, 'Not your course'
+  );
+}</code></pre>
+          </div>
+        </div>
+        <aside class="notes">
+          RBAC responde "¿qué tipo de usuario eres?"; ownership responde
+          "¿es este recurso tuyo?". Un fallo de ownership (editar
+          recursos ajenos) tiene nombre propio en el OWASP API Top 10:
+          Broken Object Level Authorization (BOLA) — se retoma
+          explícitamente el martes.
+        </aside>
+      </section>
+
+      <section class="slide-demo">
+        <span class="badge badge-demo">Demo en vivo</span>
+        <h2>curl: los 3 escenarios de estado</h2>
+        <aside class="notes">
+          Sin token → 401. Token de STUDENT → 403 (falla requireRole).
+          Token de INSTRUCTOR válido pero no dueño del curso → 403
+          (falla ownership). Tener sembrados de antemano: STUDENT, 2x
+          INSTRUCTOR distintos, ADMIN — para poder probar ownership
+          rápido en vivo.
+        </aside>
+      </section>
+
+      <!-- ================================================================
+           SECCIÓN 08 — Refresh tokens, storage y OAuth2
+           ================================================================ -->
+      <section class="slide-section">
+        <span class="section-number">08</span>
+        <h2>Refresh tokens, storage y OAuth2</h2>
+        <aside class="notes">
+          18:45–19:00. Conceptual con código de referencia — no se
+          implementa en vivo hoy.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">Concepto</span>
+        <h2>Lo que no implementamos hoy (pero debéis conocer)</h2>
+        <ul>
+          <li>Access token corto (15 min) + refresh token de vida larga para no re-loguear siempre</li>
+          <li>¿Dónde guardar el token? <code>localStorage</code> (riesgo XSS) vs cookie <code>httpOnly</code> (mitiga XSS, riesgo CSRF) — trade-off real</li>
+          <li>OAuth2 ("iniciar sesión con Google/GitHub"): delegar la autenticación a un proveedor externo</li>
+        </ul>
+        <aside class="notes">
+          No cerrar el punto de storage con una respuesta definitiva —
+          se retoma el martes con XSS y CSRF en profundidad. Si van
+          justos de tiempo, sacrificar esta sección antes que la
+          práctica de ownership.
+        </aside>
+      </section>
+
+      <!-- ================================================================
+           PRÁCTICA
+           ================================================================ -->
+      <section>
+        <span class="badge badge-practica">Práctica</span>
+        <h2>Cerrar la API de Academ<span class="brand-ia">IA</span></h2>
+        <ol>
+          <li><code>requireAuth</code> en los endpoints POST/PATCH/DELETE de <code>/courses</code></li>
+          <li><code>requireRole('INSTRUCTOR', 'ADMIN')</code> en <code>POST /courses</code></li>
+          <li>Comprobación de <strong>ownership</strong> en <code>updateCourse</code> y <code>deleteCourse</code></li>
+        </ol>
+        <p class="done-criteria">✓ Hecho cuando: sin token → 401 · token de STUDENT → 403 · token de INSTRUCTOR no dueño → 403</p>
+        <aside class="notes">
+          El escenario de ownership (tercer test) es el que más gente se
+          salta por falta de tiempo — insistir en que lo prueben, es el
+          punto pedagógico más importante de hoy. Si van muy justos,
+          sacrificar antes el punto de refresh tokens (ya visto como
+          conceptual) que este.
+        </aside>
+      </section>
+
+      <!-- ================================================================
+           CIERRE
+           ================================================================ -->
+      <section class="slide-section slide-closing">
+        <h2>Resumen de la sesión</h2>
+        <ul>
+          <li>Por qué bcrypt y no SHA-256 a secas para contraseñas</li>
+          <li>Por qué el payload de un JWT no es un lugar seguro para datos sensibles</li>
+          <li>Diferencia entre RBAC y ownership, con un ejemplo propio</li>
+        </ul>
+        <aside class="notes">
+          Pedir que lo digan ellos, no darlo tú. Adelanto sesión 5 (1
+          dic): hoy hemos tocado de pasada user enumeration, XSS/CSRF y
+          BOLA sin profundizar — mañana se formalizan dentro del OWASP
+          API Security Top 10, más hardening general (Helmet, CORS,
+          rate limiting) para dejar la API lista para un entorno real.
+        </aside>
+      </section>
+
+    </div>
+  </div>
+
+  <script src="node_modules/reveal.js/dist/reveal.js"></script>
+  <script src="node_modules/reveal.js/dist/plugin/notes.js"></script>
+  <script src="node_modules/reveal.js/dist/plugin/highlight.js"></script>
+  <script>
+    Reveal.initialize({
+      width: 1280,
+      height: 720,
+      margin: 0.08,
+      minScale: 0.2,
+      maxScale: 2.0,
+      hash: true,
+      controls: true,
+      progress: true,
+      slideNumber: 'c/t',
+      transition: 'fade',
+      transitionSpeed: 'fast',
+      plugins: [ RevealHighlight, RevealNotes ],
+    });
+  </script>
+</body>
+</html>

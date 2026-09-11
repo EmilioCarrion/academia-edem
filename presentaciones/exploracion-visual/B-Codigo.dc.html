@@ -1,0 +1,61 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    .tB3-bg { background-color: #F6F7F5; background-image: radial-gradient(#DCE1DE 1.4px, transparent 1.4px); background-size: 26px 26px; }
+    .tB3-win { border: 1px solid #D7DCDA; background: #FFFFFF; }
+    .tB3-bar { height: 40px; border-bottom: 1px solid #D7DCDA; display: flex; align-items: center; gap: 8px; padding: 0 16px; }
+    .tB3-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .tB3-path { font: 500 12px/1 'JetBrains Mono', monospace; color: #5B6460; margin-left: 8px; }
+    .tB3-tag { display: inline-flex; align-items: center; font: 600 13px/1 'JetBrains Mono', monospace; color: #0E7C86; border: 1px solid #0E7C86; padding: 6px 12px; width: fit-content; }
+    .tB3-h2 { font: 700 40px/1.2 'Space Grotesk', sans-serif; color: #14181A; margin: 0; }
+    .tB3-pane { background: #14181A; padding: 18px 20px; }
+    .tB3-panebar { display: flex; align-items: center; gap: 8px; padding-bottom: 12px; }
+    .tB3-code { font: 400 16px/1.7 'JetBrains Mono', monospace; white-space: pre; }
+    .tB3-label { font: 600 13px/1 'JetBrains Mono', monospace; }
+    .tB3-status { font: 500 14px/1 'JetBrains Mono', monospace; color: #5B6460; }
+  </style>
+</helmet>
+<div class="tB3-bg" style="width:1280px;height:720px;position:relative;overflow:hidden;box-sizing:border-box;padding:56px;display:flex;">
+
+  <div class="tB3-win" style="flex:1;display:flex;flex-direction:column;">
+    <div class="tB3-bar">
+      <div class="tB3-dot" style="background:#C4342B;"></div>
+      <div class="tB3-dot" style="background:#C98A1D;"></div>
+      <div class="tB3-dot" style="background:#1F7A4D;"></div>
+      <div class="tB3-path">bash — ~/academia — schema.prisma</div>
+    </div>
+
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 64px;gap:24px;">
+      <div class="tB3-tag">código</div>
+      <h2 class="tB3-h2">Dinero: Decimal, nunca Float</h2>
+
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:24px;margin-top:8px;">
+        <div>
+          <div class="tB3-panebar"><span class="tB3-label" style="color:#F28B7B;">✗ float</span></div>
+          <div class="tB3-pane"><div class="tB3-code" style="color:#F5F7F6;">price <span style="color:#F28B7B;">Float</span></div></div>
+        </div>
+        <div>
+          <div class="tB3-panebar"><span class="tB3-label" style="color:#7FD9A6;">✓ decimal</span></div>
+          <div class="tB3-pane"><div class="tB3-code" style="color:#F5F7F6;">price <span style="color:#7FD9A6;">Decimal</span> @db.Decimal(<span style="color:#F2C078;">10</span>, <span style="color:#F2C078;">2</span>)</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="border-top:1px solid #D7DCDA;padding:14px 24px;display:flex;justify-content:space-between;">
+      <div class="tB3-status">[sesion-01] academia@edem</div>
+      <div class="tB3-status">06/11</div>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

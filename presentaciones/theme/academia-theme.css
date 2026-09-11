@@ -1,0 +1,594 @@
+/* ==========================================================================
+   AcademIA — tema Reveal.js "Blueprint" (bloque ORMs, APIs REST y Seguridad
+   + Testing Backend, EDEM)
+
+   Dirección visual: papel de plano técnico — grid fino, marcas de registro
+   en las esquinas, titleblock inferior, tipografía condensada industrial.
+   Sustituye por completo a los temas de fábrica de Reveal.js. Sin fuentes
+   embebidas en base64 ni CDNs — todo se sirve desde node_modules
+   (@fontsource) para funcionar sin conexión en el aula.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Paleta y variables de Reveal.js
+   -------------------------------------------------------------------------- */
+
+.reveal-viewport {
+  --bp-bg: #f3f6fb;
+  --bp-grid-line: rgba(27, 58, 107, 0.07);
+  --bp-surface: #ffffff;
+  --bp-code-bg: #ffffff;
+  --bp-border: #1b3a6b;
+  --bp-border-soft: rgba(27, 58, 107, 0.35);
+  --bp-ink: #1b3a6b;
+  --bp-ink-muted: #48597a;
+  --bp-accent: #e2622b;
+  --bp-accent-soft: rgba(226, 98, 43, 0.12);
+  --bp-warning: #c98a34;
+  --bp-warning-soft: rgba(201, 138, 52, 0.12);
+  --bp-good: #2f7d4f;
+  --bp-good-soft: rgba(47, 125, 79, 0.1);
+
+  /* Variables de Reveal.js que consume el core (reveal.css) */
+  --r-background-color: var(--bp-bg);
+  --r-main-font: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --r-main-font-size: 30px;
+  --r-main-color: var(--bp-ink-muted);
+  --r-block-margin: 20px;
+
+  --r-heading-margin: 0 0 22px 0;
+  --r-heading-color: var(--bp-ink);
+  --r-heading-font: 'Big Shoulders Display', 'Archivo', sans-serif;
+  --r-heading-font-weight: 800;
+  --r-heading-line-height: 0.98;
+  --r-heading-letter-spacing: 0.01em;
+  --r-heading-text-transform: uppercase;
+  --r-heading-text-shadow: none;
+  --r-heading1-text-shadow: none;
+
+  --r-heading1-size: 2.9em;
+  --r-heading2-size: 1.9em;
+  --r-heading3-size: 1.05em;
+  --r-heading4-size: 0.9em;
+
+  --r-code-font: 'Space Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --r-link-color: var(--bp-accent);
+  --r-link-color-dark: #a8481d;
+  --r-link-color-hover: #a8481d;
+
+  --r-selection-background-color: var(--bp-ink);
+  --r-selection-color: #ffffff;
+
+  color: var(--bp-ink-muted);
+}
+
+/* --------------------------------------------------------------------------
+   2. Reset de tema base
+   -------------------------------------------------------------------------- */
+
+.reveal-viewport {
+  background: var(--r-background-color);
+  background-color: var(--r-background-color);
+}
+
+.reveal {
+  position: relative;
+  font-family: var(--r-main-font);
+  font-size: var(--r-main-font-size);
+  font-weight: normal;
+  color: var(--r-main-color);
+  /* grid fino de papel de plano, sobre todo el visor */
+  background-image:
+    linear-gradient(var(--bp-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bp-grid-line) 1px, transparent 1px);
+  background-size: 34px 34px;
+}
+
+.reveal ::selection,
+.reveal ::-moz-selection {
+  color: var(--r-selection-color);
+  background: var(--r-selection-background-color);
+  text-shadow: none;
+}
+
+.reveal .slides section,
+.reveal .slides section > section {
+  line-height: 1.35;
+  font-weight: inherit;
+  text-align: left;
+  padding: 0 132px;
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow-x: hidden; /* red de seguridad: nada puede salirse del marco de la slide */
+}
+
+.reveal h1,
+.reveal h2,
+.reveal h3,
+.reveal h4,
+.reveal h5,
+.reveal h6 {
+  margin: var(--r-heading-margin);
+  color: var(--r-heading-color);
+  font-family: var(--r-heading-font);
+  font-weight: var(--r-heading-font-weight);
+  line-height: var(--r-heading-line-height);
+  letter-spacing: var(--r-heading-letter-spacing);
+  text-transform: var(--r-heading-text-transform);
+  text-shadow: var(--r-heading-text-shadow);
+  word-wrap: break-word;
+}
+
+.reveal h1 { font-size: var(--r-heading1-size); text-shadow: var(--r-heading1-text-shadow); }
+.reveal h2 { font-size: var(--r-heading2-size); }
+.reveal h3 { font-size: var(--r-heading3-size); text-transform: none; letter-spacing: 0; }
+.reveal h4 { font-size: var(--r-heading4-size); }
+
+.reveal h1:last-child,
+.reveal h2:last-child,
+.reveal h3:last-child,
+.reveal h4:last-child {
+  margin-bottom: 0;
+}
+
+.reveal p {
+  margin: var(--r-block-margin) 0;
+  line-height: 1.5;
+  color: var(--bp-ink-muted);
+}
+
+.reveal strong, .reveal b { font-weight: 700; color: var(--bp-ink); }
+.reveal em { font-style: italic; }
+
+.reveal ol,
+.reveal ul {
+  display: block;
+  text-align: left;
+  margin: var(--r-block-margin) 0 var(--r-block-margin) 0;
+  padding: 0;
+}
+.reveal ul { list-style: none; }
+.reveal ul > li {
+  position: relative;
+  padding-left: 46px;
+  margin-bottom: 18px;
+  min-height: 26px;
+}
+/* marcador circular + línea guía, como una anotación de plano */
+.reveal ul > li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.15em;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--bp-ink);
+  box-sizing: border-box;
+}
+.reveal ol { list-style: none; counter-reset: bp-ol; padding: 0; }
+.reveal ol > li {
+  counter-increment: bp-ol;
+  position: relative;
+  padding-left: 46px;
+  margin-bottom: 16px;
+}
+.reveal ol > li::before {
+  content: counter(bp-ol, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-family: var(--r-code-font);
+  font-weight: 700;
+  font-size: 0.7em;
+  color: var(--bp-accent);
+}
+
+.reveal a {
+  color: var(--r-link-color);
+  text-decoration: none;
+  border-bottom: 1px solid currentColor;
+}
+.reveal a:hover { color: var(--r-link-color-hover); }
+
+.reveal table {
+  margin: var(--r-block-margin) auto;
+  border-collapse: collapse;
+  font-size: 0.68em;
+  font-family: var(--r-code-font);
+}
+.reveal table th,
+.reveal table td {
+  text-align: left;
+  padding: 0.5em 0.9em;
+  border: 1px solid var(--bp-border-soft);
+}
+.reveal table th {
+  font-weight: 700;
+  color: var(--bp-ink);
+  background: var(--bp-accent-soft);
+}
+
+.reveal .controls { color: var(--bp-ink); }
+.reveal .progress { background: rgba(27, 58, 107, 0.12); color: var(--bp-accent); }
+.reveal .progress span { background: var(--bp-accent); }
+
+.reveal .slide-number {
+  background: transparent;
+  border: 1px solid var(--bp-border-soft);
+  color: var(--bp-ink);
+  font-family: var(--r-code-font);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  padding: 4px 10px 4px 8px;
+  right: 48px;
+  bottom: 42px;
+}
+.reveal .slide-number::before {
+  content: 'HOJA ';
+  color: var(--bp-accent);
+}
+
+/* --------------------------------------------------------------------------
+   3. Código — "módulo" de plano: caja blanca, borde de tinta, pestaña
+   -------------------------------------------------------------------------- */
+
+.reveal pre {
+  /* el código "sangra" más ancho que el texto (hasta 70px por lado, dentro
+     del margen de 132px de la slide) — más caracteres por línea = menos
+     saltos de línea feos en snippets reales de varias palabras */
+  width: calc(100% + 140px);
+  max-width: calc(100% + 140px);
+  box-sizing: border-box;
+  margin: var(--r-block-margin) -70px;
+  border-radius: 0;
+  border: 1.5px solid var(--bp-border);
+  box-shadow: none;
+  background: var(--bp-code-bg);
+}
+
+.reveal pre code {
+  display: block;
+  box-sizing: border-box;
+  font-family: var(--r-code-font);
+  font-size: 0.78em;
+  line-height: 1.5;
+  max-height: 460px;
+  padding: 22px 26px;
+  overflow-x: auto;
+  overflow-y: auto;
+  background: var(--bp-code-bg) !important;
+  border-radius: 0;
+  color: var(--bp-ink);
+}
+/* table-layout: fixed + wrap: por defecto una <table> con width:100% igual
+   se ensancha más allá de ese 100% si una celda no puede encogerse (líneas
+   largas de código) — table-layout: fixed lo impide y deja que el texto
+   envuelva dentro de la celda en vez de forzar la tabla hacia fuera. */
+.reveal pre code table.hljs-ln { width: 100%; max-width: 100%; table-layout: fixed; border-collapse: collapse; }
+.reveal pre code .hljs-ln-numbers { width: 2.4em; color: var(--bp-ink-muted); opacity: 0.5; border-right: 1px solid var(--bp-border-soft); }
+/* pre-wrap + overflow-wrap (no word-break: break-word) — envuelve en
+   espacios/puntuación como haría un editor, nunca a mitad de un
+   identificador o palabra. word-break:break-word rompía "Decimal" en
+   "Deci-mal", que es lo que se veía mal. */
+.reveal pre code .hljs-ln-code { padding-left: 0.9em; white-space: pre-wrap; word-break: normal; overflow-wrap: break-word; }
+
+.reveal code {
+  font-family: var(--r-code-font);
+  background: var(--bp-accent-soft);
+  color: var(--bp-ink);
+  padding: 0.1em 0.45em;
+  font-size: 0.85em;
+}
+.reveal pre code.hljs { padding: 24px 26px; }
+
+/* Sintaxis propia, tonos de tinta en vez de arcoíris de IDE */
+.hljs-keyword, .hljs-selector-tag, .hljs-literal { color: var(--bp-ink); font-weight: 700; }
+.hljs-string, .hljs-attr, .hljs-template-variable { color: var(--bp-good); }
+.hljs-comment, .hljs-quote { color: var(--bp-ink-muted); font-style: italic; }
+.hljs-number, .hljs-symbol { color: var(--bp-accent); }
+.hljs-title, .hljs-title.function_, .hljs-built_in { color: var(--bp-ink); font-weight: 700; }
+.hljs-variable, .hljs-property { color: var(--bp-ink-muted); }
+.hljs-punctuation, .hljs-operator { color: var(--bp-ink-muted); }
+
+/* --------------------------------------------------------------------------
+   4. Badges — etiquetas rectangulares con borde de tinta (nunca píldora)
+   -------------------------------------------------------------------------- */
+
+.badge {
+  display: inline-block;
+  font-family: var(--r-code-font);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 6px 16px;
+  border: 1.5px solid currentColor;
+  border-radius: 0;
+  margin-bottom: 26px;
+}
+
+.badge-concepto  { color: var(--bp-ink); }
+.badge-codigo    { color: var(--bp-ink); }
+.badge-demo      { color: var(--bp-warning); }
+.badge-pregunta  { color: #ffffff; background: var(--bp-ink); border-color: var(--bp-ink); }
+.badge-practica  { color: var(--bp-good); }
+.badge-seguridad { color: var(--bp-accent); }
+
+/* --------------------------------------------------------------------------
+   5. Portada de sesión (.slide-title) y separador de sección (.slide-section)
+   -------------------------------------------------------------------------- */
+
+.reveal .slides section.slide-title {
+  text-align: left;
+}
+.slide-title .kicker {
+  font-family: var(--r-code-font);
+  font-size: 0.42em;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--bp-accent);
+  margin-bottom: 4px;
+}
+.slide-title h1 { margin-bottom: 10px; }
+.slide-title h2 {
+  font-family: var(--r-main-font);
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--bp-ink-muted);
+  margin-bottom: 30px;
+}
+.slide-title .meta {
+  font-family: var(--r-code-font);
+  font-size: 0.45em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--bp-ink);
+}
+
+.reveal .slides section.slide-section {
+  text-align: left;
+}
+.slide-section .section-number {
+  display: block;
+  font-family: var(--r-heading-font);
+  font-weight: 800;
+  font-size: 2.1em;
+  line-height: 1;
+  color: var(--bp-bg);
+  -webkit-text-stroke: 2px var(--bp-ink);
+  margin-bottom: 6px;
+}
+.slide-section h2 { font-size: 2.1em; }
+
+/* --------------------------------------------------------------------------
+   6. Callouts ❌ / ✅ y comparativas — módulos con pestaña de referencia
+   -------------------------------------------------------------------------- */
+
+.compare-grid {
+  display: grid;
+  gap: 28px;
+  margin-top: 20px;
+  width: 100%;
+  max-width: 100%;
+}
+/* minmax(0, 1fr) en vez de 1fr: sin esto, una columna con contenido que no
+   puede encogerse (código, texto largo en mayúsculas) fuerza a todo el
+   grid a crecer más ancho que su contenedor y las cajas blancas se salen
+   de la slide por la derecha. */
+.compare-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.compare-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.callout {
+  position: relative;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 1.5px solid var(--bp-border);
+  padding: 30px 22px 18px 22px;
+  text-align: left;
+  background: var(--bp-surface);
+}
+.callout pre {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  box-shadow: none;
+  border: none;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.callout pre code {
+  display: block;
+  padding: 16px 18px;
+  font-size: 0.6em;
+  white-space: pre-wrap;
+  word-break: normal;
+  overflow-wrap: break-word;
+  overflow: visible;
+  max-height: none;
+  box-sizing: border-box;
+}
+.callout-label {
+  position: absolute;
+  top: -13px;
+  left: 16px;
+  background: var(--bp-bg);
+  padding: 0 8px;
+  font-family: var(--r-code-font);
+  font-weight: 700;
+  font-size: 0.52em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin: 0;
+}
+.callout-bad  { border-color: var(--bp-accent); }
+.callout-bad .callout-label   { color: var(--bp-accent); }
+.callout-good { border-color: var(--bp-good); }
+.callout-good .callout-label  { color: var(--bp-good); }
+
+.card {
+  position: relative;
+  min-width: 0;
+  box-sizing: border-box;
+  background: var(--bp-surface);
+  border: 1.5px solid var(--bp-border-soft);
+  border-radius: 0;
+  padding: 26px 24px 20px 24px;
+  text-align: left;
+}
+.card h3 {
+  font-family: var(--r-heading-font);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  font-size: 0.95em;
+  margin-bottom: 12px;
+  color: var(--bp-ink);
+}
+.card p { margin: 0 0 8px 0; font-size: 0.58em; color: var(--bp-ink-muted); }
+.card .card-note {
+  font-family: var(--r-code-font);
+  color: var(--bp-accent);
+  font-size: 0.46em;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.card-accent { border-color: var(--bp-ink); border-width: 2px; }
+
+/* --------------------------------------------------------------------------
+   7. Demo en vivo y pregunta a clase
+   -------------------------------------------------------------------------- */
+
+.reveal .slides section.slide-demo {
+  text-align: left;
+}
+.slide-demo h2 { color: var(--bp-ink); }
+.slide-demo .badge-demo {
+  position: relative;
+  padding-left: 20px;
+}
+.slide-demo .badge-demo::before {
+  content: '';
+  position: absolute;
+  left: -14px;
+  top: -8px;
+  bottom: -8px;
+  width: 8px;
+  background: repeating-linear-gradient(
+    45deg,
+    var(--bp-warning) 0 6px,
+    var(--bp-bg) 6px 12px
+  );
+}
+
+.reveal .slides section.slide-question {
+  text-align: left;
+}
+.slide-question .question-text {
+  font-family: var(--r-heading-font);
+  font-weight: 700;
+  text-transform: none;
+  font-size: 1.25em;
+  color: var(--bp-ink);
+  max-width: 90%;
+  margin: 0;
+  line-height: 1.35;
+}
+
+/* --------------------------------------------------------------------------
+   8. Práctica
+   -------------------------------------------------------------------------- */
+
+.done-criteria {
+  display: inline-block;
+  margin-top: 22px;
+  padding: 10px 18px;
+  border: 1.5px solid var(--bp-good);
+  color: var(--bp-good);
+  border-radius: 0;
+  font-family: var(--r-code-font);
+  font-size: 0.5em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* --------------------------------------------------------------------------
+   9. Titleblock inferior (sustituye al footer simple)
+   -------------------------------------------------------------------------- */
+
+.reveal .titleblock {
+  position: absolute;
+  left: 48px;
+  right: 210px; /* deja hueco al numerador nativo de Reveal (.slide-number, "HOJA n/t") en la esquina */
+  bottom: 30px;
+  z-index: 2;
+  display: flex;
+  border-top: 1.5px solid var(--bp-ink);
+  pointer-events: none;
+  font-family: var(--r-code-font);
+}
+.reveal .titleblock .tb-cell {
+  padding: 8px 20px 0 0;
+  margin-right: 20px;
+  border-right: 1px solid var(--bp-border-soft);
+  white-space: nowrap;
+}
+.reveal .titleblock .tb-cell:last-child { border-right: none; margin-right: 0; }
+.reveal .titleblock .tb-cell.tb-grow { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.reveal .titleblock .tb-label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--bp-accent);
+  margin-bottom: 2px;
+}
+.reveal .titleblock .tb-value {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--bp-ink);
+  letter-spacing: 0.02em;
+}
+
+/* --------------------------------------------------------------------------
+   10. Marcas de registro en las 4 esquinas (chrome persistente del deck)
+   -------------------------------------------------------------------------- */
+
+.reveal .reg-tick {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  z-index: 2;
+  pointer-events: none;
+}
+.reveal .reg-tick::before,
+.reveal .reg-tick::after { content: ''; position: absolute; background: var(--bp-ink); }
+.reveal .reg-tick::before { width: 18px; height: 2px; top: 8px; left: 0; }
+.reveal .reg-tick::after  { width: 2px; height: 18px; left: 8px; top: 0; }
+.reveal .reg-tick.tl { top: 28px; left: 28px; }
+.reveal .reg-tick.tr { top: 28px; right: 28px; }
+.reveal .reg-tick.bl { bottom: 92px; left: 28px; }
+.reveal .reg-tick.br { bottom: 92px; right: 28px; }
+
+/* --------------------------------------------------------------------------
+   11. Wordmark "AcademIA" — "IA" en el acento naranja
+   -------------------------------------------------------------------------- */
+
+.brand-ia {
+  color: var(--bp-accent);
+}
+
+/* --------------------------------------------------------------------------
+   12. Responsive
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 700px) {
+  .compare-2, .compare-3 {
+    grid-template-columns: 1fr;
+  }
+  .reveal .titleblock { flex-wrap: wrap; }
+}

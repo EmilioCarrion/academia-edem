@@ -1,0 +1,22 @@
+{
+  "artboards": [
+    { "file": "Main.dc.html", "x": 0, "y": 0, "w": 1280, "h": 720, "title": "Blueprint · Portada", "page": "page-1" },
+    { "file": "C-Concepto.dc.html", "x": 1360, "y": 0, "w": 1280, "h": 720, "title": "Blueprint · Concepto", "page": "page-1" },
+    { "file": "C-Codigo.dc.html", "x": 2720, "y": 0, "w": 1280, "h": 720, "title": "Blueprint · Código", "page": "page-1" },
+
+    { "file": "A-Concepto.dc.html", "x": 0, "y": 0, "w": 1280, "h": 720, "title": "A — Editorial · Concepto", "page": "page-2" },
+    { "file": "A-Codigo.dc.html", "x": 1360, "y": 0, "w": 1280, "h": 720, "title": "A — Editorial · Código", "page": "page-2" },
+    { "file": "B-Portada.dc.html", "x": 2720, "y": 0, "w": 1280, "h": 720, "title": "B — Terminal · Portada", "page": "page-2" },
+    { "file": "B-Concepto.dc.html", "x": 0, "y": 840, "w": 1280, "h": 720, "title": "B — Terminal · Concepto", "page": "page-2" },
+    { "file": "B-Codigo.dc.html", "x": 1360, "y": 840, "w": 1280, "h": 720, "title": "B — Terminal · Código", "page": "page-2" }
+  ],
+  "annotations": [
+    { "id": "note-final", "x": 0, "y": -140, "w": 620, "text": "Dirección elegida: Blueprint\nBig Shoulders Display + Archivo + Space Mono. Papel de plano técnico, titleblock inferior, marcas de registro. Este trío de slides pasa ahora a aplicarse a los 9 tipos de slide del catálogo real (en presentaciones/theme).", "page": "page-1" },
+    { "id": "note-alt", "x": 0, "y": -140, "w": 620, "text": "Alternativas descartadas — Editorial (A) y Terminal (B). Se conservan aquí como referencia.", "page": "page-2" }
+  ],
+  "pages": [
+    { "id": "page-1", "name": "Elegida — Blueprint" },
+    { "id": "page-2", "name": "Alternativas" }
+  ],
+  "launch": { "view": "canvas", "page": "page-1" }
+}

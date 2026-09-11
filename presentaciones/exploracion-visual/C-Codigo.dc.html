@@ -1,0 +1,67 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Archivo:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap">
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    .bpC3-bg {
+      background-color: #F3F6FB;
+      background-image:
+        linear-gradient(rgba(27,58,107,.07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(27,58,107,.07) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+    .bpC3-tick { position: absolute; width: 16px; height: 16px; }
+    .bpC3-tick::before, .bpC3-tick::after { content: ''; position: absolute; background: #1B3A6B; }
+    .bpC3-tick::before { width: 16px; height: 2px; top: 7px; left: 0; }
+    .bpC3-tick::after { width: 2px; height: 16px; left: 7px; top: 0; }
+    .bpC3-badge { display: inline-flex; font: 700 13px/1 'Space Mono', monospace; letter-spacing: .06em; text-transform: uppercase; color: #E2622B; border: 1.5px solid #E2622B; padding: 6px 14px; width: fit-content; }
+    .bpC3-h2 { font: 800 46px/1.05 'Big Shoulders Display', sans-serif; letter-spacing: .01em; text-transform: uppercase; color: #1B3A6B; margin: 0; }
+    .bpC3-module { position: relative; border: 1.5px solid; background: #FFFFFF; padding: 26px 22px 20px 22px; }
+    .bpC3-tab { position: absolute; top: -13px; left: 18px; background: #F3F6FB; padding: 0 8px; font: 700 12px/1 'Space Mono', monospace; letter-spacing: .04em; }
+    .bpC3-code { font: 700 18px/1.6 'Space Mono', monospace; color: #1B3A6B; white-space: pre; }
+    .bpC3-tb { border: 1px solid #1B3A6B; display: flex; }
+    .bpC3-tbcell { padding: 10px 22px; border-right: 1px solid #1B3A6B; }
+    .bpC3-tbcell:last-child { border-right: none; }
+    .bpC3-tblabel { font: 700 10px/1 'Space Mono', monospace; letter-spacing: .08em; color: #E2622B; margin-bottom: 4px; }
+    .bpC3-tbvalue { font: 700 14px/1 'Space Mono', monospace; color: #1B3A6B; }
+  </style>
+</helmet>
+<div class="bpC3-bg" style="width:1280px;height:720px;position:relative;overflow:hidden;box-sizing:border-box;padding:48px;display:flex;flex-direction:column;justify-content:space-between;">
+
+  <div class="bpC3-tick" style="top:24px;left:24px;"></div>
+  <div class="bpC3-tick" style="top:24px;right:24px;"></div>
+  <div class="bpC3-tick" style="bottom:24px;left:24px;"></div>
+  <div class="bpC3-tick" style="bottom:24px;right:24px;"></div>
+
+  <div style="display:flex;flex-direction:column;gap:28px;padding:32px 24px 0 24px;">
+    <div class="bpC3-badge">Código</div>
+    <h2 class="bpC3-h2">Dinero: Decimal, nunca Float</h2>
+
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:40px;margin-top:20px;">
+      <div class="bpC3-module" style="border-color:#E2622B;">
+        <div class="bpC3-tab" style="color:#E2622B;">DET-01 · INCORRECTO</div>
+        <div class="bpC3-code">price Float</div>
+      </div>
+      <div class="bpC3-module" style="border-color:#2F7D4F;">
+        <div class="bpC3-tab" style="color:#2F7D4F;">DET-02 · CORRECTO</div>
+        <div class="bpC3-code">price Decimal @db.Decimal(10, 2)</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bpC3-tb" style="margin:0 24px 8px 24px;">
+    <div class="bpC3-tbcell"><div class="bpC3-tblabel">SESIÓN</div><div class="bpC3-tbvalue">01</div></div>
+    <div class="bpC3-tbcell" style="flex:1;"><div class="bpC3-tblabel">PROYECTO</div><div class="bpC3-tbvalue">ACADEMIA — FUNDAMENTOS DE ORMS + PRISMA</div></div>
+    <div class="bpC3-tbcell"><div class="bpC3-tblabel">HOJA</div><div class="bpC3-tbvalue">06/11</div></div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

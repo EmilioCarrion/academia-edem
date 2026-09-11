@@ -1,0 +1,54 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    .tB-bg { background-color: #F6F7F5; background-image: radial-gradient(#DCE1DE 1.4px, transparent 1.4px); background-size: 26px 26px; }
+    .tB-win { border: 1px solid #D7DCDA; background: #FFFFFF; }
+    .tB-bar { height: 40px; border-bottom: 1px solid #D7DCDA; display: flex; align-items: center; gap: 8px; padding: 0 16px; }
+    .tB-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .tB-path { font: 500 12px/1 'JetBrains Mono', monospace; color: #5B6460; margin-left: 8px; }
+    .tB-prompt { font: 600 15px/1 'JetBrains Mono', monospace; color: #0E7C86; }
+    .tB-eyebrow { font: 500 14px/1 'JetBrains Mono', monospace; color: #5B6460; }
+    .tB-h1 { font: 700 88px/1 'Space Grotesk', sans-serif; color: #14181A; margin: 0; }
+    .tB-h2 { font: 500 24px/1.5 'JetBrains Mono', monospace; color: #33403D; margin: 0; }
+    .tB-cursor { display: inline-block; width: 20px; height: 58px; background: #0E7C86; vertical-align: -8px; margin-left: 6px; }
+    .tB-status { font: 500 14px/1 'JetBrains Mono', monospace; color: #5B6460; }
+  </style>
+</helmet>
+<div class="tB-bg" style="width:1280px;height:720px;position:relative;overflow:hidden;box-sizing:border-box;padding:56px;display:flex;">
+
+  <div class="tB-win" style="flex:1;display:flex;flex-direction:column;">
+    <div class="tB-bar">
+      <div class="tB-dot" style="background:#C4342B;"></div>
+      <div class="tB-dot" style="background:#C98A1D;"></div>
+      <div class="tB-dot" style="background:#1F7A4D;"></div>
+      <div class="tB-path">bash — ~/academia — sesion-01</div>
+    </div>
+
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 64px;gap:28px;">
+      <div class="tB-eyebrow"># bloque: orms, apis rest y seguridad</div>
+
+      <div>
+        <span class="tB-prompt">$&nbsp;</span><span class="tB-h1">Sesión 1</span><span class="tB-cursor"></span>
+      </div>
+
+      <div class="tB-h2">&gt; Fundamentos de ORMs + Prisma</div>
+    </div>
+
+    <div style="border-top:1px solid #D7DCDA;padding:14px 24px;display:flex;justify-content:space-between;">
+      <div class="tB-status">[sesion-01] academia@edem % lun 23 nov</div>
+      <div class="tB-status">Dirección B — Terminal</div>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>
