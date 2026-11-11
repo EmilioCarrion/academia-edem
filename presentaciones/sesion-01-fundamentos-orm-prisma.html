@@ -1048,7 +1048,7 @@ await deleteUser(user.id);</code></pre>
         </aside>
       </section>
 
-      <section>
+      <section class="solucion">
         <span class="badge badge-codigo">Código</span>
         <h2>Ejecutarlo: no arranca</h2>
         <pre><code data-trim class="language-bash">npx tsx src/crud.ia.ts</code></pre>
@@ -1317,7 +1317,7 @@ npx prisma generate</code></pre>
         </aside>
       </section>
 
-      <section>
+      <section class="solucion">
         <span class="badge badge-practica">Solución · 1/3</span>
         <h2>seed-manual.ts: el instructor</h2>
         <pre><code data-trim data-line-numbers class="language-typescript">// Se puede ejecutar varias veces seguidas: upsert no duplica.
@@ -1341,7 +1341,7 @@ async function main() {
         </aside>
       </section>
 
-      <section>
+      <section class="solucion">
         <span class="badge badge-practica">Solución · 2/3</span>
         <h2>seed-manual.ts: los cursos</h2>
         <pre><code data-trim data-line-numbers class="language-typescript">  // Course no tiene ningún campo único aparte del id:
@@ -1364,7 +1364,7 @@ async function main() {
         </aside>
       </section>
 
-      <section>
+      <section class="solucion">
         <span class="badge badge-practica">Solución · 3/3</span>
         <h2>seed-manual.ts: categorías y consulta</h2>
         <pre><code data-trim data-line-numbers class="language-typescript">  for (const name of ['Backend', 'Bases de datos']) {
@@ -1450,6 +1450,11 @@ main().finally(() => prisma.$disconnect());</code></pre>
   <script src="node_modules/reveal.js/dist/plugin/notes.js"></script>
   <script src="node_modules/reveal.js/dist/plugin/highlight.js"></script>
   <script>
+    // Versión para alumnos (?alumno): quita las slides que dan la solución
+    // de un ejercicio de clase (marcadas con class="solucion").
+    if (new URLSearchParams(location.search).has('alumno')) {
+      document.querySelectorAll('.slides section.solucion').forEach((s) => s.remove());
+    }
     Reveal.initialize({
       width: 1280,
       height: 720,

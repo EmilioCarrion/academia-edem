@@ -826,7 +826,7 @@ await measure('✓ _count (solo el número)', async () => {
         </aside>
       </section>
 
-      <section>
+      <section class="solucion">
         <span class="badge badge-concepto">Concepto</span>
         <h2>4 → 2 → 1</h2>
         <div class="compare-grid compare-3">
@@ -872,7 +872,7 @@ await measure('✓ _count (solo el número)', async () => {
         </aside>
       </section>
 
-      <section>
+      <section class="solucion">
         <span class="badge badge-seguridad">Código de IA</span>
         <h2>Lo que falla en <code>enrollStudent</code></h2>
         <ol>
@@ -912,7 +912,7 @@ await measure('✓ _count (solo el número)', async () => {
         </aside>
       </section>
 
-      <section class="slide-demo">
+      <section class="solucion slide-demo">
         <span class="badge badge-demo">Demo en vivo</span>
         <h2>npx tsx src/playground/race.ts</h2>
         <div class="compare-grid compare-2">
@@ -936,7 +936,7 @@ await measure('✓ _count (solo el número)', async () => {
         </aside>
       </section>
 
-      <section>
+      <section class="solucion">
         <span class="badge badge-concepto">Concepto</span>
         <h2>Por qué la transacción no basta</h2>
         <ul>
@@ -1149,6 +1149,11 @@ import { ConflictError, NotFoundError } from '../errors.js';</code></pre>
   <script src="node_modules/reveal.js/dist/plugin/notes.js"></script>
   <script src="node_modules/reveal.js/dist/plugin/highlight.js"></script>
   <script>
+    // Versión para alumnos (?alumno): quita las slides que dan la solución
+    // de un ejercicio de clase (marcadas con class="solucion").
+    if (new URLSearchParams(location.search).has('alumno')) {
+      document.querySelectorAll('.slides section.solucion').forEach((s) => s.remove());
+    }
     Reveal.initialize({
       width: 1280,
       height: 720,

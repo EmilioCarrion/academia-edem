@@ -137,3 +137,16 @@ notas del profesor). Para regenerarla: `npm start`, abrir
 como PDF, márgenes «Ninguno», con «Gráficos de fondo» activado.
 Ojo: `serve` redirige `*.html` a la URL sin extensión y pierde los
 parámetros, así que usa la URL sin `.html`.
+
+## Versión para alumnos (sin soluciones)
+
+Las slides que dan la solución de un ejercicio de clase llevan
+`class="solucion"` en su `<section>`. Añadiendo `?alumno` a la URL se quitan:
+
+- En vivo: `http://localhost:4173/sesion-04-autenticacion-autorizacion?alumno`
+- PDF: `pdf/alumnos/*-alumnos.pdf` (se generan igual que los completos, con
+  `?view=print&alumno`)
+
+Publicación acordada: la versión de alumnos de las 6 sesiones desde el primer
+día; la versión completa de cada sesión (`pdf/*.pdf`) al terminar esa clase.
+Si añades un ejercicio nuevo, marca su slide de solución con `solucion`.

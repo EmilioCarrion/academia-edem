@@ -1331,6 +1331,11 @@ export function errorHandler(
   <script src="node_modules/reveal.js/dist/plugin/notes.js"></script>
   <script src="node_modules/reveal.js/dist/plugin/highlight.js"></script>
   <script>
+    // Versión para alumnos (?alumno): quita las slides que dan la solución
+    // de un ejercicio de clase (marcadas con class="solucion").
+    if (new URLSearchParams(location.search).has('alumno')) {
+      document.querySelectorAll('.slides section.solucion').forEach((s) => s.remove());
+    }
     Reveal.initialize({
       width: 1280,
       height: 720,

@@ -261,7 +261,7 @@ app.patch('/api/v1/courses/:id', requireAuth,
         </aside>
       </section>
 
-      <section>
+      <section class="solucion">
         <span class="badge badge-seguridad">Código de IA</span>
         <h2>Solución: cada fallo con su nombre</h2>
         <div class="compare-grid compare-3 grid-dense">
@@ -303,7 +303,7 @@ app.patch('/api/v1/courses/:id', requireAuth,
         </aside>
       </section>
 
-      <section>
+      <section class="solucion">
         <span class="badge badge-seguridad">Slopsquatting</span>
         <h2>¿Qué paquete instaló la IA?</h2>
         <div class="compare-grid compare-2">
@@ -1211,7 +1211,7 @@ app.use(errorHandler); // siempre el último</code></pre>
         </aside>
       </section>
 
-      <section>
+      <section class="solucion">
         <span class="badge badge-codigo">Pista · solo tras intentarlo</span>
         <h2>BOLA en <code>enrollments.controller.ts</code></h2>
         <pre><code data-trim data-line-numbers class="language-typescript">const { id: userId } = idParamSchema.parse(req.params);
@@ -1310,6 +1310,11 @@ if (currentUserId(req) !== userId &amp;&amp; req.user!.role !== 'ADMIN') {
   <script src="node_modules/reveal.js/dist/plugin/notes.js"></script>
   <script src="node_modules/reveal.js/dist/plugin/highlight.js"></script>
   <script>
+    // Versión para alumnos (?alumno): quita las slides que dan la solución
+    // de un ejercicio de clase (marcadas con class="solucion").
+    if (new URLSearchParams(location.search).has('alumno')) {
+      document.querySelectorAll('.slides section.solucion').forEach((s) => s.remove());
+    }
     Reveal.initialize({
       width: 1280,
       height: 720,
