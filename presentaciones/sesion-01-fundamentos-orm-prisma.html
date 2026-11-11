@@ -119,24 +119,26 @@
         <ol>
           <li>Qué es un ORM y qué problema resuelve frente a SQL puro</li>
           <li>Cuándo usar un ORM y cuándo <strong>no</strong></li>
-          <li>Configurar Prisma contra PostgreSQL en Node + TypeScript</li>
-          <li>Modelos en <code>schema.prisma</code> y migraciones</li>
+          <li>Configurar Prisma 7 contra PostgreSQL en Node + TypeScript</li>
+          <li>Modelos en <code>schema.prisma</code>, migraciones y cliente</li>
           <li>CRUD básico con Prisma Client</li>
+          <li>Revisar código CRUD generado por IA</li>
         </ol>
         <aside class="notes">Slide obligatoria de EDEM. Al terminar volvemos a esta misma lista.</aside>
       </section>
 
-
       <!-- ================================================================
-           01 · BIENVENIDA Y CONTEXTO (15 min · 15:30–15:45)
+           01 · BIENVENIDA Y CONTEXTO (10 min · 15:30–15:40)
            ================================================================ -->
       <section class="slide-section">
         <span class="section-number">01</span>
         <h2>¿Por qué un ORM ahora?</h2>
         <aside class="notes">
-          15 min. Hasta ahora han trabajado con SQL directo y con MongoDB
-          desde el driver nativo. Hoy damos el paso a lo que usa la mayoría
-          de backends Node en el día a día: un ORM.
+          10 min (15:30–15:40). Hasta ahora, en fundamentos, han trabajado
+          con SQL directo (SELECT, INSERT, joins a mano) y con MongoDB.
+          Hoy, el paso a lo que usa la mayoría de backends Node en el día a
+          día: un ORM. Confirma con el profesor del bloque Node si vieron
+          MongoDB con driver nativo o con Mongoose y ajusta esta frase.
         </aside>
       </section>
 
@@ -159,24 +161,14 @@
         <div class="compare-grid compare-2">
           <div class="callout callout-bad">
             <p class="callout-label">Sin ORM · SQL a mano</p>
-            <pre><code data-trim class="language-sql">SELECT u.id, u.name, c.title
-FROM users u
-JOIN enrollments e
-  ON e.user_id = u.id
-JOIN courses c
-  ON c.id = e.course_id
-WHERE u.id = 1;</code></pre>
+            <pre><code data-trim class="language-sql">SELECT * FROM "Course"
+WHERE "published" = true;</code></pre>
           </div>
           <div class="callout callout-good">
             <p class="callout-label">Con ORM · Prisma</p>
-            <pre><code data-trim class="language-typescript">const user =
-  await prisma.user.findUnique({
-    where: { id: 1 },
-    include: {
-      enrollments: {
-        include: { course: true },
-      },
-    },
+            <pre><code data-trim class="language-typescript">const published =
+  await prisma.course.findMany({
+    where: { published: true },
   });</code></pre>
           </div>
         </div>
@@ -199,19 +191,23 @@ WHERE u.id = 1;</code></pre>
           Dilo literal: "lo que hagáis hoy no se tira, es la base del resto
           del bloque". Sube el nivel de atención en el setup: si alguien se
           queda atascado hoy en Docker/Prisma, arrastra el problema 5
-          sesiones.
+          sesiones. Repo de referencia academia-api con una rama por
+          sesión: sN-start (punto de partida) y sN-end (solución). Hoy se
+          parte de cero (s1-start solo tiene el README) y s1-end se destapa
+          al cierre. El repo es privado por ahora: cómo se distribuye está
+          pendiente de cerrar con coordinación.
         </aside>
       </section>
 
       <!-- ================================================================
-           02 · ¿QUÉ ES UN ORM? (20 min · 15:45–16:05)
+           02 · ¿QUÉ ES UN ORM? (20 min · 15:40–16:00)
            ================================================================ -->
       <section class="slide-section">
         <span class="section-number">02</span>
         <h2>¿Qué es un ORM?</h2>
         <aside class="notes">
-          20 min. Objetivo: que salgan con la definición y, sobre todo, con
-          el criterio de cuándo NO usar un ORM.
+          20 min (15:40–16:00). Objetivo: que salgan con la definición y,
+          sobre todo, con el criterio de cuándo NO usar un ORM.
         </aside>
       </section>
 
@@ -223,8 +219,9 @@ WHERE u.id = 1;</code></pre>
           <li>Describes <strong>modelos</strong>, el ORM genera las queries</li>
         </ul>
         <aside class="notes">
-          Una capa entre tu código (objetos/clases en JS/TS) y las tablas.
-          En lugar de escribir SQL, describes tus datos como modelos.
+          Una capa entre tu código (objetos/clases en JS/TS) y las filas y
+          tablas. En lugar de escribir SQL, describes tus datos como
+          modelos y el ORM genera las queries por ti.
         </aside>
       </section>
 
@@ -233,14 +230,17 @@ WHERE u.id = 1;</code></pre>
         <h2>Qué te da</h2>
         <ul>
           <li><strong>Productividad</strong>: menos boilerplate para CRUD</li>
-          <li><strong>Type-safety</strong>: el cliente conoce tu schema</li>
+          <li><strong>Type-safety</strong>: el cliente generado conoce tu schema</li>
           <li><strong>Migraciones versionadas</strong>: el schema vive en git</li>
+          <li><strong>Portabilidad relativa</strong>: cambiar de motor es configuración</li>
           <li><strong>Inyección SQL</strong>: parametrización por defecto</li>
         </ul>
         <aside class="notes">
-          Portabilidad relativa también: cambiar de PostgreSQL a MySQL es
-          en teoría configuración, no reescribir todas las queries. "En
-          teoría" — que no se lo crean del todo.
+          Type-safety: autocompletado y errores en tiempo de compilación.
+          Migraciones: los cambios de schema quedan en el historial de git,
+          no en la cabeza de alguien. Portabilidad: pasar de PostgreSQL a
+          MySQL es "en teoría" un cambio de configuración, no reescribir
+          todas las queries — que no se lo crean del todo.
         </aside>
       </section>
 
@@ -250,13 +250,13 @@ WHERE u.id = 1;</code></pre>
         <ul>
           <li>Queries muy complejas: reportes, agregaciones pesadas, window functions</li>
           <li>Si no entiendes el SQL que genera, hay sorpresas de rendimiento (N+1)</li>
-          <li>Overhead innecesario en scripts puntuales muy simples</li>
+          <li>Overhead en scripts puntuales: ahí un cliente <code>pg</code> a pelo es más simple</li>
         </ul>
         <aside class="notes">
           Matar el mito de "el ORM es siempre mejor". Plantar la semilla del
-          N+1 aunque se vea el miércoles: "si iteras una lista de usuarios
+          N+1 aunque se vea en la sesión 2: "si iteras una lista de usuarios
           y por cada uno haces una query para sus cursos, son N+1 queries
-          en vez de 1. El ORM no te libra de pensar en esto."
+          en vez de 1. Los ORMs no te libran de pensar en esto."
         </aside>
       </section>
 
@@ -266,16 +266,25 @@ WHERE u.id = 1;</code></pre>
         <aside class="notes">
           No del todo: si usáis queries raw dentro del ORM
           ($queryRawUnsafe en Prisma) el riesgo vuelve. Se retoma en la
-          sesión 5 de seguridad.
+          sesión 5 (seguridad).
         </aside>
       </section>
 
       <!-- ================================================================
-           03 · PANORAMA (15 min · 16:05–16:20)
+           03 · PANORAMA (10 min · 16:00–16:10)
            ================================================================ -->
+      <section class="slide-section">
+        <span class="section-number">03</span>
+        <h2>Panorama de ORMs en Node</h2>
+        <aside class="notes">
+          10 min (16:00–16:10), no más: es contexto de mercado, no hay que
+          memorizarlo.
+        </aside>
+      </section>
+
       <section>
         <span class="badge badge-concepto">Comparativa</span>
-        <h2>Panorama de ORMs en Node</h2>
+        <h2>ORMs y query builders</h2>
         <div class="compare-grid compare-3 grid-dense">
           <div class="card card-accent">
             <h3>Prisma</h3>
@@ -304,13 +313,13 @@ WHERE u.id = 1;</code></pre>
           </div>
           <div class="card">
             <h3>Mongoose</h3>
-            <p>ODM, no relacional</p>
-            <p class="card-note">El que ya conocéis</p>
+            <p>ODM · modelos y validación sobre MongoDB</p>
+            <p class="card-note">Bases de datos documentales</p>
           </div>
         </div>
         <aside class="notes">
-          15 min en total con la siguiente. No enrollarse: es contexto de
-          mercado, no hay que memorizarlo.
+          Recorrido rápido. Ajusta la tarjeta de Mongoose según lo que
+          vieran en el bloque Node (driver nativo o Mongoose).
         </aside>
       </section>
 
@@ -318,33 +327,47 @@ WHERE u.id = 1;</code></pre>
         <span class="badge badge-concepto">Concepto</span>
         <h2>¿Por qué Prisma en este curso?</h2>
         <ul>
-          <li>Es el que más piden ahora las ofertas Node/TS</li>
+          <li>De los más pedidos en ofertas Node/TS</li>
           <li>Schema declarativo + cliente autogenerado + Prisma Studio</li>
           <li>Migraciones de primera clase</li>
         </ul>
         <aside class="notes">
           Si preguntan "¿y por qué no Drizzle?": respuesta honesta, es una
           alternativa muy válida y más ligera, pero Prisma tiene mejor
-          curva para quien empieza y es lo que más vais a ver en ofertas
-          junior ahora mismo.
+          curva de aprendizaje para quien empieza.
         </aside>
       </section>
 
       <!-- ================================================================
-           04 · SETUP (30 min · 16:20–16:50)
+           04 · SETUP: POSTGRES + PRISMA 7 (30 min · 16:10–16:40)
            ================================================================ -->
       <section class="slide-section">
-        <span class="section-number">03</span>
-        <h2>Setup: PostgreSQL + Prisma</h2>
+        <span class="section-number">04</span>
+        <h2>Setup: PostgreSQL + Prisma 7</h2>
         <aside class="notes">
-          30 min. Todo el mundo tiene que salir de aquí con la DB
-          levantada y Prisma inicializado. Descanso después, 16:50–17:05.
+          30 min (16:10–16:40). Todo el mundo sale de aquí con la DB
+          levantada, Prisma inicializado y el primer commit hecho. Hazlo tú
+          en pantalla y que lo sigan a la vez.
         </aside>
       </section>
 
       <section>
         <span class="badge badge-codigo">Código</span>
-        <h2>docker-compose.yml</h2>
+        <h2>Crear el proyecto y el repo</h2>
+        <pre><code data-trim class="language-bash">mkdir academia-api && cd academia-api
+git init
+npm init -y
+npm pkg set type=module</code></pre>
+        <p><code>"type": "module"</code> es obligatorio: Prisma 7 genera el cliente como ES modules</p>
+        <aside class="notes">
+          Si alguien se salta el npm pkg set type=module, el cliente
+          generado no carga. Que lo comprueben en package.json.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>docker-compose.yml (1/2)</h2>
         <pre><code data-trim data-line-numbers class="language-yaml">services:
   db:
     image: postgres:16
@@ -354,82 +377,280 @@ WHERE u.id = 1;</code></pre>
       POSTGRES_PASSWORD: academia
       POSTGRES_DB: academia
     ports:
-      - "5432:5432"
-    volumes:
-      - academia_pgdata:/var/lib/postgresql/data
-volumes:
-  academia_pgdata:</code></pre>
+      - "5432:5432"</code></pre>
         <aside class="notes">
-          En la raíz del proyecto. Después: docker compose up -d y
-          docker compose ps para comprobar que está healthy.
+          En la raíz del proyecto. Usamos postgres:16 a propósito: la
+          última es la 18, pero cambia la ruta del volumen
+          (/var/lib/postgresql); si alguien sube de versión por su cuenta,
+          que sepa que el volumes: también cambia.
         </aside>
       </section>
 
       <section>
         <span class="badge badge-codigo">Código</span>
-        <h2>Inicializar el proyecto</h2>
-        <pre><code data-trim class="language-bash">docker compose up -d
-mkdir academia-api && cd academia-api
-npm init -y
-npm install prisma --save-dev
-npm install @prisma/client
-npx prisma init     # crea prisma/schema.prisma y .env</code></pre>
-        <aside class="notes">
-          Error típico: puerto 5432 ya ocupado porque alguien tiene
-          Postgres instalado en local. Solución rápida: mapear a
-          "5433:5432" y ajustar DATABASE_URL. Va a pasar en 2-3 portátiles.
-        </aside>
-      </section>
+        <h2>docker-compose.yml (2/2)</h2>
+        <pre><code data-trim data-line-numbers data-ln-start-from="11" class="language-yaml">    volumes:
+      - academia_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U academia"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
-      <section>
-        <span class="badge badge-seguridad">Seguridad</span>
-        <h2>.env fuera de git desde el primer commit</h2>
-        <pre><code data-trim class="language-bash"># .env
-DATABASE_URL="postgresql://academia:academia@localhost:5432/academia"
-
-# comprobadlo ahora
-cat .gitignore     # tiene que aparecer .env</code></pre>
+volumes:
+  academia_pgdata:</code></pre>
         <aside class="notes">
-          Buena práctica desde ya, aunque la sesión de seguridad sea en
-          diciembre. Pide que lo comprueben en vivo. Si el puerto es 5433,
-          cambiarlo también aquí. La URL completa del documento lleva
-          ?schema=public al final; es opcional.
+          El healthcheck con pg_isready es lo que hace que docker compose ps
+          diga healthy: sin él solo sabes que el contenedor arrancó, no que
+          Postgres acepta conexiones.
         </aside>
       </section>
 
       <section class="slide-demo">
         <span class="badge badge-demo">Demo en vivo</span>
-        <h2>docker compose up -d + npx prisma init</h2>
+        <h2>docker compose up -d → esperad a ver (healthy)</h2>
         <aside class="notes">
-          Hazlo tú en pantalla y que lo sigan a la vez. No avances hasta
-          que todos tengan docker compose ps en verde. Luego descanso.
+          docker compose up -d y después docker compose ps hasta ver
+          (healthy) en STATUS. Error típico: puerto 5432 ya ocupado porque
+          alguien tiene Postgres instalado en local. Solución rápida:
+          mapear a "5433:5432" y ajustar DATABASE_URL. Ten la respuesta
+          preparada: va a pasar en al menos 2-3 portátiles.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>Dependencias (Prisma 7 fijado)</h2>
+        <pre><code data-trim class="language-bash">npm i -D prisma@7 typescript tsx @types/node
+npm i @prisma/client@7 @prisma/adapter-pg pg dotenv</code></pre>
+        <aside class="notes">
+          Qué es cada cosa, en la siguiente slide. Dos avisos que van a
+          salir y no son errores: (1) npm 11 bloquea por defecto los
+          scripts de instalación y muestra avisos de "allow-scripts": para
+          este stack es inocuo, migrate, generate, tsx (y argon2 en la
+          sesión 4) funcionan igual. (2) npm i typescript instala
+          TypeScript 7; para nosotros es transparente.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">Concepto</span>
+        <h2>Qué cambia con Prisma 7</h2>
+        <ul>
+          <li><code>@7</code> fijado: sin él, npm instala hoy la 8 (release candidate)</li>
+          <li><code>tsx</code>: ejecuta <code>.ts</code> directamente, sin compilar</li>
+          <li><code>@prisma/adapter-pg</code> + <code>pg</code>: el <em>driver adapter</em> es obligatorio</li>
+          <li><code>dotenv</code>: Prisma 7 ya <strong>no</strong> carga el <code>.env</code> solo</li>
+        </ul>
+        <aside class="notes">
+          typescript + @types/node: tipos. Insiste en el @7 en prisma y en
+          @prisma/client: es la causa de la mitad de los problemas con
+          tutoriales y con el código que genera la IA (lo veremos en §8).
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>npx prisma init</h2>
+        <pre><code data-trim class="language-bash">npx prisma init --datasource-provider postgresql</code></pre>
+        <pre><code data-trim class="language-plaintext">prisma/
+  schema.prisma       ← modelos
+prisma7.config.ts     ← configuración (incluida la URL de la DB)
+.env                  ← DATABASE_URL
+.gitignore</code></pre>
+        <aside class="notes">
+          Lo que genera init. Ojo: ya no hay url en schema.prisma, la URL
+          vive en prisma7.config.ts.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-seguridad">Seguridad</span>
+        <h2>.env y .env.example</h2>
+        <pre><code data-trim class="language-bash">DATABASE_URL="postgresql://academia:academia@localhost:5432/academia"</code></pre>
+        <ul>
+          <li><code>.env</code>: credenciales reales, <strong>nunca</strong> a git</li>
+          <li><code>.env.example</code>: mismo contenido como plantilla, sí se sube</li>
+        </ul>
+        <aside class="notes">
+          Si alguien ha mapeado el puerto a 5433, cambiarlo también aquí.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>prisma7.config.ts</h2>
+        <pre><code data-trim data-line-numbers class="language-typescript">import "dotenv/config";
+import { defineConfig } from "prisma/config";
+
+export default defineConfig({
+  schema: "prisma/schema.prisma",
+  migrations: {
+    path: "prisma/migrations",
+  },
+  datasource: {
+    url: process.env["DATABASE_URL"],
+  },
+});</code></pre>
+        <aside class="notes">
+          Generado por init, no hace falta tocarlo. Fijaos en la línea 1:
+          como Prisma 7 no carga el .env solo, lo hace dotenv/config.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-seguridad">Código de IA</span>
+        <h2>Instrucciones para agentes en tu repo</h2>
+        <ul>
+          <li><code>prisma init</code> deja <em>skills</em> para agentes de IA: <code>.claude/</code>, <code>.agents/</code>, <code>.windsurf/</code>, <code>skills-lock.json</code></li>
+          <li>Leedlas antes de commitearlas</li>
+        </ul>
+        <pre><code data-trim class="language-bash">rm -rf .claude .agents .windsurf skills-lock.json</code></pre>
+        <aside class="notes">
+          Hilo de IA del bloque: "vuestras herramientas ya escriben
+          instrucciones para agentes en vuestro repo: miradlas antes de
+          commitearlas". Abrid una en clase, leedla y decidid. En el repo
+          de referencia se borraron con el rm de la slide.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-seguridad">Seguridad</span>
+        <h2>.gitignore y primer commit</h2>
+        <pre><code data-trim class="language-plaintext">node_modules
+.env
+/generated/prisma</code></pre>
+        <pre><code data-trim class="language-bash">cat .gitignore
+git add .
+git status          # .env NO debe aparecer en la lista
+git commit -m "Setup inicial: Postgres + Prisma 7"</code></pre>
+        <aside class="notes">
+          Buenas prácticas desde ya, aunque la sesión de seguridad sea en
+          diciembre: .env fuera de git desde el primer commit. Que lo
+          comprueben en vivo con git status antes del commit; si .env
+          aparece, se para todo hasta arreglarlo.
         </aside>
       </section>
 
       <!-- ================================================================
-           05 · SCHEMA.PRISMA (30 min · 17:05–17:35)
+           05 · TYPESCRIPT MÍNIMO (10 min · 16:40–16:50)
            ================================================================ -->
       <section class="slide-section">
-        <span class="section-number">04</span>
+        <span class="section-number">05</span>
+        <h2>TypeScript mínimo</h2>
+        <aside class="notes">
+          10 min (16:40–16:50). Pendiente de confirmar con coordinación si
+          han visto TypeScript en el bloque Node. Si ya lo dominan, reduce
+          esto a las ideas 4 y 5 (las que más se atascan) y regala los
+          minutos al setup. Si no lo han visto, no profundices más: el
+          tipado lo irán absorbiendo leyendo lo que genera Prisma.
+          Descanso después (16:50–17:05).
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>tsconfig.json</h2>
+        <pre><code data-trim data-line-numbers class="language-json">{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true
+  },
+  "include": ["src", "prisma7.config.ts"]
+}</code></pre>
+        <aside class="notes">
+          En la raíz. Lo justo para leer y escribir el código del bloque.
+          Lo que importa: strict y module/moduleResolution NodeNext (de ahí
+          sale el .js en los imports).
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">Concepto</span>
+        <h2>Cinco ideas para hoy</h2>
+        <ol>
+          <li>Anotaciones: <code>name: string</code>; con <code>strict</code>, ojo a <code>null</code>/<code>undefined</code></li>
+          <li>Tipos generados: <code>findUnique</code> → <code>User | null</code> → <code>found?.name</code></li>
+          <li><code>async</code>/<code>await</code>: Prisma siempre devuelve promesas</li>
+          <li>Imports relativos con <code>.js</code>: <code>from './db.js'</code></li>
+          <li>Ejecutar ≠ comprobar tipos</li>
+        </ol>
+        <aside class="notes">
+          (1) Con strict: true, TypeScript se queja si algo puede ser
+          undefined o null y no lo compruebas. (2) Los tipos no los
+          escribes tú: Prisma los genera del schema. (4) Con NodeNext, los
+          imports relativos llevan .js aunque el archivo sea .ts: es el
+          error número uno del primer día. (5) En la siguiente slide.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>Ejecutar vs comprobar</h2>
+        <pre><code data-trim class="language-json">"scripts": {
+  "typecheck": "tsc --noEmit"
+},</code></pre>
+        <div class="compare-grid compare-2">
+          <div class="card">
+            <h3>npx tsx src/archivo.ts</h3>
+            <p>Ejecuta. No comprueba tipos.</p>
+          </div>
+          <div class="card">
+            <h3>npm run typecheck</h3>
+            <p>Comprueba tipos. No ejecuta.</p>
+          </div>
+        </div>
+        <aside class="notes">
+          El script va en package.json. Que quede claro que tsx puede
+          ejecutar código con errores de tipos sin quejarse: por eso
+          existe typecheck.
+        </aside>
+      </section>
+
+      <!-- ================================================================
+           06 · SCHEMA.PRISMA (30 min · 17:05–17:35)
+           ================================================================ -->
+      <section class="slide-section">
+        <span class="section-number">06</span>
         <h2>schema.prisma: modelos y tipos</h2>
-        <aside class="notes">30 min, tras el descanso de 16:50–17:05.</aside>
+        <aside class="notes">30 min (17:05–17:35), tras el descanso de 16:50–17:05.</aside>
       </section>
 
       <section>
         <span class="badge badge-codigo">Código</span>
         <h2>Generator + datasource</h2>
         <pre><code data-trim data-line-numbers class="language-prisma">generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }</code></pre>
         <aside class="notes">
-          Ya lo genera prisma init. Explicar: generator = qué cliente se
-          genera; datasource = a qué base de datos se conecta, leyendo la
-          URL del .env.
+          Lo genera prisma init. Generator = qué cliente se genera y dónde;
+          datasource = a qué motor se conecta. Qué cambia respecto a los
+          tutoriales antiguos: siguiente slide.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">Concepto</span>
+        <h2>Diferencias con Prisma ≤ 6</h2>
+        <ul>
+          <li>Generator <code>prisma-client</code>: el cliente se escribe en <code>generated/prisma</code>, no en <code>node_modules</code></li>
+          <li>El <code>datasource</code> ya no lleva <code>url</code>: vive en <code>prisma7.config.ts</code></li>
+        </ul>
+        <aside class="notes">
+          generated/prisma está dentro de vuestro proyecto pero ignorado en
+          git (está en el .gitignore). Si veis un tutorial con
+          prisma-client-js y url = env("DATABASE_URL"), es Prisma ≤ 6.
         </aside>
       </section>
 
@@ -437,22 +658,20 @@ datasource db {
         <span class="badge badge-codigo">Código</span>
         <h2>Primer modelo: User</h2>
         <pre><code data-trim data-line-numbers class="language-prisma">model User {
-  id        Int      @id @default(autoincrement())
-  email     String   @unique
-  name      String
-  password  String
-  role      Role     @default(STUDENT)
-  createdAt DateTime @default(now())
-}
+  id            Int      @id @default(autoincrement())
+  email         String   @unique
+  name          String
+  password      String
+  role          Role     @default(STUDENT)
+  createdAt     DateTime @default(now())
 
-enum Role {
-  STUDENT
-  INSTRUCTOR
-  ADMIN
+  coursesTaught Course[]
 }</code></pre>
         <aside class="notes">
-          Campo a campo en la siguiente slide. El password en claro se
-          arregla en la sesión 4 con bcrypt.
+          Campo a campo en la siguiente slide. El enum Role va justo debajo
+          en el schema (slide de enums). coursesTaught se explica con
+          Course. El password en claro se arregla en la sesión 4 con
+          Argon2id.
         </aside>
       </section>
 
@@ -462,9 +681,9 @@ enum Role {
         <ul>
           <li><code>@id</code> → clave primaria</li>
           <li><code>@default(autoincrement())</code> → el <code>SERIAL</code> de Postgres</li>
-          <li><code>@unique</code> → constraint en la DB, no solo en el código</li>
+          <li><code>@unique</code> → constraint en la DB, no solo validación en código</li>
           <li><code>enum</code> → tipo <code>ENUM</code> nativo de Postgres</li>
-          <li><code>@default(now())</code> → timestamp automático al insertar</li>
+          <li><code>@default(now())</code> → timestamp automático en el <code>INSERT</code></li>
         </ul>
         <aside class="notes">
           Remarcar @unique: no es una validación de la app, es la base de
@@ -475,23 +694,68 @@ enum Role {
       <section>
         <span class="badge badge-codigo">Código</span>
         <h2>Segundo modelo: Course → User</h2>
-        <pre><code data-trim data-line-numbers class="language-prisma">model Course {
+        <pre><code data-trim class="language-prisma">model Course {
   id           Int      @id @default(autoincrement())
   title        String
   description  String?
   price        Decimal  @db.Decimal(10, 2)
+  level        Level    @default(BEGINNER)
   createdAt    DateTime @default(now())
 
   instructorId Int
-  instructor   User     @relation(fields: [instructorId], references: [id])
+  instructor   User @relation(fields: [instructorId], references: [id])
 }</code></pre>
         <aside class="notes">
-          Primer contacto con relaciones (1:N, Course→User como
-          instructor). No profundizar en include todavía. Objetivo: que
-          entiendan que @relation declara una FK. Si preguntan por N:M
-          (Enrollment): "llegamos el miércoles, hoy solo dejamos el terreno
-          preparado". Ojo: en User habrá que añadir el campo inverso
-          (courses Course[]) o prisma format lo añade solo.
+          (La línea de instructor está con menos espacios de alineación
+          que en el documento para que quepa; prisma format la realinea.)
+          Primer contacto
+          con relaciones: 1:N User→Course como instructor. No profundices
+          en include/queries anidadas todavía: es el grueso de la sesión 2.
+          Si preguntan por N:M (inscripciones): "llegamos el miércoles, hoy
+          solo dejamos el terreno preparado".
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">Concepto</span>
+        <h2>Una relación, dos lados</h2>
+        <ul>
+          <li><code>Course.instructor</code> + <code>instructorId</code>: el lado con la FK</li>
+          <li><code>User.coursesTaught Course[]</code>: el lado "muchos", no crea columna</li>
+          <li>Falta un lado → error de validación al migrar; <code>npx prisma format</code> lo añade</li>
+        </ul>
+        <aside class="notes">
+          Prisma exige los dos lados. coursesTaught solo le dice a Prisma
+          que desde un usuario se puede navegar a sus cursos. Si alguien
+          olvida coursesTaught, la migración falla con un error de
+          validación del schema.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>Los enums: Role y Level</h2>
+        <div class="compare-grid compare-2">
+          <div class="callout">
+            <p class="callout-label">User.role</p>
+            <pre><code data-trim class="language-prisma">enum Role {
+  STUDENT
+  INSTRUCTOR
+  ADMIN
+}</code></pre>
+          </div>
+          <div class="callout">
+            <p class="callout-label">Course.level</p>
+            <pre><code data-trim class="language-prisma">enum Level {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}</code></pre>
+          </div>
+        </div>
+        <aside class="notes">
+          level es parte del modelo base, no un extra: las sesiones 2 y 3
+          lo usan (filtros del listado). Que nadie se lo salte.
         </aside>
       </section>
 
@@ -531,8 +795,8 @@ enum Role {
           </div>
         </div>
         <aside class="notes">
-          Tabla de referencia, no hay que memorizarla. El que importa es
-          Decimal: siguiente slide.
+          Tabla de referencia rápida, no hay que memorizarla. El que
+          importa es Decimal: siguiente slide.
         </aside>
       </section>
 
@@ -552,29 +816,31 @@ enum Role {
           </div>
         </div>
         <aside class="notes">
-          Error clásico que arrastran de otros cursos. Con Float, 19.99
-          puede acabar como 19.990000000000002 por representación binaria.
-          Buen dato curioso que se queda grabado.
+          Remárcalo fuerte: error clásico que arrastran de otros cursos.
+          Con Float, 19.99 puede acabar como 19.990000000000002 por
+          representación binaria. Buen dato curioso que se queda grabado.
         </aside>
       </section>
 
       <!-- ================================================================
-           06 · MIGRACIONES + PRISMA STUDIO (30 min · 17:35–18:05)
+           07 · MIGRACIONES, GENERATE Y STUDIO (30 min · 17:35–18:05)
            ================================================================ -->
       <section class="slide-section">
-        <span class="section-number">05</span>
-        <h2>Migraciones + Prisma Studio</h2>
-        <aside class="notes">30 min.</aside>
+        <span class="section-number">07</span>
+        <h2>Migraciones, generate y Prisma Studio</h2>
+        <aside class="notes">30 min (17:35–18:05).</aside>
       </section>
 
       <section>
         <span class="badge badge-codigo">Código</span>
-        <h2>npx prisma migrate dev --name init</h2>
+        <h2>La primera migración</h2>
+        <pre><code data-trim class="language-bash">npx prisma migrate dev --name init
+npx prisma generate</code></pre>
         <ol>
-          <li>Compara <code>schema.prisma</code> con el estado de la DB</li>
+          <li><code>migrate dev</code> compara <code>schema.prisma</code> con la DB</li>
           <li>Genera <code>prisma/migrations/&lt;timestamp&gt;_init/migration.sql</code></li>
           <li>Ejecuta ese SQL contra la base de datos</li>
-          <li>Regenera Prisma Client con los tipos nuevos</li>
+          <li><code>generate</code> crea el cliente tipado en <code>generated/prisma</code></li>
         </ol>
         <aside class="notes">
           Explicarlo paso a paso: es importante que no sea "magia".
@@ -582,23 +848,59 @@ enum Role {
       </section>
 
       <section>
+        <span class="badge badge-concepto">Concepto</span>
+        <h2>Tras cada migración: prisma generate</h2>
+        <ul>
+          <li>En Prisma 7, <code>migrate dev</code> ya <strong>no</strong> regenera el cliente</li>
+          <li>Sin <code>generate</code>, el schema dice una cosa y el cliente otra</li>
+          <li>Síntoma: TypeScript se queja de campos "que no existen"</li>
+        </ul>
+        <aside class="notes">
+          El olvido de prisma generate es EL error del bloque. Repítelo
+          cada vez que haya una migración, hoy y en las próximas sesiones.
+        </aside>
+      </section>
+
+      <section>
         <span class="badge badge-codigo">Código</span>
-        <h2>No es magia: es SQL en git</h2>
-        <pre><code data-trim data-line-numbers class="language-sql">-- prisma/migrations/xxxx_init/migration.sql
+        <h2>No es magia: es SQL en git (1/2)</h2>
+        <pre><code data-trim data-line-numbers class="language-sql">-- CreateEnum
 CREATE TYPE "Role" AS ENUM ('STUDENT', 'INSTRUCTOR', 'ADMIN');
 
+-- CreateTable
 CREATE TABLE "User" (
     "id" SERIAL NOT NULL,
     "email" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "password" TEXT NOT NULL,
     "role" "Role" NOT NULL DEFAULT 'STUDENT',
-    CONSTRAINT "User_pkey" PRIMARY KEY ("id")
-);
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-CREATE UNIQUE INDEX "User_email_key" ON "User"("email");</code></pre>
+    CONSTRAINT "User_pkey" PRIMARY KEY ("id")
+);</code></pre>
         <aside class="notes">
           Momento clave: abre el migration.sql real en pantalla y léelo con
-          ellos (aquí está recortado). Que vean el SERIAL, el ENUM y el
-          índice único que salen de los atributos de la slide anterior.
+          ellos. Objetivo pedagógico: que vean que no es magia, es SQL real
+          y versionado en git. Fijaos en que coursesTaught no aparece en
+          ninguna tabla (solo existe en Prisma).
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>No es magia: es SQL en git (2/2)</h2>
+        <pre><code data-trim data-line-numbers class="language-sql">-- CreateIndex
+CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
+
+-- AddForeignKey
+ALTER TABLE "Course"
+  ADD CONSTRAINT "Course_instructorId_fkey"
+  FOREIGN KEY ("instructorId") REFERENCES "User"("id")
+  ON DELETE RESTRICT ON UPDATE CASCADE;</code></pre>
+        <aside class="notes">
+          @unique es un índice único. @relation es una FOREIGN KEY. (El
+          ALTER TABLE va en una sola línea en el archivo real; aquí partido
+          para que quepa.)
         </aside>
       </section>
 
@@ -609,8 +911,9 @@ CREATE UNIQUE INDEX "User_email_key" ON "User"("email");</code></pre>
           paralelo sobre el mismo schema?
         </p>
         <aside class="notes">
-          Gancho para hablar de conflictos de migración: hay que rebasar y
-          regenerar, igual que con cualquier archivo versionado.
+          Gancho para hablar de conflictos de migración. Se puede resolver
+          ahora brevemente: hay que rebasar y regenerar, igual que con
+          cualquier archivo versionado.
         </aside>
       </section>
 
@@ -618,9 +921,10 @@ CREATE UNIQUE INDEX "User_email_key" ON "User"("email");</code></pre>
         <span class="badge badge-demo">Demo en vivo</span>
         <h2>npx prisma studio → crear un User a mano</h2>
         <aside class="notes">
-          Abre una UI en localhost:5555. Deja 5 minutos para que todos la
-          abran y creen una fila de User a mano: ven el dato reflejado
-          antes de tocar código y "confían" en que la DB está ahí.
+          Abre una UI en localhost:5555 para ver/editar filas. Deja 5
+          minutos para que todos la abran y creen una fila de User a mano:
+          ven el dato reflejado antes de tocar código y "confían" en que la
+          DB está realmente ahí.
         </aside>
       </section>
 
@@ -641,124 +945,362 @@ CREATE UNIQUE INDEX "User_email_key" ON "User"("email");</code></pre>
         </div>
         <aside class="notes">
           Solo mencionarlo, no se practica hoy. Se retoma en el bloque de
-          DevOps/CI-CD.
+          DevOps/CI-CD. Antes de seguir, commit:
+          git add . &amp;&amp; git commit -m "Modelos User y Course".
         </aside>
       </section>
 
       <!-- ================================================================
-           07 · PRISMA CLIENT: CRUD (30 min · 18:05–18:35)
+           08 · CRUD REVISANDO CÓDIGO DE IA (30 min · 18:05–18:35)
            ================================================================ -->
       <section class="slide-section">
-        <span class="section-number">06</span>
-        <h2>Prisma Client: CRUD básico</h2>
-        <aside class="notes">30 min. Descanso después, 18:35–18:45.</aside>
+        <span class="section-number">08</span>
+        <h2>CRUD revisando código de IA</h2>
+        <aside class="notes">
+          30 min (18:05–18:35): 10 de revisión, 10 de corrección, 10 de
+          puesta en común. Descanso después (18:35–18:45). Ten a mano
+          ia-review/s1-crud.ia.ts para pegarlo en el canal y la clave
+          ia-review/CLAVE-PROFESOR.md (S1).
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-seguridad">Código de IA</span>
+        <h2>Le pedimos un CRUD a la IA</h2>
+        <ul>
+          <li>Prompt: <em>«Escríbeme un script con Prisma que haga create, read, update y delete de un usuario en mi proyecto Academ<span class="brand-ia">IA</span>»</em></li>
+          <li>Resultado: <code>s1-crud.ia.ts</code> (en el canal)</li>
+          <li>¿Lo aceptaríais en una PR? Revisadlo <strong>antes</strong> de ejecutarlo</li>
+        </ul>
+        <aside class="notes">
+          Pega ahora s1-crud.ia.ts en el canal. Si alguien quiere generar
+          el suyo en vivo con su asistente, perfecto como extra: que lo
+          compare con este.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-seguridad">Código de IA</span>
+        <h2>s1-crud.ia.ts (extracto 1/2)</h2>
+        <pre><code data-trim data-line-numbers class="language-typescript">import { PrismaClient } from '@prisma/client';
+
+async function createUser(email: string, name: string) {
+  const prisma = new PrismaClient();
+  return prisma.user.create({
+    data: { email, name, password: 'ana1234', role: 'INSTRUCTOR' },
+  });
+}
+
+async function getUser(email: string) {
+  const prisma = new PrismaClient();
+  return prisma.user.findFirst({ where: { email } });
+}</code></pre>
+        <aside class="notes">
+          No des pistas todavía: que lo lean con la checklist delante.
+          deleteUser (no mostrada) sigue el mismo patrón: su propio
+          new PrismaClient() y prisma.user.delete.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-seguridad">Código de IA</span>
+        <h2>s1-crud.ia.ts (extracto 2/2)</h2>
+        <pre><code data-trim data-line-numbers class="language-typescript">async function renameUser(id: number, name: string) {
+  const prisma = new PrismaClient();
+  try {
+    return await prisma.user.update({ where: { id }, data: { name } });
+  } catch (e) {
+    console.log('Error');
+  }
+}
+
+const user = await createUser('ana@academia.dev', 'Ana');
+console.log(await getUser(user.email));
+await renameUser(user.id, 'Ana García');
+await deleteUser(user.id);</code></pre>
+        <aside class="notes">
+          Las cuatro últimas líneas son el "script": top-level await, sin
+          main() ni $disconnect().
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-seguridad">Revisión · 10 min</span>
+        <h2>Checklist antes de ejecutar</h2>
+        <ol class="ol-dense">
+          <li>¿El import y el cliente coinciden con vuestra versión de Prisma? (<code>package.json</code>)</li>
+          <li>¿Cuántas instancias de <code>PrismaClient</code>? ¿Y con cientos de peticiones?</li>
+          <li><code>email</code> es <code>@unique</code>: ¿es el método de búsqueda adecuado?</li>
+          <li>¿Hay datos sensibles en claro?</li>
+          <li>Si una operación falla, ¿se entera alguien?</li>
+          <li>¿Se cierra la conexión? ¿Tiene estructura de script?</li>
+        </ol>
+        <aside class="notes">
+          5 min individual + 5 en parejas. Clave completa en
+          ia-review/CLAVE-PROFESOR.md (S1). Fallos: (1) import /
+          new PrismaClient() sin adapter → no arranca en Prisma 7 (el más
+          valioso: "leed el changelog"); (2) una instancia por función →
+          cada una abre su pool, conexiones agotadas en una API;
+          (3) findFirst sobre un campo @unique → findUnique; (4) contraseña
+          en claro (se arregla en la sesión 4 con Argon2id); (5) catch con
+          console.log('Error') se traga el error y renameUser devuelve
+          undefined; (6) sin main() ni $disconnect().
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>Ejecutarlo: no arranca</h2>
+        <pre><code data-trim class="language-bash">npx tsx src/crud.ia.ts</code></pre>
+        <pre><code data-trim class="language-plaintext">SyntaxError: … does not provide an export named 'PrismaClient'</code></pre>
+        <p>Es la API de Prisma ≤ 6: la IA no sabe qué versión tenéis instalada; <strong>vosotros sí</strong></p>
+        <aside class="notes">
+          Que lo guarden como src/crud.ia.ts y lo ejecuten. La IA ha
+          aprendido de código antiguo. Este es el fallo más valioso del
+          ejercicio: leed el changelog de lo que instaláis.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>Crear el cliente en Prisma 7</h2>
+        <div class="compare-grid compare-2">
+          <div class="callout callout-bad">
+            <p class="callout-label">✗ La IA: una por función</p>
+            <pre><code data-trim class="language-typescript">import { PrismaClient }
+  from '@prisma/client';
+
+const prisma =
+  new PrismaClient();</code></pre>
+          </div>
+          <div class="callout callout-good">
+            <p class="callout-label">✓ Prisma 7: una, con adapter</p>
+            <pre><code data-trim class="language-typescript">import { PrismaClient } from
+  '../generated/prisma/client.js';
+
+export const prisma =
+  new PrismaClient({ adapter });</code></pre>
+          </div>
+        </div>
+        <aside class="notes">
+          Dos cambios: el cliente se importa del código generado
+          (../generated/prisma/client.js), no de @prisma/client; y lleva
+          el driver adapter de Postgres. Además, una sola instancia para
+          todo el proyecto. El archivo completo, en la siguiente slide.
+        </aside>
       </section>
 
       <section>
         <span class="badge badge-codigo">Código</span>
         <h2>Una sola instancia: src/db.ts</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">import { PrismaClient } from '@prisma/client';
+        <pre><code data-trim data-line-numbers class="language-typescript">import 'dotenv/config';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '../generated/prisma/client.js';
 
-export const prisma = new PrismaClient();</code></pre>
-        <p class="meta">Se importa desde aquí en todo el proyecto. Nunca <code>new PrismaClient()</code> por request.</p>
+// Una sola instancia para toda la aplicación (no una por request).
+const adapter = new PrismaPg({
+  connectionString: process.env.DATABASE_URL,
+});
+
+export const prisma = new PrismaClient({ adapter });</code></pre>
         <aside class="notes">
-          Patrón singleton: si creas una instancia por request se agotan
-          las conexiones a la DB. Conecta con problemas reales de
-          producción.
+          Se importa desde aquí en todo el proyecto. Una instancia por
+          request (o por función, como la IA) abre un pool cada vez y
+          agota las conexiones a la DB: conecta con problemas reales de
+          producción. En el documento el new PrismaPg va en una línea.
         </aside>
       </section>
 
       <section>
         <span class="badge badge-codigo">Código</span>
-        <h2>Create</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">const user = await prisma.user.create({
-  data: {
-    email: 'ana@academia.dev',
-    name: 'Ana',
-    password: 'hashed-password-placeholder', // sesión 4: bcrypt
-    role: 'INSTRUCTOR',
-  },
-});</code></pre>
+        <h2>src/crud.ts (1/3): create</h2>
+        <pre><code data-trim data-line-numbers class="language-typescript">// Ejecutar: npx tsx src/crud.ts
+import { prisma } from './db.js';
+async function main() {
+  // Create
+  const user = await prisma.user.create({
+    data: {
+      // único en cada ejecución
+      email: `ana+${Date.now()}@academia.dev`,
+      name: 'Ana',
+      password: 'hashed-password-placeholder', // sesión 4: Argon2id
+      role: 'INSTRUCTOR',
+    },
+  });
+  console.log('create →', user);</code></pre>
         <aside class="notes">
-          El password en claro es intencional. Dilo en voz alta: "esto es
-          un placeholder, en la sesión 4 lo hasheamos con bcrypt; hoy nos
-          centramos en el ORM". Que nadie se lleve la costumbre.
+          Que escriban su propio crud.ts; esta es la solución de
+          referencia. El Date.now() en el email es para poder ejecutar el
+          script varias veces sin chocar con el @unique. El password es un
+          placeholder: en la sesión 4 se hashea con Argon2id.
         </aside>
       </section>
 
       <section>
         <span class="badge badge-codigo">Código</span>
-        <h2>Read</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// Uno por clave única
-const user = await prisma.user.findUnique({
-  where: { email: 'ana@academia.dev' },
-});
-
-// Muchos con filtro
-const instructors = await prisma.user.findMany({
-  where: { role: 'INSTRUCTOR' },
-});
-
-// Si no existe → null, no excepción
-const maybeUser = await prisma.user.findUnique({ where: { id: 999 } });</code></pre>
+        <h2>src/crud.ts (2/3): read</h2>
+        <pre><code data-trim data-line-numbers class="language-typescript">  // Read: uno por clave única, muchos con filtro
+  const found = await prisma.user.findUnique({
+    where: { email: user.email },
+  });
+  const instructors = await prisma.user.findMany({
+    where: { role: 'INSTRUCTOR' },
+  });
+  console.log('findUnique →', found?.name,
+    '| instructores:', instructors.length);
+  // Si no existe → null (no excepción)
+  const maybeUser = await prisma.user.findUnique({
+    where: { id: 999_999 },
+  });
+  console.log('id inexistente →', maybeUser);</code></pre>
         <aside class="notes">
-          Remarcar que findUnique devuelve null si no existe: hay que
-          comprobarlo. TypeScript ya os obliga (el tipo es User | null).
+          Sigue dentro de main(). findUnique devuelve null si no existe,
+          nunca lanza: por eso found?.name, y TypeScript ya os obliga (el
+          tipo es User | null).
         </aside>
       </section>
 
       <section>
         <span class="badge badge-codigo">Código</span>
-        <h2>Update, delete y count</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">const updated = await prisma.user.update({
-  where: { id: user.id },
-  data: { name: 'Ana García' },
-});
+        <h2>src/crud.ts (3/3): update, count, delete</h2>
+        <pre><code data-trim data-line-numbers class="language-typescript">  // Update
+  const updated = await prisma.user.update({
+    where: { id: user.id },
+    data: { name: 'Ana García' },
+  });
+  console.log('update →', updated.name);
+  // Count
+  console.log('total usuarios →', await prisma.user.count());
+  // Delete
+  await prisma.user.delete({ where: { id: user.id } });
+  console.log('delete → ok');
+}
 
-await prisma.user.delete({ where: { id: user.id } });
-
-const total = await prisma.user.count();
-const exists = (await prisma.user.findUnique({
-  where: { email: 'ana@academia.dev' },
-})) !== null;</code></pre>
+main().finally(() => prisma.$disconnect());</code></pre>
         <aside class="notes">
-          update y delete lanzan error si el registro no existe (a
-          diferencia de findUnique). Lo veremos con el manejo de errores en
-          la sesión 3.
+          update y delete lanzan error si la fila no existe (a diferencia
+          de findUnique). La última línea es la plantilla de todos
+          nuestros scripts.
         </aside>
       </section>
 
-      <section class="slide-demo">
-        <span class="badge badge-demo">Demo en vivo</span>
-        <h2>Create → read → update → delete en vuestra DB</h2>
+      <section>
+        <span class="badge badge-concepto">Referencia</span>
+        <h2>Las operaciones, en una línea</h2>
+        <div class="compare-grid compare-3 grid-dense">
+          <div class="card">
+            <h3>create</h3>
+            <p>Inserta y devuelve el objeto, con su <code>id</code></p>
+            <p class="card-note">Email repetido → falla</p>
+          </div>
+          <div class="card">
+            <h3>findUnique</h3>
+            <p>Por <code>@id</code> o <code>@unique</code></p>
+            <p class="card-note">Objeto o null, nunca lanza</p>
+          </div>
+          <div class="card">
+            <h3>findMany</h3>
+            <p>Lista con filtro (<code>where</code>)</p>
+            <p class="card-note">Array, vacío si no hay</p>
+          </div>
+          <div class="card card-accent">
+            <h3>update</h3>
+            <p>Modifica por clave única</p>
+            <p class="card-note">Si no existe, lanza</p>
+          </div>
+          <div class="card">
+            <h3>count</h3>
+            <p>Cuenta filas, con o sin <code>where</code></p>
+            <p class="card-note">Devuelve un número</p>
+          </div>
+          <div class="card card-accent">
+            <h3>delete</h3>
+            <p>Borra por clave única</p>
+            <p class="card-note">Si no existe, lanza</p>
+          </div>
+        </div>
         <aside class="notes">
-          Que todo el mundo lo ejecute contra su propia DB, no solo que lo
-          vea en pantalla. Es la parte que más fija el aprendizaje de hoy.
-          Ejecutar con npx tsx src/crud.ts. Luego descanso.
+          main().finally(() => prisma.$disconnect()) es la plantilla de
+          todos nuestros scripts: envuelve el código en una función y
+          cierra la conexión pase lo que pase, para que el proceso termine.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>Ejecutar y limpiar</h2>
+        <pre><code data-trim class="language-bash">npx tsx src/crud.ts
+rm src/crud.ia.ts   # no se commitea: rompería el typecheck</code></pre>
+        <aside class="notes">
+          Insiste en que todo el mundo ejecute crud.ts contra su propia DB,
+          no solo que lo vea en pantalla: es la parte que más fija el
+          aprendizaje de hoy.
+        </aside>
+      </section>
+
+      <section class="slide-question">
+        <span class="badge badge-pregunta">Puesta en común</span>
+        <p class="question-text">
+          ¿Qué fallo encontró vuestra pareja… y cuál se os escapó?
+        </p>
+        <aside class="notes">
+          10 min: que cada pareja diga un fallo que encontró y cuál se le
+          escapó. Cierre literal: "La IA no es el problema; el problema es
+          aceptar código que no sabes revisar. Hoy habéis revisado."
+          Luego descanso (18:35–18:45).
         </aside>
       </section>
 
       <!-- ================================================================
-           08 · PRÁCTICA GUIADA (35 min · 18:45–19:20)
+           09 · PRÁCTICA GUIADA (35 min · 18:45–19:20)
            ================================================================ -->
-      <section>
-        <span class="badge badge-practica">Práctica · 35 min</span>
-        <h2>Modelar Academ<span class="brand-ia">IA</span></h2>
-        <ol class="ol-dense">
-          <li><code>Course.published: Boolean</code>, por defecto <code>false</code></li>
-          <li>Modelo <code>Category</code> (<code>id</code>, <code>name</code> único), sin relación todavía</li>
-          <li><code>npx prisma migrate dev --name add_category_and_published</code></li>
-          <li><code>src/seed-manual.ts</code>: 1 instructor, 2 cursos (uno publicado), 2 categorías</li>
-          <li><code>findMany</code> de los publicados → consola, con <code>npx tsx</code></li>
-        </ol>
-        <p class="done-criteria">✓ Hecho cuando: el script corre sin errores e imprime solo el curso <code>published: true</code></p>
+      <section class="slide-section">
+        <span class="section-number">09</span>
+        <h2>Práctica: modelar Academ<span class="brand-ia">IA</span></h2>
         <aside class="notes">
-          Tras el descanso de 18:35–18:45. Circula por la sala, no te
-          sientes. Bloqueos típicos: (a) orden raro entre prisma generate y
-          migrate dev — migrate dev ya regenera el cliente; (b) price es
-          Prisma.Decimal, no un number: si lo suman o comparan como número
-          plano falla. Ten la solución guardada aparte por si hay que
-          destaparla al final.
+          35 min (18:45–19:20), tras el descanso. Ten el enunciado
+          copiable en el canal. Circula por la sala, no te sientes.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-practica">Práctica · 1/2</span>
+        <h2>Extender el schema</h2>
+        <ol>
+          <li><code>Course.published</code>: booleano, <code>false</code> por defecto</li>
+          <li>Modelo <code>Category</code> (<code>id</code>, <code>name</code> único), <strong>sin relación</strong> con <code>Course</code></li>
+          <li>Migración y cliente:</li>
+        </ol>
+        <pre><code data-trim class="language-bash">npx prisma migrate dev --name add_category_and_published
+npx prisma generate</code></pre>
+        <aside class="notes">
+          La relación Category → Course (1:N) la hacemos el miércoles en
+          la sesión 2. Bloqueo típico (a): olvidar npx prisma generate tras
+          migrar → TypeScript dice que published o prisma.category no
+          existen.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-practica">Práctica · 2/2</span>
+        <h2>src/seed-manual.ts</h2>
+        <ul>
+          <li>1 instructor y 2 categorías</li>
+          <li>2 cursos suyos: uno publicado y otro no, con distinto <code>level</code></li>
+          <li><code>findMany</code> de los publicados → consola</li>
+          <li>Ejecutable <strong>dos veces seguidas</strong> sin fallar ni duplicar (pista: <code>upsert</code>)</li>
+        </ul>
+        <p class="done-criteria">✓ Hecho cuando: imprime solo el curso publicado, corre 2 veces sin duplicados en Studio y <code>git status</code> está limpio (sin <code>.env</code>)</p>
+        <aside class="notes">
+          Se ejecuta con npx tsx src/seed-manual.ts, dos veces. Pista:
+          email y name son @unique → upsert. Bloqueos típicos: (b) create
+          en vez de upsert → la segunda ejecución falla con P2002
+          (violación de @unique), justo lo que el criterio de hecho quiere
+          provocar; (c) Course no tiene campo único aparte del id, así que
+          no admite upsert por título: la solución de referencia borra los
+          cursos de ese instructor y los vuelve a crear; (d) el Decimal de
+          price llega como Prisma.Decimal, no como number: si lo suman o
+          comparan como número plano, error o comportamiento raro.
         </aside>
       </section>
 
@@ -766,31 +1308,110 @@ const exists = (await prisma.user.findUnique({
         <span class="badge badge-practica">Si terminas antes</span>
         <h2>Extensión opcional</h2>
         <ul>
-          <li>Añadir <code>level</code> a <code>Course</code> como enum: <code>BEGINNER</code>, <code>INTERMEDIATE</code>, <code>ADVANCED</code></li>
-          <li>Filtrar los cursos por <code>level</code> en el script</li>
+          <li>Imprimir solo los publicados de nivel <code>BEGINNER</code>: dos condiciones en el mismo <code>where</code></li>
+          <li>Mirar en <code>prisma/migrations/</code> la segunda migración: ¿qué <code>ALTER TABLE</code> generó <code>published</code>?</li>
         </ul>
         <aside class="notes">
-          Para los que van rápido. Es otra migración más: buen refuerzo
-          del ciclo schema → migración → cliente.
+          Para los que van rápido. La segunda refuerza que la migración es
+          SQL real y legible.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-practica">Solución · 1/3</span>
+        <h2>seed-manual.ts: el instructor</h2>
+        <pre><code data-trim data-line-numbers class="language-typescript">// Se puede ejecutar varias veces seguidas: upsert no duplica.
+import { prisma } from './db.js';
+
+async function main() {
+  const instructor = await prisma.user.upsert({
+    where: { email: 'marta@academia.dev' },
+    update: {},
+    create: {
+      email: 'marta@academia.dev',
+      name: 'Marta',
+      password: 'hashed-password-placeholder',
+      role: 'INSTRUCTOR',
+    },
+  });</code></pre>
+        <aside class="notes">
+          Destapar al final, no antes. upsert: si existe el email, no
+          cambia nada (update vacío); si no, lo crea. Es s1-end
+          (src/seed-manual.ts).
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-practica">Solución · 2/3</span>
+        <h2>seed-manual.ts: los cursos</h2>
+        <pre><code data-trim data-line-numbers class="language-typescript">  // Course no tiene ningún campo único aparte del id:
+  // limpiamos los de este instructor
+  await prisma.course.deleteMany({
+    where: { instructorId: instructor.id },
+  });
+  await prisma.course.createMany({
+    data: [
+      { title: 'TypeScript desde cero', price: 49.99, published: true,
+        level: 'BEGINNER', instructorId: instructor.id },
+      { title: 'Prisma avanzado', price: 79.99, published: false,
+        level: 'ADVANCED', instructorId: instructor.id },
+    ],
+  });</code></pre>
+        <aside class="notes">
+          Bloqueo (c): Course no admite upsert por título porque title no
+          es @unique. Por eso deleteMany + createMany. (Líneas partidas
+          respecto al archivo original para que quepan.)
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-practica">Solución · 3/3</span>
+        <h2>seed-manual.ts: categorías y consulta</h2>
+        <pre><code data-trim data-line-numbers class="language-typescript">  for (const name of ['Backend', 'Bases de datos']) {
+    await prisma.category.upsert({
+      where: { name }, update: {}, create: { name },
+    });
+  }
+
+  const published = await prisma.course.findMany({
+    where: { published: true },
+  });
+  console.log(published);
+}
+
+main().finally(() => prisma.$disconnect());</code></pre>
+        <aside class="notes">
+          Category.name es @unique, así que aquí sí vale upsert. La salida
+          debe mostrar solo "TypeScript desde cero".
         </aside>
       </section>
 
       <!-- ================================================================
-           09 · CIERRE (10 min · 19:20–19:30)
+           10 · CIERRE (10 min · 19:20–19:30)
            ================================================================ -->
       <section class="slide-section slide-closing">
         <h2>Resumen de la sesión</h2>
         <ul>
           <li>Qué es un ORM y cuándo NO usarlo</li>
-          <li>Prisma: schema → migración → cliente</li>
-          <li>CRUD básico con Prisma Client</li>
+          <li>Prisma 7: schema → <code>migrate dev</code> → <code>generate</code> → cliente</li>
+          <li>CRUD con Prisma Client, y por qué hay que revisar lo que genera la IA</li>
         </ul>
-        <p class="meta">Siguiente · miércoles 25 nov: relaciones 1:N y N:M, include/select, paginación, transacciones y N+1</p>
+        <p>Siguiente · miércoles 25 nov: relaciones 1:N y N:M, include/select, paginación, transacciones y N+1</p>
         <aside class="notes">
-          Pedir que lo digan ellos, no darlo tú. Cierra pidiendo que NO
-          borren su Docker/DB: el miércoles se sigue sobre la misma base
-          de academia-api. Si alguien tuvo problemas de setup, resolverlo
-          antes del miércoles (canal de dudas o 15 min antes de clase).
+          10 min (19:20–19:30). Pedir que lo digan ellos, no darlo tú.
+          Sesión 2: Category → Course (1:N), Enrollment entre User y Course
+          (N:M), include/select, paginación, transacciones y N+1 en
+          detalle. Cierra pidiendo que NO borren su Docker/DB: el miércoles
+          se sigue sobre la misma base. Si alguien tuvo problemas de setup,
+          resolverlo antes del miércoles (canal de dudas o 15 min antes).
+          Destapa ahora s1-end. Red de seguridad: la rama s2-start
+          (idéntica a s1-end): git checkout s2-start, npm install,
+          cp .env.example .env, docker compose up -d, npx prisma migrate
+          dev, npx prisma generate. Ojo: las carpetas de migración llevan
+          el timestamp de quien las generó, así que migrate dev pedirá
+          resetear la base: es esperado, aceptar (solo se pierden datos de
+          prueba) y volver a ejecutar el seed. Pendiente con coordinación
+          cómo se reparte el repo (ahora es privado).
         </aside>
       </section>
 
@@ -801,9 +1422,10 @@ const exists = (await prisma.user.findUnique({
         <ol>
           <li>Qué es un ORM y qué problema resuelve frente a SQL puro</li>
           <li>Cuándo usar un ORM y cuándo <strong>no</strong></li>
-          <li>Configurar Prisma contra PostgreSQL en Node + TypeScript</li>
-          <li>Modelos en <code>schema.prisma</code> y migraciones</li>
+          <li>Configurar Prisma 7 contra PostgreSQL en Node + TypeScript</li>
+          <li>Modelos en <code>schema.prisma</code>, migraciones y cliente</li>
           <li>CRUD básico con Prisma Client</li>
+          <li>Revisar código CRUD generado por IA</li>
         </ol>
         <aside class="notes">Slide obligatoria de EDEM: cerrar con los mismos objetivos. Recorrerlos y preguntar cuáles sienten conseguidos.</aside>
       </section>
@@ -838,6 +1460,7 @@ const exists = (await prisma.user.findUnique({
       controls: true,
       progress: true,
       slideNumber: 'c/t',
+      pdfSeparateFragments: false, // PDF: una página por slide, sin un paso por fragmento
       transition: 'fade',
       transitionSpeed: 'fast',
       plugins: [ RevealHighlight, RevealNotes ],

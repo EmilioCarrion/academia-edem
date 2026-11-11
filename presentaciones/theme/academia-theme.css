@@ -755,3 +755,9 @@ img.teacher-photo { border-style: solid; border-color: var(--bp-border); }
 html.reveal-print .reveal .slides section {
   padding: 0 132px !important;
 }
+
+/* PDF: los pasos de resaltado de líneas (data-line-numbers="1|3-5") son
+   clones del bloque marcados como fragment. Al imprimir sin separar
+   fragmentos se apilarían todos: mostramos solo el original y sin atenuar. */
+html.reveal-print .reveal pre code.fragment { display: none !important; }
+html.reveal-print .reveal .hljs.has-highlights tr:not(.highlight-line) { opacity: 1 !important; }
