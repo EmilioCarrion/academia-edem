@@ -41,10 +41,13 @@
 
       <!-- PORTADA -->
       <section class="slide-title">
+        <img class="edem-logo" src="theme/edem/edem-logo.png" alt="EDEM" />
+        <p class="edem-programme">Máster en Desarrollo Web, IA aplicada y DevOps · 1ª edición 2026/2027</p>
         <p class="kicker">Bloque: ORMs, APIs REST y Seguridad</p>
         <h1>Sesión 2</h1>
         <h2>Prisma avanzado: relaciones, queries, paginación y transacciones</h2>
         <p class="meta">Miércoles 25 de noviembre · Proyecto guía: Academ<span class="brand-ia">IA</span></p>
+        <p class="teacher-name">Emilio Carrión</p>
         <aside class="notes">
           10 min: no lo expliques tú. Pide a 2-3 personas al azar "¿qué es
           un ORM?" y "¿qué genera prisma migrate dev?" para detectar quién
@@ -53,6 +56,75 @@
           vez de construir sobre una base rota.
         </aside>
       </section>
+
+      <!-- EDEM · obligatoria · hoja de ruta -->
+      <section>
+        <span class="badge badge-concepto">Hoja de ruta</span>
+        <h2>Roadmap · Backend</h2>
+        <p class="edem-programme" style="margin-bottom:8px">Bloque Backend del máster · 11 nov → 28 ene</p>
+        <div class="roadmap">
+          <div class="phase done">
+            <span class="phase-tag">FASE 01</span>
+            <p class="phase-date">11–17 nov</p>
+            <h3>Node + Express y MongoDB</h3>
+            <p>Servidores con Express · Bases de datos MongoDB</p>
+          </div>
+          <div class="phase current">
+            <span class="phase-tag">FASE 02 · ESTÁS AQUÍ</span>
+            <p class="phase-date">23 nov–1 dic</p>
+            <h3>ORMs, APIs REST y seguridad</h3>
+            <p>Sesiones 23, 25, 26, 30 nov y 1 dic</p>
+          </div>
+          <div class="phase">
+            <span class="phase-tag">FASE 03</span>
+            <p class="phase-date">14 dic</p>
+            <h3>Testing</h3>
+            <p>Testing de aplicaciones backend</p>
+          </div>
+          <div class="phase">
+            <span class="phase-tag">FASE 04</span>
+            <p class="phase-date">26–28 ene</p>
+            <h3>Supabase</h3>
+            <p>Backend as a Service con Supabase</p>
+          </div>
+        </div>
+        <p class="roadmap-thread">Hilo conductor: servidor → base de datos → <strong>ORMs y APIs</strong> → <strong>seguridad</strong> → testing → BaaS</p>
+        <aside class="notes">
+          Slide obligatoria de EDEM. 30 segundos: dónde estamos dentro del
+          bloque Backend y qué viene después.
+        </aside>
+      </section>
+
+      <!-- EDEM · obligatoria · profesor -->
+      <section>
+        <span class="badge badge-concepto">Profesor</span>
+        <h2>Emilio Carrión</h2>
+        <div class="teacher">
+          <!-- TODO: sustituir por <img class="teacher-photo" src="theme/edem/foto-profesor.jpg" alt="Emilio Carrión"> -->
+          <div class="teacher-photo">[ foto ]</div>
+          <div>
+            <h3>[Cargo actual]</h3>
+            <p class="teacher-org">[Organización]</p>
+            <p>[Breve descripción profesional: trayectoria, especialización y vínculo con el contenido de la sesión.]</p>
+          </div>
+        </div>
+        <aside class="notes">Slide obligatoria de EDEM. Presentación breve.</aside>
+      </section>
+
+      <!-- EDEM · obligatoria · objetivos -->
+      <section class="objectives">
+        <span class="badge badge-concepto">Objetivos</span>
+        <h2>Objetivos de la sesión</h2>
+        <ol>
+          <li>Relaciones 1:N y N:M — y cuándo la N:M necesita modelo explícito</li>
+          <li>Queries anidadas: <code>include</code>, <code>select</code>, <code>connect</code>/<code>create</code></li>
+          <li>Paginación offset vs cursor, y cuándo usar cada una</li>
+          <li>Operaciones atómicas con <code>$transaction</code></li>
+          <li>Detectar y evitar el problema N+1</li>
+        </ol>
+        <aside class="notes">Slide obligatoria de EDEM. Al terminar volvemos a esta misma lista.</aside>
+      </section>
+
 
       <!-- SECCIÓN 01 -->
       <section class="slide-section">
@@ -498,6 +570,33 @@ for (const u of users) {
           datos de hoy es exactamente lo que se va a exponer mañana.
         </aside>
       </section>
+
+      <!-- EDEM · obligatoria · objetivos (cierre) -->
+      <section class="objectives">
+        <span class="badge badge-concepto">Objetivos — repaso</span>
+        <h2>Objetivos de la sesión</h2>
+        <ol>
+          <li>Relaciones 1:N y N:M — y cuándo la N:M necesita modelo explícito</li>
+          <li>Queries anidadas: <code>include</code>, <code>select</code>, <code>connect</code>/<code>create</code></li>
+          <li>Paginación offset vs cursor, y cuándo usar cada una</li>
+          <li>Operaciones atómicas con <code>$transaction</code></li>
+          <li>Detectar y evitar el problema N+1</li>
+        </ol>
+        <aside class="notes">Slide obligatoria de EDEM: cerrar con los mismos objetivos. Recorrerlos y preguntar cuáles sienten conseguidos.</aside>
+      </section>
+
+      <!-- EDEM · obligatoria · QR de valoración (última slide) -->
+      <section>
+        <div class="feedback">
+          <div>
+            <span class="badge badge-pregunta">Valoraciones</span>
+            <h2>Valora la sesión para que mejoremos las próximas</h2>
+          </div>
+          <img class="qr" src="theme/edem/qr-orm-api-seguridad.png" alt="QR de valoración de la sesión" />
+        </div>
+        <aside class="notes">Slide obligatoria de EDEM. Dejarla proyectada hasta que salga el último alumno.</aside>
+      </section>
+
 
     </div>
   </div>

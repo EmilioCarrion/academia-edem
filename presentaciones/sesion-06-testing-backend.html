@@ -43,10 +43,13 @@
            PORTADA
            ================================================================ -->
       <section class="slide-title">
+        <img class="edem-logo" src="theme/edem/edem-logo.png" alt="EDEM" />
+        <p class="edem-programme">Máster en Desarrollo Web, IA aplicada y DevOps · 1ª edición 2026/2027</p>
         <p class="kicker">Bloque: ORMs, APIs REST y Seguridad + Testing Backend</p>
         <h1>Sesión 6</h1>
         <h2>Testing Backend</h2>
         <p class="meta">Lunes 14 de diciembre · Proyecto guía: Academ<span class="brand-ia">IA</span></p>
+        <p class="teacher-name">Emilio Carrión</p>
         <aside class="notes">
           Retoma literalmente la promesa del 1 de diciembre: "la arquitectura
           en capas y separar app.ts de server.ts no era gratis, hoy se cobra
@@ -56,6 +59,76 @@
           (RBAC + ownership) y las protecciones de la sesión 5.
         </aside>
       </section>
+
+      <!-- EDEM · obligatoria · hoja de ruta -->
+      <section>
+        <span class="badge badge-concepto">Hoja de ruta</span>
+        <h2>Roadmap · Backend</h2>
+        <p class="edem-programme" style="margin-bottom:8px">Bloque Backend del máster · 11 nov → 28 ene</p>
+        <div class="roadmap">
+          <div class="phase done">
+            <span class="phase-tag">FASE 01</span>
+            <p class="phase-date">11–17 nov</p>
+            <h3>Node + Express y MongoDB</h3>
+            <p>Servidores con Express · Bases de datos MongoDB</p>
+          </div>
+          <div class="phase done">
+            <span class="phase-tag">FASE 02</span>
+            <p class="phase-date">23 nov–1 dic</p>
+            <h3>ORMs, APIs REST y seguridad</h3>
+            <p>Sesiones 23, 25, 26, 30 nov y 1 dic</p>
+          </div>
+          <div class="phase current">
+            <span class="phase-tag">FASE 03 · ESTÁS AQUÍ</span>
+            <p class="phase-date">14 dic</p>
+            <h3>Testing</h3>
+            <p>Testing de aplicaciones backend</p>
+          </div>
+          <div class="phase">
+            <span class="phase-tag">FASE 04</span>
+            <p class="phase-date">26–28 ene</p>
+            <h3>Supabase</h3>
+            <p>Backend as a Service con Supabase</p>
+          </div>
+        </div>
+        <p class="roadmap-thread">Hilo conductor: servidor → base de datos → ORMs y APIs → seguridad → <strong>testing</strong> → BaaS</p>
+        <aside class="notes">
+          Slide obligatoria de EDEM. 30 segundos: dónde estamos dentro del
+          bloque Backend y qué viene después.
+        </aside>
+      </section>
+
+      <!-- EDEM · obligatoria · profesor -->
+      <section>
+        <span class="badge badge-concepto">Profesor</span>
+        <h2>Emilio Carrión</h2>
+        <div class="teacher">
+          <!-- TODO: sustituir por <img class="teacher-photo" src="theme/edem/foto-profesor.jpg" alt="Emilio Carrión"> -->
+          <div class="teacher-photo">[ foto ]</div>
+          <div>
+            <h3>[Cargo actual]</h3>
+            <p class="teacher-org">[Organización]</p>
+            <p>[Breve descripción profesional: trayectoria, especialización y vínculo con el contenido de la sesión.]</p>
+          </div>
+        </div>
+        <aside class="notes">Slide obligatoria de EDEM. Presentación breve.</aside>
+      </section>
+
+      <!-- EDEM · obligatoria · objetivos -->
+      <section class="objectives">
+        <span class="badge badge-concepto">Objetivos</span>
+        <h2>Objetivos de la sesión</h2>
+        <ol>
+          <li>La pirámide de testing: por qué no todo es del mismo tipo</li>
+          <li>Configurar Vitest en Node + TypeScript</li>
+          <li>Tests unitarios de servicios mockeando el repositorio</li>
+          <li>Tests de integración con Supertest, sin levantar puerto</li>
+          <li>Testear rutas protegidas generando JWT válidos</li>
+          <li>Base de datos de test limpia entre ejecuciones</li>
+        </ol>
+        <aside class="notes">Slide obligatoria de EDEM. Al terminar volvemos a esta misma lista.</aside>
+      </section>
+
 
       <!-- ================================================================
            SECCIÓN — Por qué testear
@@ -242,15 +315,12 @@ describe('coursesService.updateCourse', () => {
     await prisma.category.deleteMany();
     await prisma.user.deleteMany();
   });
-
   it('devuelve solo los cursos publicados', async () => {
     const i = await prisma.user.create({ data: { email: 'i@test.dev',
       name: 'I', password: 'x', role: 'INSTRUCTOR' } });
     await prisma.course.create({ data: { title: 'Publicado', price: 10,
       published: true, instructorId: i.id } });
-
     const res = await request(app).get('/api/v1/courses');
-
     expect(res.status).toBe(200);
     expect(res.body).toHaveLength(1);
   });
@@ -282,19 +352,14 @@ describe('coursesService.updateCourse', () => {
         <span class="badge badge-codigo">Código</span>
         <h2>Token de test + ruta protegida</h2>
         <pre><code data-trim class="language-typescript">// src/test-utils/auth.ts
-export function generateTestToken(payload: {
-  sub: string; role: 'STUDENT' | 'INSTRUCTOR' | 'ADMIN';
-}) {
-  return jwt.sign(payload, process.env.JWT_SECRET!, { expiresIn: '1h' });
-}</code></pre>
+export const generateTestToken = (payload: { sub: string; role: Role }) =>
+  jwt.sign(payload, process.env.JWT_SECRET!, { expiresIn: '1h' });</code></pre>
         <pre><code data-trim data-line-numbers class="language-typescript">it('devuelve 403 si el token es de un STUDENT', async () => {
   const token = generateTestToken({ sub: '1', role: 'STUDENT' });
-
   const res = await request(app)
     .post('/api/v1/courses')
     .set('Authorization', `Bearer ${token}`)
     .send({ title: 'x', price: 10 });
-
   expect(res.status).toBe(403);
 });</code></pre>
         <aside class="notes">
@@ -457,6 +522,34 @@ await prisma.user.deleteMany();</code></pre>
           la clase la que resuma en voz alta, no dártelo tú.
         </aside>
       </section>
+
+      <!-- EDEM · obligatoria · objetivos (cierre) -->
+      <section class="objectives">
+        <span class="badge badge-concepto">Objetivos — repaso</span>
+        <h2>Objetivos de la sesión</h2>
+        <ol>
+          <li>La pirámide de testing: por qué no todo es del mismo tipo</li>
+          <li>Configurar Vitest en Node + TypeScript</li>
+          <li>Tests unitarios de servicios mockeando el repositorio</li>
+          <li>Tests de integración con Supertest, sin levantar puerto</li>
+          <li>Testear rutas protegidas generando JWT válidos</li>
+          <li>Base de datos de test limpia entre ejecuciones</li>
+        </ol>
+        <aside class="notes">Slide obligatoria de EDEM: cerrar con los mismos objetivos. Recorrerlos y preguntar cuáles sienten conseguidos.</aside>
+      </section>
+
+      <!-- EDEM · obligatoria · QR de valoración (última slide) -->
+      <section>
+        <div class="feedback">
+          <div>
+            <span class="badge badge-pregunta">Valoraciones</span>
+            <h2>Valora la sesión para que mejoremos las próximas</h2>
+          </div>
+          <img class="qr" src="theme/edem/qr-testing.png" alt="QR de valoración de la sesión" />
+        </div>
+        <aside class="notes">Slide obligatoria de EDEM. Dejarla proyectada hasta que salga el último alumno.</aside>
+      </section>
+
 
     </div>
   </div>

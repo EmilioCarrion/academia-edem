@@ -592,3 +592,156 @@
   }
   .reveal .titleblock { flex-wrap: wrap; }
 }
+
+/* --------------------------------------------------------------------------
+   12. Slides institucionales EDEM (obligatorias en cada sesión)
+       Orden: portada · hoja de ruta · profesor · objetivos … objetivos · QR
+   -------------------------------------------------------------------------- */
+
+.edem-logo {
+  display: block;
+  height: 46px;
+  width: auto;
+  margin: 0 0 34px 0;
+}
+.edem-programme {
+  font-family: var(--r-code-font);
+  font-size: 0.36em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bp-ink-muted);
+  margin: 0 0 28px 0;
+}
+.slide-title .teacher-name {
+  font-family: var(--r-main-font);
+  font-size: 0.6em;
+  font-weight: 600;
+  color: var(--bp-ink);
+  border-top: 2px solid var(--bp-accent);
+  display: inline-block;
+  padding-top: 12px;
+  margin-top: 6px;
+}
+
+/* Hoja de ruta del bloque */
+.roadmap {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 34px;
+}
+.roadmap .phase {
+  position: relative;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 1.5px solid var(--bp-border-soft);
+  background: var(--bp-surface);
+  padding: 30px 18px 16px 18px;
+  text-align: left;
+}
+.roadmap .phase-tag {
+  position: absolute;
+  top: -12px;
+  left: 14px;
+  background: var(--bp-bg);
+  padding: 0 8px;
+  font-family: var(--r-code-font);
+  font-size: 0.32em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--bp-ink-muted);
+}
+.roadmap .phase-date {
+  font-family: var(--r-code-font);
+  font-size: 0.4em;
+  font-weight: 700;
+  color: var(--bp-accent);
+  margin: 0 0 6px 0;
+}
+.roadmap .phase h3 {
+  font-size: 0.66em;
+  margin: 0 0 8px 0;
+  line-height: 1.15;
+}
+.roadmap .phase p {
+  font-size: 0.44em;
+  line-height: 1.4;
+  margin: 0;
+  color: var(--bp-ink-muted);
+}
+.roadmap .phase.current {
+  border: 2.5px solid var(--bp-accent);
+  background: var(--bp-accent-soft);
+}
+.roadmap .phase.current .phase-tag { color: var(--bp-accent); }
+.roadmap .phase.done { opacity: 0.6; }
+.roadmap-thread {
+  margin-top: 30px;
+  font-family: var(--r-code-font);
+  font-size: 0.4em;
+  color: var(--bp-ink-muted);
+  text-align: left;
+}
+.roadmap-thread strong { color: var(--bp-accent); }
+
+/* Profesor */
+.teacher {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 48px;
+  align-items: start;
+  margin-top: 16px;
+  text-align: left;
+}
+.teacher-photo {
+  width: 260px;
+  height: 300px;
+  box-sizing: border-box;
+  border: 1.5px dashed var(--bp-border-soft);
+  background: var(--bp-surface);
+  object-fit: cover;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--r-code-font);
+  font-size: 0.4em;
+  color: var(--bp-ink-muted);
+}
+img.teacher-photo { border-style: solid; border-color: var(--bp-border); }
+.teacher h3 { font-size: 0.9em; margin: 0 0 6px 0; text-transform: none; }
+.teacher .teacher-org {
+  font-family: var(--r-code-font);
+  font-size: 0.45em;
+  font-weight: 700;
+  color: var(--bp-accent);
+  margin: 0 0 20px 0;
+}
+.teacher p { font-size: 0.55em; line-height: 1.5; }
+
+/* Objetivos */
+.objectives ol > li { font-size: 0.92em; margin-bottom: 14px; }
+
+/* Valoración (QR) — siempre la última slide */
+.feedback {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 56px;
+  align-items: center;
+  text-align: left;
+}
+.feedback h2 { font-size: 1.7em; line-height: 1.05; }
+.feedback .qr {
+  height: 520px;
+  width: auto;
+  border: 1.5px solid var(--bp-border);
+  background: #fff;
+  margin: 0;
+}
+
+/* Variantes densas para slides con muchos elementos (10 ítems, 9 tarjetas) */
+.reveal ol.ol-dense > li { font-size: 0.82em; margin-bottom: 4px; }
+.compare-grid.grid-dense { gap: 14px 22px; margin-top: 12px; }
+.grid-dense .card { padding: 14px 20px 12px 20px; }
+.grid-dense .card h3 { margin-bottom: 4px; }
+.grid-dense .card p { margin-bottom: 4px; }

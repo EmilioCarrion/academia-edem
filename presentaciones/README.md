@@ -111,3 +111,29 @@ secciones numeradas con comentarios (paleta, base del tema, código, badges,
 portada/sección, callouts/tarjetas, demo/pregunta, práctica, titleblock,
 marcas de registro, responsive). Para cambiar la paleta, edita solo el
 bloque `--bp-*` del principio del archivo.
+
+## Slides obligatorias EDEM
+
+Cada sesión abre y cierra con las slides institucionales que pide EDEM
+(plantilla `Plantilla_Profesores_EDEM_MDES.pptx`), adaptadas al tema Blueprint:
+
+| Posición | Slide |
+|---|---|
+| 1 | Portada (logo EDEM, máster, bloque, sesión, profesor) |
+| 2 | Hoja de ruta del bloque Backend, con la fase actual marcada |
+| 3 | Profesor |
+| 4 | Objetivos de la sesión |
+| penúltima | Objetivos (repaso, misma lista) |
+| última | QR de valoración |
+
+Recursos en `theme/edem/`: `edem-logo.png`, `qr-orm-api-seguridad.png`
+(sesiones 1–5) y `qr-testing.png` (sesión 6).
+
+## PDF para el campus virtual
+
+`pdf/` contiene la exportación de cada sesión (una slide por página, sin
+notas del profesor). Para regenerarla: `npm start`, abrir
+`http://localhost:4173/<sesion>?view=print` en Chrome → Imprimir → Guardar
+como PDF, márgenes «Ninguno», con «Gráficos de fondo» activado.
+Ojo: `serve` redirige `*.html` a la URL sin extensión y pierde los
+parámetros, así que usa la URL sin `.html`.
