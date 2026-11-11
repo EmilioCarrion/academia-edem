@@ -1,7 +1,8 @@
 # Sesión 6 — Testing Backend
 
+**Bloque:** Testing Backend (cierre de toda la parte de backend del curso)
 **Fecha:** Lunes 14 de diciembre · 15:30–19:30 (4h)
-**Stack:** Node.js, TypeScript, Vitest, Supertest, Prisma
+**Stack:** Node.js ≥ 24, TypeScript, Vitest 5, Supertest 7, Prisma 7
 **Continúa de:** [Sesión 5 — OWASP API Security Top 10 y hardening](./sesion-05-owasp-hardening.md)
 
 > Convención: contenido normal = lo que ve el alumno. Bloques `🧑‍🏫 Profesor` = notas solo para ti (timing, qué remarcar, errores típicos, preguntas para lanzar).
@@ -13,11 +14,11 @@
 Al terminar, el alumno debe ser capaz de:
 
 1. Explicar la pirámide de testing y por qué no todos los tests deben ser del mismo tipo.
-2. Configurar Vitest en un proyecto Node/TypeScript.
+2. Configurar Vitest en un proyecto Node/TypeScript con una base de datos de test aislada de la de desarrollo.
 3. Escribir tests unitarios de la capa de servicios mockeando el repositorio.
 4. Escribir tests de integración con Supertest contra la API real (sin levantar un puerto).
 5. Testear rutas protegidas por JWT generando tokens válidos en los tests.
-6. Gestionar una base de datos de test de forma limpia entre ejecuciones.
+6. Evaluar si una suite de tests (por ejemplo, generada por IA) protege de algo de verdad, usando una mutación.
 
 Han pasado casi dos semanas desde la sesión 5. Hoy no se añade funcionalidad nueva a AcademIA — se testea todo lo que ya existe: CRUD, autenticación, autorización (RBAC + ownership) y las protecciones de la sesión 5.
 
@@ -27,38 +28,45 @@ Han pasado casi dos semanas desde la sesión 5. Hoy no se añade funcionalidad n
 
 | Hora | Duración | Bloque |
 |---|---|---|
-| 15:30–15:40 | 10 min | Bienvenida: por qué testear (retomando la arquitectura en capas) |
-| 15:40–16:00 | 20 min | La pirámide de testing |
-| 16:00–16:30 | 30 min | Setup de Vitest |
+| 15:30–15:40 | 10 min | Bienvenida: punto de partida común y por qué testear |
+| 15:40–15:55 | 15 min | La pirámide de testing |
+| 15:55–16:30 | 35 min | Setup de Vitest y base de datos de test aislada |
 | 16:30–16:45 | 15 min | ☕ Descanso |
 | 16:45–17:20 | 35 min | Unit testing de servicios (mockeando el repositorio) |
 | 17:20–17:50 | 30 min | Integration testing con Supertest |
 | 17:50–18:00 | 10 min | ☕ Descanso |
-| 18:00–18:25 | 25 min | Testear rutas protegidas por JWT |
-| 18:25–18:45 | 20 min | Base de datos de test: estrategias de limpieza |
-| 18:45–18:55 | 10 min | Cobertura de código y mención de CI |
-| 18:55–19:20 | 25 min | Práctica final: suite completa |
-| 19:20–19:30 | 10 min | Cierre del bloque |
+| 18:00–18:25 | 25 min | Testear rutas protegidas por JWT y el login |
+| 18:25–18:35 | 10 min | Cobertura de código y mención de CI |
+| 18:35–19:15 | 40 min | Práctica final: auditar una suite generada por IA |
+| 19:15–19:30 | 15 min | Cierre de la parte de backend |
 
 ---
 
-## 1. Bienvenida: por qué testear (10 min)
+## 1. Bienvenida: punto de partida común y por qué testear (10 min)
 
-> 🧑‍🏫 **Profesor:** empieza recuperando literalmente la promesa que hiciste el 1 de diciembre: *"dijimos que la arquitectura en capas y separar `app.ts` de `server.ts` no era gratis, que se pagaba sola más adelante — hoy es el día en que se cobra esa inversión"*. Pregunta quién ha tocado el proyecto en las dos semanas de por medio y quién llega con la última versión funcionando; resuelve bloqueos de setup ahora, no durante la sesión.
+**Punto de partida (todos igual, hayáis tocado o no el proyecto en estas dos semanas):**
+
+```bash
+git checkout s6-start            # = sesión 5 resuelta
+npm install
+cp .env.test.example .env.test   # DB de test separada: academia_test
+```
+
+> 🧑‍🏫 **Profesor:** empieza recuperando literalmente la promesa del 26 de noviembre: *"dijimos que la arquitectura en capas y separar `app.ts` de `server.ts` no era gratis, que se pagaba sola más adelante — hoy es el día en que se cobra esa inversión"*. Que todo el mundo parta de `s6-start` aunque tenga su propia versión funcionando: dos semanas después, las diferencias entre proyectos son la principal fuente de bloqueos, y hoy no queremos depurar setups durante la sesión. Quien quiera, compara después su versión con la rama.
 
 **Por qué importa testear una API y no solo "probarla a mano con Postman":**
 
 - Un test corre en segundos, de forma repetible, y no depende de que alguien recuerde probar el caso límite.
-- Detecta regresiones: cuando cambiéis algo en la sesión 5 dentro de 3 meses, sabréis al instante si rompisteis la autorización de la sesión 4.
+- Detecta regresiones: cuando cambiéis algo de la sesión 5 dentro de 3 meses, sabréis al instante si rompisteis la autorización de la sesión 4.
 - Es documentación viva: un test bien nombrado explica qué se espera del sistema mejor que un comentario.
 
 ---
 
-## 2. La pirámide de testing (20 min)
+## 2. La pirámide de testing (15 min)
 
 ```
         /\
-       /e2e\          ← pocos, lentos, cubren el flujo completo (navegador incluido)
+       /e2e\          ← pocos, lentos, cubren el flujo completo
       /------\
      /integr. \       ← testean varias piezas juntas (API + DB real)
     /----------\
@@ -70,23 +78,103 @@ Han pasado casi dos semanas desde la sesión 5. Hoy no se añade funcionalidad n
 |---|---|---|---|---|
 | **Unit** | Una función/clase aislada, dependencias mockeadas | Muy rápida (ms) | Baja-media: prueba la lógica en aislamiento, no la integración real | Sí — capa de servicios |
 | **Integration** | Varias capas juntas (rutas → controller → service → repo → DB real) | Media (decenas-cientos de ms) | Alta: prueba el comportamiento real del sistema | Sí — con Supertest |
-| **E2E** | Todo el sistema, incluido un navegador/cliente real | Lenta (segundos) | Muy alta, pero frágil y cara de mantener | No — fuera de alcance de un curso de backend |
+| **E2E** | Todo el sistema desplegado, desde fuera | Lenta (segundos) | Muy alta, pero frágil y cara de mantener | No hoy |
 
-**Regla práctica para dar a clase:** muchos tests unitarios rápidos en la base de la pirámide, menos tests de integración cubriendo los flujos críticos, y e2e solo para los caminos más importantes de todo el sistema (normalmente cosa del equipo de frontend/QA, no del backend en solitario).
+**E2E no es solo "con navegador":** en backend, un test de caja negra que lanza peticiones HTTP contra una API **desplegada** (staging, por ejemplo) también es E2E — prueba la red, la configuración real, la base de datos real. Hoy nos quedamos en integración porque Supertest llama a la app en memoria, sin desplegar nada.
+
+**Regla práctica:** muchos tests unitarios rápidos en la base de la pirámide, menos tests de integración cubriendo los flujos críticos, y E2E solo para los caminos más importantes de todo el sistema.
 
 > 🧑‍🏫 **Profesor:** pregunta con intención: *"¿por qué no hacer solo tests de integración, si dan más confianza?"* → porque son más lentos y más difíciles de aislar (si falla uno, cuesta más saber cuál de las 4 capas involucradas es la culpable). La combinación de ambos tipos es lo que da velocidad + confianza a la vez. Ningún tipo sustituye al otro.
 
 ---
 
-## 3. Setup de Vitest (30 min)
+## 3. Setup de Vitest y base de datos de test aislada (35 min)
 
 ### 3.1 Instalación
 
 ```bash
-npm install -D vitest supertest @types/supertest
+npm install -D vitest@5 @vitest/coverage-v8@5 supertest@7 @types/supertest
 ```
 
-### 3.2 Configuración mínima
+Vitest 5 pide Node ≥ 22.12; el proyecto ya exige Node ≥ 24 desde la sesión 1. `dotenv` y `pg` ya están instalados.
+
+```json
+// package.json
+{
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage"
+  }
+}
+```
+
+### 3.2 El problema: nada carga `.env.test` por sí solo
+
+Los tests van a hacer `deleteMany()` antes de cada caso. Si corren contra la base de datos de desarrollo, **os borran los datos con los que estáis trabajando**. Y aquí está la trampa: Vitest no lee `.env.test` por sí solo, y `src/config.ts` carga `.env` (`import 'dotenv/config'`). Sin hacer nada, los tests apuntarían a `academia`, la de desarrollo.
+
+```
+# .env.test.example — se copia a .env.test
+DATABASE_URL="postgresql://academia:academia@localhost:5432/academia_test"
+JWT_SECRET="secreto-solo-para-tests-de-al-menos-32-caracteres"
+NODE_ENV="test"
+```
+
+La solución del repo: una función que carga `.env.test` **por encima** de lo que haya y se niega a seguir si la URL no acaba en `_test`.
+
+```ts
+// test/load-test-env.ts
+import { config } from 'dotenv';
+
+// Carga .env.test por encima de cualquier variable ya definida y se niega a
+// seguir si la URL no apunta a una base de datos *_test: los tests hacen
+// deleteMany() y no queremos vaciar la base de datos de desarrollo.
+export function loadTestEnv() {
+  config({ path: '.env.test', override: true, quiet: true });
+  const url = process.env.DATABASE_URL ?? '';
+  if (!/\/\w+_test(\?|$)/.test(url)) {
+    throw new Error(`DATABASE_URL de test no termina en _test: "${url}". Revisa .env.test`);
+  }
+  return url;
+}
+```
+
+```ts
+// test/setup-env.ts — se ejecuta antes de cada fichero de test
+import { loadTestEnv } from './load-test-env.js';
+
+loadTestEnv();
+```
+
+Como `setup-env.ts` corre antes de que el fichero de test importe `app.ts`, cuando `config.ts` valida el entorno ya ve los valores de test (`dotenv/config` no pisa variables ya definidas).
+
+### 3.3 Crear y migrar la DB de test una sola vez
+
+```ts
+// test/global-setup.ts
+import { execSync } from 'node:child_process';
+import pg from 'pg';
+import { loadTestEnv } from './load-test-env.js';
+
+// Se ejecuta UNA vez antes de toda la suite: crea la DB de test si no existe
+// y le aplica las migraciones (migrate deploy: sin preguntas, como en CI).
+export default async function setup() {
+  const url = loadTestEnv();
+  const dbName = new URL(url).pathname.slice(1);
+
+  const admin = new pg.Client({ connectionString: url.replace(`/${dbName}`, '/postgres') });
+  await admin.connect();
+  const { rowCount } = await admin.query('SELECT 1 FROM pg_database WHERE datname = $1', [dbName]);
+  if (!rowCount) await admin.query(`CREATE DATABASE "${dbName}"`); // nombre validado por loadTestEnv
+  await admin.end();
+
+  execSync('npx prisma migrate deploy', { stdio: 'inherit', env: process.env });
+}
+```
+
+`migrate deploy` (y no `migrate dev`): aplica las migraciones existentes sin preguntar ni generar nuevas — lo mismo que se hará en CI o en producción.
+
+### 3.4 La configuración
 
 ```ts
 // vitest.config.ts
@@ -95,325 +183,368 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     environment: 'node',
-    globals: false, // preferimos imports explícitos de describe/it/expect
+    globals: false,                      // imports explícitos de describe/it/expect
+    globalSetup: './test/global-setup.ts', // crea y migra la DB de test una vez
+    setupFiles: ['./test/setup-env.ts'],   // carga .env.test en cada fichero
+    fileParallelism: false,              // todos los ficheros comparten la misma DB de test
+    coverage: { provider: 'v8', include: ['src/**'], exclude: ['src/playground/**', 'src/seed-manual.ts', 'src/server.ts'] },
   },
 });
 ```
 
-```json
-// package.json
-{
-  "scripts": {
-    "test": "vitest run",
-    "test:watch": "vitest"
-  }
+**`fileParallelism: false`:** por defecto Vitest ejecuta ficheros en paralelo. Si `auth.routes.test.ts` vacía la base de datos mientras `courses.routes.test.ts` está a mitad de un test, aparecen fallos intermitentes que no se reproducen al repetir. Con una sola DB compartida, ficheros en serie.
+
+### 3.5 Limpiar entre tests: borrar en orden inverso a las FKs
+
+```ts
+// test/helpers.ts (extracto)
+import { prisma } from '../src/db.js';
+
+// Borra en orden inverso a las FKs: primero lo que apunta a otras tablas.
+export async function resetDb() {
+  await prisma.enrollment.deleteMany();
+  await prisma.course.deleteMany();
+  await prisma.category.deleteMany();
+  await prisma.user.deleteMany();
 }
 ```
 
-### 3.3 Primer test, sintaxis básica
+Si se borra `User` antes que `Course`, la base de datos rechaza el borrado por la foreign key — otra vez las constraints de la sesión 2 haciendo su trabajo. Cada fichero de integración lo llama con `beforeEach(resetDb)` **a nivel de fichero**, no dentro de un `describe`: así ningún bloque nuevo que alguien añada al fichero se queda sin limpieza.
 
-```ts
-// src/utils/slugify.test.ts
-import { describe, it, expect } from 'vitest';
-import { slugify } from './slugify';
+**Alternativa más avanzada (mención):** envolver cada test en una transacción que se revierte al final. Es más rápida, pero más compleja de montar con Prisma; para el volumen de este proyecto, `deleteMany` sobra.
 
-describe('slugify', () => {
-  it('convierte espacios en guiones y pasa a minúsculas', () => {
-    expect(slugify('Testing con Vitest')).toBe('testing-con-vitest');
-  });
-
-  it('elimina caracteres especiales', () => {
-    expect(slugify('Node.js & TypeScript!')).toBe('nodejs-typescript');
-  });
-});
-```
-
-```bash
-npm run test
-```
-
-> 🧑‍🏫 **Profesor:** empieza con un caso sintético y sin dependencias (como este `slugify`) antes de meterte con mocks o DB — el objetivo de este bloque es solo que vean el ciclo `escribir test → npm run test → ver verde/rojo` funcionando, sin ruido añadido. Si no tenéis una función tan simple a mano en AcademIA, créala como excusa para este ejemplo (es útil de verdad: un slug para URLs de curso).
-
-**Sintaxis clave:**
-
-- `describe` agrupa tests relacionados (normalmente por función o módulo).
-- `it` (o `test`, son alias) define un caso concreto.
-- `expect(valor).matcher(esperado)` — matchers comunes: `.toBe()` (igualdad estricta), `.toEqual()` (igualdad profunda de objetos), `.toThrow()`, `.toHaveBeenCalledWith()`.
+> 🧑‍🏫 **Profesor:** demo en vivo de la guarda, antes de escribir un solo test: cambia `academia_test` por `academia` en `.env.test` y lanza `npm test` → aborta con *"DATABASE_URL de test no termina en _test"*, sin tocar la DB de desarrollo. Restaura el fichero. Que vean que la protección no es "acordarse de tener bien el `.env.test`", sino que el código se niega a hacer daño. Es la idea de la sesión 4 (`config.ts` que falla al arrancar) aplicada al testing.
 
 ---
 
 ## 4. Unit testing de servicios (mockeando el repositorio) (35 min)
 
-Aquí es donde se cobra la arquitectura en capas de la sesión 3: vamos a testear `coursesService.updateCourse` **sin tocar la base de datos ni Express**, mockeando `coursesRepository`.
+Aquí es donde se cobra la arquitectura en capas de la sesión 3: vamos a testear `coursesService.updateCourse(courseId, actor, data)` — la misma firma de las sesiones 4 y 5, con `actor = { id, role }` — **sin tocar la base de datos ni Express**, mockeando `coursesRepository`.
+
+**Sintaxis clave:**
+
+- `describe` agrupa tests relacionados (normalmente por función o módulo).
+- `it` (o `test`, son alias) define un caso concreto.
+- `expect(valor).matcher(esperado)` — matchers comunes: `.toBe()` (igualdad estricta), `.toEqual()` (igualdad profunda), `.toMatchObject()` (contiene al menos esos campos), `.toHaveBeenCalledWith()`.
 
 ### 4.1 `vi.mock` para sustituir el módulo del repositorio
 
 ```ts
 // src/services/courses.service.test.ts
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { coursesService } from './courses.service';
-import { coursesRepository } from '../repositories/courses.repository';
-import { AppError } from '../errors/app-error';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { coursesRepository } from '../repositories/courses.repository.js';
+import { coursesService } from './courses.service.js';
 
-vi.mock('../repositories/courses.repository');
+// Sustituye el módulo entero del repositorio por funciones mock: el servicio
+// se prueba sin base de datos ni Express.
+vi.mock('../repositories/courses.repository.js');
+
+const course = (instructorId: number) => ({ id: 1, instructorId }) as Awaited<ReturnType<typeof coursesRepository.findById>>;
 
 describe('coursesService.updateCourse', () => {
   beforeEach(() => {
     vi.resetAllMocks();
   });
 
-  it('lanza 403 si el usuario no es el dueño del curso ni admin', async () => {
-    vi.mocked(coursesRepository.findById).mockResolvedValue({
-      id: 1,
-      instructorId: 99,
-    } as any);
+  it('lanza 403 si el usuario no es el dueño ni admin, y no actualiza', async () => {
+    vi.mocked(coursesRepository.findById).mockResolvedValue(course(99));
 
     await expect(
-      coursesService.updateCourse(1, 42, 'INSTRUCTOR', { title: 'Nuevo título' }),
-    ).rejects.toThrow(AppError);
+      coursesService.updateCourse(1, { id: 42, role: 'INSTRUCTOR' }, { title: 'Nuevo título' }),
+    ).rejects.toMatchObject({ statusCode: 403 }); // toThrow(AppError) no distinguiría 403 de 404
+
+    expect(coursesRepository.update).not.toHaveBeenCalled();
+  });
+
+  it('lanza 404 si el curso no existe', async () => {
+    vi.mocked(coursesRepository.findById).mockResolvedValue(null);
+
+    await expect(
+      coursesService.updateCourse(1, { id: 42, role: 'INSTRUCTOR' }, { title: 'x' }),
+    ).rejects.toMatchObject({ statusCode: 404 });
   });
 
   it('actualiza el curso cuando el usuario es el dueño', async () => {
-    vi.mocked(coursesRepository.findById).mockResolvedValue({
-      id: 1,
-      instructorId: 42,
-    } as any);
-    vi.mocked(coursesRepository.update).mockResolvedValue({
-      id: 1,
-      title: 'Nuevo título',
-    } as any);
+    vi.mocked(coursesRepository.findById).mockResolvedValue(course(42));
+    vi.mocked(coursesRepository.update).mockResolvedValue({ id: 1, title: 'Nuevo título' } as never);
 
-    const result = await coursesService.updateCourse(1, 42, 'INSTRUCTOR', { title: 'Nuevo título' });
+    const result = await coursesService.updateCourse(1, { id: 42, role: 'INSTRUCTOR' }, { title: 'Nuevo título' });
 
     expect(result.title).toBe('Nuevo título');
     expect(coursesRepository.update).toHaveBeenCalledWith(1, { title: 'Nuevo título' });
   });
 
   it('permite actualizar a un ADMIN aunque no sea el dueño', async () => {
-    vi.mocked(coursesRepository.findById).mockResolvedValue({
-      id: 1,
-      instructorId: 99,
-    } as any);
-    vi.mocked(coursesRepository.update).mockResolvedValue({ id: 1 } as any);
+    vi.mocked(coursesRepository.findById).mockResolvedValue(course(99));
+    vi.mocked(coursesRepository.update).mockResolvedValue({ id: 1 } as never);
 
-    await expect(
-      coursesService.updateCourse(1, 42, 'ADMIN', { title: 'x' }),
-    ).resolves.toBeDefined();
+    await coursesService.updateCourse(1, { id: 42, role: 'ADMIN' }, { title: 'x' });
+
+    expect(coursesRepository.update).toHaveBeenCalledWith(1, { title: 'x' });
   });
 });
 ```
 
-> 🧑‍🏫 **Profesor:** el `as any` en los mocks es intencional y hay que justificarlo en voz alta: en un test unitario no necesitamos un objeto `Course` completo y válido, solo los campos que la función bajo test realmente usa (`instructorId`). Forzar un objeto completo para satisfacer a TypeScript sería ruido innecesario en el test. Es un trade-off aceptado, no un descuido.
+Tres detalles que importan:
 
-**El tercer test es el más importante de remarcar:** cubre exactamente la regla de negocio "ownership O admin" de la sesión 4 — es la prueba de que la lógica de autorización a nivel de dato funciona, con la ventaja de que corre en milisegundos sin tocar Postgres.
+- **`vi.mock` va en el nivel superior del fichero.** Vitest lo eleva por encima de los imports; en Vitest 5, un `vi.mock` dentro de un `it` o un `describe` lanza un error.
+- **`rejects.toMatchObject({ statusCode: 403 })`, no `rejects.toThrow(AppError)`:** `NotFoundError` y `ForbiddenError` son ambos `AppError`, así que `toThrow(AppError)` pasaría igual con un 404 que con un 403. El test tiene que comprobar *qué* error.
+- **`expect(update).not.toHaveBeenCalled()`:** que lance 403 no basta; lo que protege los datos es que **no se escriba**. Y en el caso ADMIN se comprueba lo contrario: que `update` sí se llamó.
 
-> 🧑‍🏫 **Profesor:** pregunta para comprobar comprensión: *"¿qué pasaría si en vez de mockear el repositorio, mockeáramos directamente `PrismaClient`?"* → seguiría siendo un test unitario válido, pero más acoplado a los detalles de Prisma (nombres de métodos como `findUniqueOrThrow`) en vez de a la interfaz que vosotros diseñasteis (`findById`). Mockear vuestra propia capa de abstracción da tests más estables ante cambios de implementación.
+**`clearMocks` vs `resetAllMocks`:** en Vitest 5, `clearMocks: true` viene activado por defecto — entre tests se vacía el historial de llamadas (`mock.calls`). Pero **no** se borran las implementaciones (`mockResolvedValue`) que configuró el test anterior. `vi.resetAllMocks()` en el `beforeEach` resetea también eso, para que ningún test herede respuestas de otro.
+
+> 🧑‍🏫 **Profesor:** el `as never` / el helper `course()` con un objeto parcial es intencional y hay que justificarlo en voz alta: en un test unitario no necesitamos un `Course` completo, solo los campos que la función bajo test usa (`instructorId`). Rellenar un objeto entero para contentar a TypeScript sería ruido. Es un trade-off aceptado, no un descuido.
+
+**El caso ADMIN y el 403 son los más importantes:** cubren exactamente la regla "ownership O admin" de la sesión 4, en milisegundos y sin Postgres.
+
+**¿Protegen de algo? Comprobadlo rompiendo el código** (prueba de mutación manual): en `src/services/courses.service.ts`, cambiad
+
+```ts
+  if (!isOwner && !isAdmin) throw new ForbiddenError('You do not own this course');
+```
+
+por `!isOwner || !isAdmin` y lanzad `npm test` → fallan 2 tests (el del dueño y el del ADMIN). Deshaced el cambio. Un test que sigue verde con el código roto no está protegiendo nada — esta idea es la base de la práctica final.
+
+> 🧑‍🏫 **Profesor:** pregunta para comprobar comprensión: *"¿qué pasaría si en vez de mockear el repositorio, mockeáramos directamente `PrismaClient`?"* → seguiría siendo un test unitario válido, pero más acoplado a los detalles de Prisma (nombres de métodos como `findUnique`) en vez de a la interfaz que vosotros diseñasteis (`findById`). Mockear vuestra propia capa de abstracción da tests más estables ante cambios de implementación. Ojo con generalizar: `enrollStudent` no pasa por un repositorio (usa `prisma` directamente dentro de una transacción), así que no se puede testear así — su lógica de aforo se prueba mejor con un test de integración contra la DB real.
 
 ---
 
 ## 5. Integration testing con Supertest (30 min)
 
-Los tests de integración prueban la pila completa: ruta → middleware → controller → service → repository → **Prisma real** contra una base de datos de test.
+Los tests de integración prueban la pila completa: ruta → middleware → controller → service → repository → **Prisma real** contra `academia_test`.
 
 ### 5.1 Por qué funciona sin levantar un puerto
 
-Recordad la sesión 3: `app.ts` exporta la app de Express **sin** `app.listen()`. Supertest puede envolver esa app directamente y simular requests HTTP en memoria, sin abrir ningún puerto real.
+Recordad la sesión 3: `app.ts` exporta la app de Express **sin** `app.listen()` (eso lo hace `server.ts`). Supertest envuelve esa app y simula requests HTTP en memoria, sin abrir ningún puerto.
+
+### 5.2 Helpers: usuarios reales y tokens
 
 ```ts
-// src/routes/courses.routes.test.ts
-import { describe, it, expect, beforeEach } from 'vitest';
+// test/helpers.ts (continuación)
+import jwt from 'jsonwebtoken';
+import type { AuthPayload } from '../src/middlewares/require-auth.js';
+import { hashPassword } from '../src/services/password.js';
+
+export function generateTestToken(payload: AuthPayload) {
+  return jwt.sign(payload, process.env.JWT_SECRET!, { algorithm: 'HS256', expiresIn: '1h' });
+}
+
+let seq = 0;
+export async function createUser(role: AuthPayload['role'], password = 'Passw0rd!') {
+  seq++;
+  const user = await prisma.user.create({
+    data: { email: `${role.toLowerCase()}${seq}@test.dev`, name: `${role} ${seq}`, role, password: await hashPassword(password) },
+  });
+  return { user, token: generateTestToken({ sub: String(user.id), role }), password };
+}
+
+export const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
+```
+
+- `createUser` guarda un hash Argon2id **real** (`hashPassword` de la sesión 4): así el mismo usuario sirve para probar el login.
+- `sub: String(user.id)` — igual que la app desde la sesión 4: el `sub` del JWT es un string. Si en los tests pusierais un número, `requireAuth` rechazaría el token y veríais `401` en todo.
+- El `seq` evita colisiones con el `@unique` del email entre usuarios del mismo test.
+
+### 5.3 Primer test de integración
+
+```ts
+// test/courses.routes.test.ts
 import request from 'supertest';
-import { app } from '../app';
-import { prisma } from '../db';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { app } from '../src/app.js';
+import { prisma } from '../src/db.js';
+import { bearer, createUser, resetDb } from './helpers.js';
+
+// Supertest llama a la app directamente: no hace falta app.listen() ni puerto.
+beforeEach(resetDb);
 
 describe('GET /api/v1/courses', () => {
-  beforeEach(async () => {
-    await prisma.enrollment.deleteMany();
-    await prisma.course.deleteMany();
-    await prisma.category.deleteMany();
-    await prisma.user.deleteMany();
-  });
-
   it('devuelve solo los cursos publicados', async () => {
-    const instructor = await prisma.user.create({
-      data: { email: 'i@test.dev', name: 'Instructor', password: 'x', role: 'INSTRUCTOR' },
-    });
-    await prisma.course.create({
-      data: { title: 'Curso publicado', price: 10, published: true, instructorId: instructor.id },
-    });
-    await prisma.course.create({
-      data: { title: 'Curso borrador', price: 10, published: false, instructorId: instructor.id },
+    const { user } = await createUser('INSTRUCTOR');
+    await prisma.course.createMany({
+      data: [
+        { title: 'Publicado', price: 10, published: true, instructorId: user.id },
+        { title: 'Borrador', price: 10, published: false, instructorId: user.id },
+      ],
     });
 
     const res = await request(app).get('/api/v1/courses');
 
     expect(res.status).toBe(200);
     expect(res.body).toHaveLength(1);
-    expect(res.body[0].title).toBe('Curso publicado');
+    expect(res.body[0].title).toBe('Publicado');
+  });
+
+  it('no expone el email ni el hash del instructor', async () => {
+    const { user } = await createUser('INSTRUCTOR');
+    await prisma.course.create({ data: { title: 'Curso', price: 10, published: true, instructorId: user.id } });
+
+    const res = await request(app).get('/api/v1/courses');
+
+    expect(res.body[0].instructor).toEqual({ id: user.id, name: user.name });
+  });
+
+  it('responde 404 (no 500) a un curso inexistente', async () => {
+    const res = await request(app).get('/api/v1/courses/99999');
+    expect(res.status).toBe(404);
   });
 });
 ```
 
-> 🧑‍🏫 **Profesor:** que quede explícito el contraste con la sección 4: aquí **sí** hay una base de datos real de por medio (`prisma.user.create` de verdad inserta una fila). Es justo la parte de la pirámide que da más confianza porque prueba el sistema tal como se comporta de verdad, incluidas las constraints de la sesión 2 (`@@unique`, FKs) que un mock nunca podría detectar si estuvieran rotas.
-
-### 5.2 Probar un caso de error de forma integrada
-
-```ts
-it('devuelve 404 al pedir un curso inexistente', async () => {
-  const res = await request(app).get('/api/v1/courses/999999');
-  expect(res.status).toBe(404);
-});
-```
+> 🧑‍🏫 **Profesor:** que quede explícito el contraste con la sección 4: aquí **sí** hay una base de datos real de por medio (`prisma.course.createMany` inserta filas de verdad). Es la parte de la pirámide que prueba el sistema tal como se comporta, incluidas las constraints de la sesión 2 (`@@unique`, FKs) que un mock nunca detectaría si estuvieran rotas. El segundo test es un test de seguridad (sesión 5, exposición excesiva de datos): con `toEqual` exacto, si alguien añade `email` al `select`, el test falla.
 
 ---
 
-## 6. Testear rutas protegidas por JWT (25 min)
+## 6. Testear rutas protegidas por JWT y el login (25 min)
 
-Para probar endpoints con `requireAuth`/`requireRole`, necesitamos generar tokens válidos dentro de los tests — sin pasar por un login real cada vez.
-
-```ts
-// src/test-utils/auth.ts
-import jwt from 'jsonwebtoken';
-
-export function generateTestToken(payload: { sub: string; role: 'STUDENT' | 'INSTRUCTOR' | 'ADMIN' }) {
-  return jwt.sign(payload, process.env.JWT_SECRET!, { expiresIn: '1h' });
-}
-```
+Con `createUser` tenemos tokens válidos sin pasar por el login en cada test.
 
 ```ts
-// src/routes/courses.routes.test.ts (continuación)
-import { generateTestToken } from '../test-utils/auth';
-
+// test/courses.routes.test.ts (continuación)
 describe('POST /api/v1/courses', () => {
-  it('devuelve 401 sin token', async () => {
-    const res = await request(app).post('/api/v1/courses').send({ title: 'x', price: 10 });
+  const body = { title: 'Nuevo curso', price: 49.99 };
+
+  it('401 sin token', async () => {
+    const res = await request(app).post('/api/v1/courses').send(body);
     expect(res.status).toBe(401);
   });
 
-  it('devuelve 403 si el token es de un STUDENT', async () => {
-    const token = generateTestToken({ sub: '1', role: 'STUDENT' });
-
-    const res = await request(app)
-      .post('/api/v1/courses')
-      .set('Authorization', `Bearer ${token}`)
-      .send({ title: 'x', price: 10 });
-
+  it('403 si el token es de un STUDENT', async () => {
+    const { token } = await createUser('STUDENT');
+    const res = await request(app).post('/api/v1/courses').set(bearer(token)).send(body);
     expect(res.status).toBe(403);
   });
 
-  it('crea el curso con token de INSTRUCTOR', async () => {
-    const instructor = await prisma.user.create({
-      data: { email: 'i2@test.dev', name: 'I', password: 'x', role: 'INSTRUCTOR' },
-    });
-    const token = generateTestToken({ sub: String(instructor.id), role: 'INSTRUCTOR' });
+  it('201 como INSTRUCTOR, y el instructor es quien hace la petición', async () => {
+    const { user, token } = await createUser('INSTRUCTOR');
 
-    const res = await request(app)
-      .post('/api/v1/courses')
-      .set('Authorization', `Bearer ${token}`)
-      .send({ title: 'Nuevo curso', price: 49.99 });
+    const res = await request(app).post('/api/v1/courses').set(bearer(token)).send(body);
 
     expect(res.status).toBe(201);
-    expect(res.body.title).toBe('Nuevo curso');
+    expect(res.body.instructorId).toBe(user.id);
+  });
+
+  it('400 si el body trae campos no permitidos (mass assignment)', async () => {
+    const { token } = await createUser('INSTRUCTOR');
+    const res = await request(app).post('/api/v1/courses').set(bearer(token)).send({ ...body, instructorId: 1 });
+    expect(res.status).toBe(400);
+  });
+});
+
+describe('PATCH /api/v1/courses/:id (ownership)', () => {
+  it('403 si otro instructor intenta editar el curso', async () => {
+    const owner = await createUser('INSTRUCTOR');
+    const other = await createUser('INSTRUCTOR');
+    const course = await prisma.course.create({ data: { title: 'Curso', price: 10, instructorId: owner.user.id } });
+
+    const res = await request(app).patch(`/api/v1/courses/${course.id}`).set(bearer(other.token)).send({ price: 1 });
+
+    expect(res.status).toBe(403);
+    expect((await prisma.course.findUniqueOrThrow({ where: { id: course.id } })).price.toNumber()).toBe(10);
   });
 });
 ```
 
-> 🧑‍🏫 **Profesor:** aquí es donde muchos alumnos redescubren en vivo un bug si lo tienen: si el `JWT_SECRET` de test no coincide con el que usa la app al arrancar (por ejemplo, si `.env.test` no se carga bien), `jwt.verify` fallará con `401` en TODOS los tests protegidos aunque el resto del código esté bien. Ten este diagnóstico preparado como primera pregunta ante cualquier `401` inesperado en esta sección: *"¿estáis seguros de que el proceso de test está leyendo el mismo `JWT_SECRET`?"*
+Qué cubre cada uno: `401` (autenticación, sesión 4), `403` (RBAC), `201` con `instructorId` sacado de `req.user` y no del body (sesión 4), `400` por el `strictObject` de la sesión 5, y ownership comprobando que **el precio no cambió** en la DB — igual que en el unitario, lo importante no es solo el código de estado sino que no se escribió nada.
 
----
+### 6.1 El login: mismo error para email y contraseña
 
-## 7. Base de datos de test: estrategias de limpieza (20 min)
+```ts
+// test/auth.routes.test.ts (extracto; mismo beforeEach(resetDb) a nivel de fichero)
+describe('POST /api/v1/auth/login', () => {
+  it('devuelve un token con credenciales correctas', async () => {
+    const { user, password } = await createUser('STUDENT');
 
-### 7.1 Base de datos separada, nunca la de desarrollo
+    const res = await request(app).post('/api/v1/auth/login').send({ email: user.email, password });
 
+    expect(res.status).toBe(200);
+    expect(res.body.token).toEqual(expect.any(String));
+  });
+
+  it('mismo 401 y mismo mensaje si falla el email o la contraseña', async () => {
+    const { user } = await createUser('STUDENT');
+
+    const wrongPassword = await request(app).post('/api/v1/auth/login').send({ email: user.email, password: 'mala' });
+    const wrongEmail = await request(app).post('/api/v1/auth/login').send({ email: 'nadie@test.dev', password: 'mala' });
+
+    expect(wrongPassword.status).toBe(401);
+    expect(wrongEmail.status).toBe(401);
+    expect(wrongEmail.body).toEqual(wrongPassword.body);
+  });
+});
 ```
-# .env.test
-DATABASE_URL="postgresql://academia:academia@localhost:5432/academia_test?schema=public"
+
+**¿Y el rate limiter de la sesión 5?** Supertest hace todas las peticiones desde la misma IP y el contador está en memoria: tras unos cuantos logins fallidos, los tests empezarían a recibir `429`. Por eso el limitador se salta en test (`NODE_ENV="test"` viene en `.env.test`):
+
+```ts
+// src/middlewares/rate-limit.ts (extracto)
+// En tests no limitamos: Supertest hace todas las peticiones desde la misma IP
+// y el contador en memoria se comparte entre tests.
+const skip = () => config.NODE_ENV === 'test';
 ```
 
-Los tests **nunca** deben correr contra la misma base de datos que usáis para desarrollar a mano — un `deleteMany()` en el `beforeEach` os borraría los datos con los que estabais trabajando.
+**Resultado esperado:**
 
 ```bash
-# Antes de correr tests: aplicar el schema a la DB de test
-DATABASE_URL="postgresql://academia:academia@localhost:5432/academia_test" npx prisma migrate deploy
+npm test   # 3 ficheros, 14 tests en verde, ~2-3 s
+npm test   # otra vez: mismo resultado (nada residual entre ejecuciones)
 ```
 
-### 7.2 Limpiar entre tests: `deleteMany` respetando el orden de FKs
-
-Como vimos en el ejemplo de la sección 5, hay que borrar en orden inverso a como se crean las relaciones (primero lo que depende de otras tablas, al final lo independiente):
-
-```
-Enrollment → Course → Category → User
-```
-
-Si se borra `User` antes que `Course`, la base de datos rechaza el borrado por la foreign key — otra vez las constraints de la sesión 2 haciendo su trabajo, ahora en el contexto de testing.
-
-### 7.3 Alternativa más avanzada (mención): transacciones con rollback
-
-Una técnica más rápida (evita repetir `deleteMany` en cada test) es envolver cada test en una transacción de Prisma que se revierte al final, de forma que nunca llega a persistirse nada. Es más compleja de configurar con Prisma (requiere interceptar el cliente) y la dejamos fuera de alcance hoy — con `deleteMany` en `beforeEach` es más que suficiente para el volumen de datos de este proyecto.
-
-> 🧑‍🏫 **Profesor:** no hay que implementar esta alternativa, solo que sepan que existe para cuando trabajen en proyectos con suites de cientos de tests donde el `deleteMany` empieza a notarse en velocidad.
+> 🧑‍🏫 **Profesor:** ante cualquier `401` inesperado en esta sección, primera pregunta: *"¿el token se firma con el mismo `JWT_SECRET` que verifica la app?"* — en el repo ambos salen de `.env.test`, pero quien escriba un secreto a mano en un test, o ponga `sub` como número, ve `401` en todos los tests protegidos aunque el resto esté bien. Haz que todos ejecuten `npm test` dos veces seguidas: es la forma más rápida de detectar un test que depende de datos que dejó otro. Y que comprueben que su DB de desarrollo sigue intacta (`npm run db:studio`).
 
 ---
 
-## 8. Cobertura de código y mención de CI (10 min)
+## 7. Cobertura de código y mención de CI (10 min)
 
 ```bash
-npm install -D @vitest/coverage-v8
+npm run test:coverage
 ```
 
-```json
-{
-  "scripts": {
-    "test:coverage": "vitest run --coverage"
-  }
-}
-```
+La cobertura dice **qué líneas se ejecutaron** durante los tests, no si la lógica es correcta — un test sin ningún `expect` útil puede dar 100% de cobertura y no comprobar nada. Es una métrica de guía, no un objetivo en sí mismo. (La práctica de ahora lo demuestra.)
 
-La cobertura dice **qué líneas se ejecutaron** durante los tests, no si la lógica es correcta — un test sin ningún `expect` útil puede dar 100% de cobertura y no comprobar nada. Es una métrica de guía, no un objetivo en sí mismo.
-
-**CI (mención breve):** en un proyecto real, esta suite se ejecuta automáticamente en cada push (GitHub Actions u otro), y un PR no se puede fusionar si los tests fallan. Esto se retoma con detalle en el bloque de DevOps del máster — hoy solo hace falta saber que todo lo que acabáis de escribir está pensado para correr así, sin intervención manual.
+**CI (mención breve):** en un proyecto real, esta suite se ejecuta automáticamente en cada push (GitHub Actions u otro), y un PR no se puede fusionar si los tests fallan. El `globalSetup` con `migrate deploy` está pensado justo para eso: arranca contra una DB vacía sin intervención manual. Se retoma con detalle en el bloque de DevOps del máster.
 
 ---
 
-## 9. Práctica final: suite completa (25 min)
+## 8. Práctica final: auditar una suite generada por IA (40 min)
+
+Le pedimos a un asistente de IA *"Escribe tests para coursesService.updateCourse"* y nos dio `s6-tests.ia.test.ts`. Pasa en verde. La pregunta es otra: **¿protege de algo?**
 
 **Enunciado para el alumno:**
 
-Sobre vuestro proyecto AcademIA, entregar una suite que incluya como mínimo:
+1. Copiad `s6-tests.ia.test.ts` a `src/services/` y lanzad `npm test` → verde.
+2. Romped el ownership en `src/services/courses.service.ts`: `if (!isOwner && !isAdmin)` → `if (isOwner && !isAdmin)`. Lanzad `npm test` otra vez.
+3. ¿Qué tests de la IA siguen en verde con el código roto? Para cada uno, explicad por qué no vale (qué comprueba realmente).
+4. Reescribid el fichero (o añadid tests) hasta que la mutación haga fallar al menos uno. Después, deshaced la mutación.
+5. Si sobra tiempo: un test de integración de vuestra cosecha, por ejemplo `DELETE /api/v1/courses/:id` por otro instructor → `403` y el curso sigue existiendo.
 
-1. **2 tests unitarios** de `coursesService` (mockeando el repositorio) — al menos uno debe cubrir un caso de error (403 por ownership, o el error de curso completo de `enrollStudent` de la sesión 2).
-2. **3 tests de integración** con Supertest:
-   - Un `GET` público que no requiere token.
-   - Un endpoint protegido probado sin token (`401`).
-   - El mismo endpoint protegido probado con el rol incorrecto (`403`) y con el rol/ownership correcto (`200`/`201`).
-3. Limpieza de datos entre tests con `beforeEach` respetando el orden de FKs.
+**Criterio de "hecho":** la suite está en verde con el código correcto **y** al menos un test vuestro falla con la mutación aplicada.
 
-**Criterio de "hecho":** `npm run test` pasa en verde de principio a fin, sin dejar datos residuales entre ejecuciones (correr la suite dos veces seguidas debe dar el mismo resultado).
-
-> 🧑‍🏫 **Profesor:** el criterio de "correr dos veces seguidas" es deliberado — es la forma más rápida de detectar un `beforeEach` mal ordenado o un test que depende del orden de ejecución de otro (un anti-patrón común y silencioso). Haz que todos lo prueben explícitamente antes de dar la práctica por terminada.
+> 🧑‍🏫 **Profesor:** resultado verificado: con la mutación, los **3 tests de la IA siguen pasando**, mientras que la suite de referencia (`courses.service.test.ts`) falla 2. Lo que deben encontrar (detalle en `ia-review/CLAVE-PROFESOR.md`, S6): (1) "llama al repositorio" comprueba implementación, no comportamiento, y su `.catch(() => {})` se traga cualquier fallo; (2) "devuelve el curso actualizado" es tautológico: llama al mock y comprueba lo que devuelve el mock, sin ejecutar el servicio; (3) "lanza un error si algo va mal" usa `toThrow(AppError)`, que no distingue 403 de 404, y solo prueba el caso "no existe". Falta el 403 de no-dueño, el caso ADMIN y el `not.toHaveBeenCalled()`. Las referencias de la sección 4 son la solución; no las enseñes hasta que hayan intentado el paso 4. Mensaje de cierre de la práctica: cobertura alta + verde ≠ protegido; la mutación es la prueba barata de que un test vale.
 
 ---
 
-## 10. Cierre del bloque (10 min)
+## 9. Cierre de la parte de backend (15 min)
 
-Con esto se completa el recorrido: **ORMs → APIs REST → Autenticación/Autorización → Seguridad → Testing**. Cada sesión añadió una capa sobre la misma base de código (AcademIA), y hoy esa base queda verificada automáticamente.
+El 1 de diciembre cerramos el bloque de **ORMs, APIs REST y Seguridad**. Hoy cerramos toda la parte de backend del curso: **ORMs → APIs REST → Autenticación/Autorización → Seguridad → Testing**. Cada sesión añadió una capa sobre la misma base de código (AcademIA), y hoy esa base queda verificada automáticamente — incluidas las protecciones de seguridad, que ahora tienen un test que avisa si alguien las rompe.
 
 Preguntas de cierre para lanzar a la clase (no las respondas tú, que las respondan entre ellos):
 
 - ¿Por qué un test unitario que mockea el repositorio no habría detectado un `@@unique` roto?
 - ¿Por qué un test de integración sí lo detecta?
 - Si tuvierais que elegir solo 3 tests para todo el proyecto por falta de tiempo, ¿cuáles serían y por qué?
+- Cuando la IA os genere tests, ¿cómo vais a saber si valen?
 
-> 🧑‍🏫 **Profesor:** la última pregunta no tiene una respuesta única — el objetivo es que prioricen razonando en términos de riesgo/impacto (probablemente: login exitoso, un caso de autorización fallida, y un CRUD básico), no que memoricen "los 3 tests correctos". Es un buen cierre porque obliga a sintetizar todo el bloque en una decisión concreta.
+> 🧑‍🏫 **Profesor:** la tercera pregunta no tiene una respuesta única — el objetivo es que prioricen razonando en términos de riesgo/impacto (probablemente: login, un caso de autorización fallida que compruebe que no se escribió nada, y un CRUD básico), no que memoricen "los 3 tests correctos". La cuarta conecta con el hilo de IA de todo el curso: generar es barato, auditar es el trabajo; la respuesta que buscas es "romper el código y ver si fallan". Al terminar, destapa la rama `s6-end`.
 
 ---
 
 ## Checklist de materiales para el profesor (antes de la sesión)
 
-- [ ] Repo de referencia con la suite completa resuelta (unit + integration + auth) para comparar
-- [ ] Base de datos `academia_test` creada y con las migraciones aplicadas de antemano, probado en tu máquina
-- [ ] `.env.test` de ejemplo preparado para repartir (con `JWT_SECRET` de test, no el de producción/desarrollo)
-- [ ] Caso preparado de `401` provocado a propósito por `JWT_SECRET` mal cargado, para la demo de diagnóstico de la sección 6
-- [ ] Enunciado de la práctica final (sección 9) copiable en el canal de la clase
-- [ ] Recordatorio de traer el proyecto de AcademIA actualizado hasta la sesión 5 (mandado con antelación, ver checklist de la sesión 5)
+- [ ] Repo `academia-api` con ramas `s6-start` (= S5 resuelta) y `s6-end` publicadas; `s6-end` solo se destapa al cierre
+- [ ] `npm test` probado en tu máquina desde `s6-start` + la suite de `s6-end`: 3 ficheros, 14 tests en verde, dos ejecuciones seguidas, DB de desarrollo intacta
+- [ ] `.env.test.example` en el repo (con `JWT_SECRET` y `NODE_ENV="test"` propios de test, nunca los de desarrollo)
+- [ ] Demo de la guarda preparada: `.env.test` apuntando a `academia` → aborta con "DATABASE_URL de test no termina en _test"
+- [ ] `ia-review/s6-tests.ia.test.ts` listo para repartir y `CLAVE-PROFESOR.md` (S6) a mano; mutación probada (3 tests IA en verde, referencia con 2 fallos)
+- [ ] Enunciado de la práctica final (sección 8) copiable en el canal de la clase
+- [ ] Recordatorio enviado unos días antes: Node ≥ 24, Docker arrancado, `git fetch` para tener `s6-start`

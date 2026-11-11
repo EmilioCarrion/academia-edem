@@ -1,8 +1,9 @@
 # Sesión 5 — OWASP API Security Top 10 y hardening
 
-**Bloque:** ORMs, APIs REST y Seguridad (sesión de cierre)
+**Bloque:** ORMs, APIs REST y Seguridad (última sesión de construcción; el bloque se cierra con Testing el 14 dic)
 **Fecha:** Martes 1 de diciembre · 15:30–19:30 (4h)
-**Stack:** Node.js, TypeScript, Express, Prisma, Helmet, CORS, express-rate-limit
+**Stack:** Node.js ≥ 24, TypeScript, Express 5, Prisma 7, Zod 4, Helmet 8, cors, express-rate-limit 8
+**Repo de referencia:** `academia-api` · rama de partida `s5-start` · solución `s5-end` (se destapa al cierre)
 **Continúa de:** [Sesión 4 — Autenticación y autorización](./sesion-04-autenticacion-autorizacion.md)
 
 > Convención: contenido normal = lo que ve el alumno. Bloques `🧑‍🏫 Profesor` = notas solo para ti (timing, qué remarcar, errores típicos, preguntas para lanzar).
@@ -13,13 +14,16 @@
 
 Al terminar, el alumno debe ser capaz de:
 
-1. Ubicar las vulnerabilidades más comunes de una API dentro del OWASP API Security Top 10.
-2. Reconocer y corregir mass assignment y excessive data exposure en endpoints propios.
-3. Configurar rate limiting, CORS y cabeceras de seguridad (Helmet).
+1. Ubicar las vulnerabilidades más comunes de una API dentro del OWASP API Security Top 10 (edición 2023), auditando código real generado por IA.
+2. Reconocer y corregir BOLA, mass assignment y excessive data exposure en endpoints propios.
+3. Configurar rate limiting, CORS y cabeceras de seguridad (Helmet) en el orden correcto, y explicar qué protege (y qué no) cada uno.
 4. Explicar por qué Prisma protege de inyección SQL por defecto y cuándo ese blindaje se pierde.
-5. Aplicar una checklist de seguridad antes de llevar una API a producción.
+5. Elegir con criterio dónde guarda el token el frontend (`localStorage` vs cookie `httpOnly` + `SameSite`).
+6. Aplicar una checklist de seguridad antes de llevar una API a producción.
 
-Esta es la **última sesión del bloque**. Hoy formalizamos y cerramos varios cabos que dejamos sueltos a propósito el lunes (user enumeration, BOLA, dónde guardar el token) y añadimos lo que falta para que AcademIA no sea ingenua en producción.
+Hoy formalizamos los cabos que dejamos sueltos a propósito el lunes (user enumeration, BOLA, dónde guardar el token) y añadimos lo que falta para que AcademIA no sea ingenua en producción. Es la última sesión en la que **construimos** la API; la sesión de Testing (14 dic) cierra el bloque convirtiendo todo esto en tests automáticos.
+
+> 🧑‍🏫 **Profesor:** quien vaya atrasado: `git checkout s5-start` (es exactamente el final de la sesión 4: auth, roles, ownership en cursos y `GET /users/:id/enrollments` ya construido pero **sin proteger**).
 
 ---
 
@@ -28,29 +32,34 @@ Esta es la **última sesión del bloque**. Hoy formalizamos y cerramos varios ca
 | Hora | Duración | Bloque |
 |---|---|---|
 | 15:30–15:40 | 10 min | Repaso: los cabos sueltos de la sesión 4 |
-| 15:40–16:10 | 30 min | Panorama: OWASP API Security Top 10 |
-| 16:10–16:40 | 30 min | BOLA y Broken Authentication (formalización) |
-| 16:40–16:55 | 15 min | ☕ Descanso |
-| 16:55–17:15 | 20 min | Injection revisited: Prisma y `$queryRaw` |
-| 17:15–17:40 | 25 min | Rate limiting |
-| 17:40–18:05 | 25 min | CORS |
-| 18:05–18:15 | 10 min | ☕ Descanso |
-| 18:15–18:35 | 20 min | Helmet y cabeceras de seguridad |
-| 18:35–18:55 | 20 min | Gestión de secretos + checklist pre-producción |
-| 18:55–19:20 | 25 min | Práctica guiada: hardening final de AcademIA |
-| 19:20–19:30 | 10 min | Cierre del bloque completo + adelanto testing |
+| 15:40–16:00 | 20 min | Panorama OWASP API Top 10 con ejercicio IA (auditar `s5-patch-course.ia.ts`) |
+| 16:00–16:30 | 30 min | BOLA, Broken Authentication y API3 (formalización) |
+| 16:30–16:45 | 15 min | ☕ Descanso |
+| 16:45–17:05 | 20 min | Injection revisited: Prisma y `$queryRaw` |
+| 17:05–17:30 | 25 min | Rate limiting (y `trust proxy`) |
+| 17:30–17:55 | 25 min | CORS + dónde guardar el token (cookie vs `localStorage`) |
+| 17:55–18:05 | 10 min | ☕ Descanso |
+| 18:05–18:25 | 20 min | Helmet y el `app.ts` completo (orden de middlewares) |
+| 18:25–18:45 | 20 min | Gestión de secretos + checklist pre-producción |
+| 18:45–19:20 | 35 min | Práctica guiada: hardening final de AcademIA |
+| 19:20–19:30 | 10 min | Cierre + puente a Testing |
 
 ---
 
 ## 1. Repaso: los cabos sueltos de la sesión 4 (10 min)
 
-> 🧑‍🏫 **Profesor:** literalmente lee en voz alta (o pide que lo recuerden) los tres puntos que quedaron abiertos el lunes: por qué register/login devuelven el mismo mensaje de error, qué es BOLA, y el trade-off de `localStorage` vs cookie `httpOnly`. Anúncialo así: *"hoy estos tres dejan de ser 'cosas que mencionamos' y pasan a tener nombre, categoría y solución concreta"*.
+> 🧑‍🏫 **Profesor:** lee en voz alta (o pide que lo recuerden) los tres puntos que quedaron abiertos el lunes:
+> 1. **User enumeration:** `login` devuelve el mismo `401 Invalid credentials` exista o no el email, y verifica contra un hash ficticio para que el tiempo de respuesta no lo delate. `register`, en cambio, **sí** lo revela (`409 Email already registered`): es un trade-off de UX que reconocimos, y que se mitiga con rate limiting o verificando el email por correo.
+> 2. **BOLA:** `GET /users/:id/enrollments` sigue abierto a cualquier autenticado.
+> 3. **Dónde guarda el token el frontend:** `localStorage` vs cookie `httpOnly`.
+>
+> Anúncialo así: *"hoy estos tres dejan de ser 'cosas que mencionamos' y pasan a tener nombre, categoría y solución concreta"*.
 
 ---
 
-## 2. Panorama: OWASP API Security Top 10 (30 min)
+## 2. Panorama: OWASP API Security Top 10 (20 min)
 
-OWASP mantiene un ranking de las vulnerabilidades más críticas y frecuentes específicamente en APIs (distinto del OWASP Top 10 "web" general, más orientado a aplicaciones tradicionales con HTML/formularios).
+OWASP mantiene un ranking de las vulnerabilidades más críticas específicamente en APIs (distinto del OWASP Top 10 "web" general). La edición vigente sigue siendo la **2023**:
 
 | # | Categoría | En una frase |
 |---|---|---|
@@ -65,217 +74,345 @@ OWASP mantiene un ranking de las vulnerabilidades más críticas y frecuentes es
 | API9 | **Improper Inventory Management** | Endpoints viejos/de test olvidados y sin proteger |
 | API10 | **Unsafe Consumption of APIs** | Confiar ciegamente en datos de APIs de terceros |
 
-> 🧑‍🏫 **Profesor:** no hay que memorizar los 10 con su número — lo importante es que reconozcan el patrón cuando lo vean en código real. Marca explícitamente cuáles vamos a tocar hoy en profundidad (API1, API2, API3, API4, API8) y cuáles quedan solo mencionados (API5 ya lo cubristeis parcialmente con `requireRole` el lunes; API6, API7, API9, API10 quedan fuera del alcance de este bloque — si preguntan, es honesto decir *"son reales y importantes, pero necesitan más contexto del que da un curso introductorio, se ven con más profundidad en un rol de seguridad dedicado"*).
+### Ejercicio: audita lo que te ha dado la IA
 
----
-
-## 3. BOLA y Broken Authentication (formalización) (30 min)
-
-### 3.1 API1 — Broken Object Level Authorization
-
-Es, literalmente, lo que arreglamos el lunes con la comprobación de `ownership` en `updateCourse`. Formalicemos el patrón general:
+En vez de leer la tabla, la rellenamos con fallos reales. Le pedimos a un asistente: *"Añade a mi API: PATCH /courses/:id para editar un curso, una búsqueda de cursos por título, y configura CORS y rate limiting"*. Esto es lo que devolvió (fragmento de `s5-patch-course.ia.ts`, en el canal de la clase):
 
 ```ts
-// ❌ Vulnerable a BOLA: cualquier usuario autenticado puede editar CUALQUIER curso
-export const updateCourse = async (courseId: number, data: UpdateCourseInput) => {
-  return prisma.course.update({ where: { id: courseId }, data });
-};
-```
+// Instalación sugerida por el asistente:
+//     npm install cors express-rate-limiter
+app.use(cors({ origin: '*', credentials: true }));
+app.use(express.json());
 
-```ts
-// ✅ Corregido: comprobar que el recurso pertenece a quien hace la petición
-export const updateCourse = async (courseId: number, userId: number, data: UpdateCourseInput) => {
-  const course = await prisma.course.findUniqueOrThrow({ where: { id: courseId } });
-  if (course.instructorId !== userId) throw new AppError(403, 'Forbidden');
-  return prisma.course.update({ where: { id: courseId }, data });
-};
-```
+app.patch('/api/v1/courses/:id', requireAuth, async (req: Request, res: Response) => {
+  const course = await prisma.course.update({
+    where: { id: Number(req.params.id) },
+    data: req.body,
+    include: { instructor: true },
+  });
+  res.json(course);
+});
 
-**Dónde más aparece BOLA en AcademIA que todavía no hemos cubierto:** `GET /api/v1/users/:id/enrollments`. Sin comprobación, un `STUDENT` autenticado podría consultar las inscripciones de **otro** estudiante cambiando el `:id` en la URL.
-
-> 🧑‍🏫 **Profesor:** pregunta directa y deja que resuelvan en voz alta: *"¿cómo protegeríais `GET /users/:id/enrollments`? ¿Con `requireRole` o con ownership?"* → respuesta: ownership (comparar `req.user.sub` con el `:id` de la URL, salvo que sea `ADMIN`) — es RBAC insuficiente otra vez, mismo patrón del lunes. Se resuelve en la práctica de hoy.
-
-### 3.2 API2 — Broken Authentication: checklist de lo que ya hicimos bien (y lo que falta)
-
-Repaso rápido de decisiones de la sesión 4 que **son** mitigaciones de Broken Authentication, aunque no las llamáramos así entonces:
-
-- ✅ bcrypt en vez de hash rápido → dificulta ataques de fuerza bruta offline si se filtra la DB.
-- ✅ Mismo mensaje de error en login → mitiga user enumeration.
-- ✅ JWT con expiración corta → reduce ventana de abuso si se roba un token.
-- ⚠️ **Falta: rate limiting en `/auth/login`** → sin él, un atacante puede probar fuerza bruta online (miles de contraseñas por minuto contra el endpoint). Se resuelve en la sección 5 de hoy.
-
-### 3.3 API3 — Broken Object Property Level Authorization
-
-Dos caras de la misma categoría:
-
-**Excessive data exposure** (devolver más de lo que hace falta):
-
-```ts
-// ❌ Expone el email del instructor a cualquiera que liste cursos públicamente
-const courses = await prisma.course.findMany({ include: { instructor: true } });
-```
-
-```ts
-// ✅ Solo lo necesario
-const courses = await prisma.course.findMany({
-  include: { instructor: { select: { id: true, name: true } } },
+app.get('/api/v1/courses/search', async (req: Request, res: Response) => {
+  const results = await prisma.$queryRawUnsafe(
+    `SELECT * FROM "Course" WHERE title ILIKE '%${req.query.q}%'`,
+  );
+  res.json(results);
 });
 ```
 
-**Mass assignment** (permitir modificar campos que no deberían ser editables desde fuera):
+**Tarea (por parejas, 10 min):** para cada fallo, di su categoría del Top 10. Y antes de instalar nada: `npm view <paquete>`.
+
+> 🧑‍🏫 **Profesor:** reparto: 3 min presentar la tabla, 10 min parejas, 5 min puesta en común, 2 min slopsquatting. Solución completa en `ia-review/CLAVE-PROFESOR.md` (S5). Resumen:
+> - Sin ownership → **API1**. `data: req.body` → **API3** mass assignment (`instructorId`, `price: 0`). `include: { instructor: true }` → **API3** excessive data exposure: **sale el hash de la contraseña** del instructor.
+> - `cors({ origin: '*', credentials: true })` → **API8** (y CORS no es autenticación, lo vemos en §6). Sin rate limiting y `SELECT *` sin `LIMIT` → **API4**.
+> - `$queryRawUnsafe` con interpolación → inyección SQL. Ojo: en la edición 2023 **no tiene número propio** (en la de 2019 era API8), pero sigue siendo real; lo vemos en §4.
+> - **Slopsquatting:** `express-rate-limiter` existe, pero **no es el oficial**: 781 descargas/semana y sin publicar desde 2022, frente a `express-rate-limit` con 95,8 M/semana (npm, 4–10 nov 2026). Los asistentes inventan o confunden nombres, y un atacante puede registrar el nombre inventado con código malicioso. Ejemplo de nombre plausible que hoy **no existe**: `express-ratelimit-middleware`. Antes de instalar: `npm view <paquete>` (autor, fecha, repo) y descargas en npmjs.com.
+> - 1 min: no pegar `.env`, `JWT_SECRET` ni datos de clientes en un chat de IA.
+>
+> No hay que memorizar los 10 con número: lo importante es reconocer el patrón en código real. Hoy en profundidad: API1, API2, API3, API4, API8. API5 ya lo cubristeis con `requireRole`; API6, API7, API9, API10 quedan fuera del alcance (*"son reales, pero necesitan más contexto del que da un curso introductorio"*).
+>
+> **Mención de 30 segundos:** desde 2023 OWASP ha publicado el **Top 10 for LLM Applications 2026** y el **Top 10 for Agentic Applications 2026**. Si vuestra API llama a un LLM o expone herramientas a un agente, son las listas a mirar (y el bloque de IA Aplicada las trabaja).
+>
+> Cierre del ejercicio: *"La IA no es el problema; el problema es aceptar código que no sabes revisar. Hoy habéis revisado."*
+
+---
+
+## 3. BOLA, Broken Authentication y API3 (formalización) (30 min)
+
+### 3.1 API1 — Broken Object Level Authorization
+
+Es lo que arreglamos el lunes en `PATCH`/`DELETE /courses/:id`. El patrón, tal como está en `src/services/courses.service.ts`:
 
 ```ts
-// ❌ Peligrosísimo: si el body trae { instructorId: 999 } o { price: 0 }, se aplica tal cual
-export const updateCourseSchema = z.object({}).passthrough(); // acepta cualquier campo
+async function getOwnedCourse(courseId: number, actor: Actor) {
+  const course = await coursesRepository.findById(courseId);
+  if (!course) throw new NotFoundError('Course');
+
+  const isOwner = course.instructorId === actor.id;
+  const isAdmin = actor.role === 'ADMIN';
+  if (!isOwner && !isAdmin) throw new ForbiddenError('You do not own this course');
+
+  return course;
+}
 ```
 
+Tres detalles que importan: `findUnique` + `NotFoundError` da un `404` limpio (un `findUniqueOrThrow` sin traducir acabaría en `500`); el `ADMIN` conserva el bypass; y `actor.id` es un **número**.
+
+**Dónde más aparece BOLA en AcademIA:** `GET /api/v1/users/:id/enrollments`. Hoy cualquier autenticado ve las inscripciones de **otro** cambiando el `:id`.
+
+> 🧑‍🏫 **Profesor:** pregunta directa: *"¿cómo protegeríais `GET /users/:id/enrollments`? ¿Con `requireRole` o con ownership?"* → ownership: comparar el usuario autenticado con el `:id`, salvo `ADMIN`. Recuerda la trampa del lunes: `sub` viaja como **string** en el JWT y `:id` lo convierte Zod a **número**; `req.user.sub === userId` sería siempre `false` (y bloquearía al propio usuario). Por eso usamos `currentUserId(req)`, que ya hace `Number(req.user!.sub)`. Se resuelve en la práctica (§9).
+
+### 3.2 API2 — Broken Authentication: lo que ya hicimos bien (y lo que falta)
+
+Decisiones de la sesión 4 que **son** mitigaciones de Broken Authentication:
+
+- ✅ **Argon2id** para las contraseñas (recomendación actual de OWASP; bcrypt queda para sistemas legados) → encarece la fuerza bruta offline si se filtra la DB.
+- ✅ `login` responde igual y tarda lo mismo exista o no el usuario (hash ficticio) → mitiga user enumeration. `register` sigue revelándolo con `409`: trade-off reconocido.
+- ✅ JWT de 15 min y `jwt.verify` con `algorithms: ['HS256']` → ventana de abuso corta y sin aceptar tokens firmados con otro algoritmo.
+- ⚠️ **Falta: rate limiting en `/auth/login`** → sin él, un atacante prueba miles de contraseñas por minuto. Se resuelve en §5.
+
+### 3.3 API3 — Broken Object Property Level Authorization
+
+Dos caras de la misma categoría.
+
+**Excessive data exposure** (devolver más de lo que hace falta). Con `include: { instructor: true }` (lo que hizo la IA) cada curso del listado público lleva el **email y el hash de la contraseña** de su instructor. En `src/repositories/courses.repository.ts`:
+
 ```ts
-// ✅ Zod define explícitamente qué campos son editables por la API — el resto se ignora o rechaza
-export const updateCourseSchema = z.object({
-  title: z.string().min(3).max(120).optional(),
+include: {
+  category: true,
+  // ✅ Solo lo necesario del instructor. Con `instructor: true` saldrían
+  // su email y el HASH de su contraseña (excessive data exposure, API3).
+  instructor: { select: { id: true, name: true } },
+},
+```
+
+**Mass assignment** (permitir modificar campos que no deberían ser editables). Aquí hay que ser honestos con un ejemplo típico de los apuntes de seguridad: *"`z.object()` deja pasar campos inventados"*. **Falso.** `z.object()` ya **descarta en silencio** las claves no declaradas, y `validateBody` sustituye `req.body` por el resultado validado. El peligro real es saltarse el schema (`data: req.body`, como la IA) o pedir expresamente que deje pasar todo (`z.looseObject()`, el antiguo `.passthrough()`).
+
+Lo que añadimos hoy es que el rechazo sea **visible** (`src/schemas/course.schema.ts`):
+
+```ts
+// z.object() ya DESCARTA en silencio los campos no declarados.
+// z.strictObject() los RECHAZA con 400: el cliente se entera de que
+// { instructorId: 999 } no se va a aplicar (mass assignment visible).
+export const createCourseSchema = z.strictObject({
+  title: z.string().min(3).max(120),
   description: z.string().max(2000).optional(),
-  price: z.number().positive().optional(),
+  price: z.number().positive(),
+  level: z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED']).optional(),
   published: z.boolean().optional(),
-}).strict(); // .strict() rechaza cualquier campo no declarado, en vez de ignorarlo silenciosamente
+  maxSeats: z.number().int().positive().optional(),
+  categoryId: z.number().int().positive().optional(),
+  // instructorId ya NO viene del body: es el usuario autenticado (req.user)
+});
+
+export const updateCourseSchema = createCourseSchema.partial();
 ```
 
-> 🧑‍🏫 **Profesor:** `.strict()` merece una demo en vivo. Manda un `PATCH` con un campo inventado (`{"title": "x", "isAdmin": true}`) y muestra cómo Zod lo rechaza con `400` en vez de dejarlo pasar. Conecta explícitamente con la sesión 3: el schema de Zod no es solo "validar tipos", es también **la lista blanca de qué puede tocar el cliente**. Es el mismo mecanismo, con una segunda función de seguridad que hoy hacemos explícita.
+`updateCourseSchema` sale de `createCourseSchema.partial()`: hereda la lista blanca completa (incluidos `level` y `categoryId`) y también la estrictez. Un `PATCH` con `{"price":20,"instructorId":999}` responde:
+
+```json
+{"error":"Validation failed","details":{"formErrors":["Unrecognized key: \"instructorId\""],"fieldErrors":{}}}
+```
+
+> 🧑‍🏫 **Profesor:** demo en vivo con ese `PATCH`. Fíjate con ellos en que la clave desconocida aparece en `formErrors` (es un error del objeto entero), no en `fieldErrors`. Conecta con la sesión 3: el schema de Zod no es solo "validar tipos", es **la lista blanca de qué puede tocar el cliente**. Y el `instructorId` del `POST` sale de `currentUserId(req)` en el controlador, nunca del body.
 
 ---
 
 ## 4. Injection revisited: Prisma y `$queryRaw` (20 min)
 
-Ya dijimos en la sesión 1 que Prisma protege de inyección SQL "por defecto". Hoy vemos exactamente dónde está el límite de esa protección.
-
-**Con el Prisma Client normal, estáis siempre a salvo** — cada método (`findMany`, `create`, `where: {...}`) parametriza automáticamente:
+Con el Prisma Client normal estáis a salvo: cada método parametriza solo, aunque el valor venga directo del usuario (`src/services/auth.service.ts`):
 
 ```ts
-// Seguro, aunque el input venga directo del usuario
-await prisma.user.findMany({ where: { email: userInput } });
+const user = await prisma.user.findUnique({ where: { email: input.email } });
 ```
 
-**El riesgo aparece con SQL crudo:**
+**El riesgo aparece con SQL crudo construido como string**, como la búsqueda de la IA: con `q=' OR '1'='1` la condición pasa a ser siempre cierta.
+
+Hoy escribimos juntos la versión buena: `GET /api/v1/courses/search?q=` con el template tag `$queryRaw`, que envía cada `${}` como **parámetro**, nunca concatenado (`src/repositories/courses.repository.ts`):
 
 ```ts
-// ❌ Inyección SQL clásica — userInput podría ser: "' OR '1'='1"
-await prisma.$queryRawUnsafe(`SELECT * FROM "User" WHERE email = '${userInput}'`);
+// En LIKE, % y _ son comodines: sin escaparlos, q="%" devolvería todo.
+// (No es inyección SQL —el valor va parametrizado—, pero sí un filtro que no filtra.)
+const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => '\\' + c);
+
+// SQL crudo con $queryRaw (template tag): los ${} se envían como parámetros,
+// nunca se concatenan. $queryRawUnsafe con un string construido = inyección SQL.
+search: (q: string) =>
+  prisma.$queryRaw<{ id: number; title: string }[]>`
+    SELECT id, title FROM "Course"
+    WHERE published = true AND title ILIKE ${'%' + escapeLike(q) + '%'}
+    ORDER BY id
+    LIMIT 20`,
 ```
+
+> 🧑‍🏫 **Profesor:** buena pregunta para lanzar: *"¿y si busco `%%`?"*. Sin `escapeLike`, devuelve todo el catálogo. No es inyección (el valor viaja como parámetro), es que `%` y `_` significan algo dentro de `LIKE`. Lección: parametrizar evita la inyección, pero no te libra de entender el lenguaje en el que va el parámetro.
+
+El resto de capas, ya conocidas: schema `searchQuerySchema = z.object({ q: z.string().trim().min(2).max(50) })`, `searchCourses` en el servicio, `search` en el controlador, y la ruta **antes** de `/:id` (si no, Express interpretaría `search` como un id):
 
 ```ts
-// ✅ Si necesitáis SQL crudo (ej. una query muy compleja que el ORM no expresa bien),
-// usad el template tag $queryRaw, que SÍ parametriza
-await prisma.$queryRaw`SELECT * FROM "User" WHERE email = ${userInput}`;
+coursesRouter.get('/search', coursesController.search); // antes de '/:id'
 ```
 
-**Regla para la clase:** `$queryRaw` (template tag) es seguro, `$queryRawUnsafe` (string plano) NO lo es — el nombre del método literalmente lo avisa. Si alguna vez veis `Unsafe` en un método de una librería, es una señal explícita de "aquí la responsabilidad de sanitizar es tuya".
+Fijaos también en lo que **no** hace: columnas explícitas en vez de `SELECT *`, solo publicados, y `LIMIT 20` (API4). Probad el payload: `curl --get --data-urlencode "q=' OR '1'='1" http://localhost:3000/api/v1/courses/search` devuelve `[]`: se ha buscado literalmente ese texto en los títulos.
 
-> 🧑‍🏫 **Profesor:** pregunta para cerrar el bloque: *"¿por qué existe entonces `$queryRawUnsafe` si es peligroso?"* → a veces necesitas construir dinámicamente el nombre de una tabla o columna (algo que no se puede parametrizar con placeholders, solo los valores se parametrizan, no los identificadores). Es una herramienta de último recurso, no la opción por defecto.
+**Regla para la clase:** `$queryRaw` (template tag) parametriza; `$queryRawUnsafe` (string plano) NO. Si veis `Unsafe` en un método de una librería, es la librería diciéndoos "aquí la responsabilidad es tuya".
+
+> 🧑‍🏫 **Profesor:** pregunta para cerrar: *"¿y si necesito ordenar por una columna que elige el usuario?"* Los placeholders solo parametrizan **valores**, no identificadores (nombres de tabla o columna). La respuesta **no** es `$queryRawUnsafe`: es una **lista blanca** de columnas permitidas en el código y componer el fragmento elegido con `Prisma.sql`. Y ojo con `Prisma.raw(inputDelUsuario)`: inserta el texto tal cual, es igual de inseguro que `$queryRawUnsafe` con otro nombre.
 
 ---
 
 ## 5. Rate limiting (25 min)
 
-**API4 — Unrestricted Resource Consumption.** Sin límites, un endpoint es vulnerable a:
-
-- Fuerza bruta sobre `/auth/login`.
-- Scraping masivo de `/courses`.
-- Ataques de denegación de servicio (DoS) simples, incluso no maliciosos (un bug en un cliente que reintenta en bucle).
+**API4 — Unrestricted Resource Consumption.** Sin límites, un endpoint es vulnerable a fuerza bruta sobre `/auth/login`, scraping masivo de `/courses` y DoS simples, incluso no maliciosos (un cliente con un bug que reintenta en bucle).
 
 ```bash
-npm install express-rate-limit
+npm view express-rate-limit   # el oficial, no "express-rate-limiter" (§2)
+npm install express-rate-limit helmet cors
+npm install -D @types/cors
 ```
 
+`src/middlewares/rate-limit.ts` (express-rate-limit 8):
+
 ```ts
-// src/middlewares/rate-limit.ts
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
+import { config } from '../config.js';
+
+// En tests no limitamos: Supertest hace todas las peticiones desde la misma IP
+// y el contador en memoria se comparte entre tests.
+const skip = () => config.NODE_ENV === 'test';
 
 export const loginRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutos
-  max: 5,                   // 5 intentos por IP en la ventana
-  message: { error: 'Too many login attempts, try again later' },
-  standardHeaders: true,
+  limit: 5,                  // 5 intentos fallidos por IP en la ventana
+  skipSuccessfulRequests: true, // un login correcto no gasta intento
+  standardHeaders: 'draft-8',
   legacyHeaders: false,
+  message: { error: 'Too many login attempts, try again later' },
+  skip,
+});
+
+// Registro: el 409 de "email ya registrado" permite enumerar usuarios;
+// limitar los intentos hace esa enumeración lenta y cara.
+export const registerRateLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hora
+  limit: 10,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: { error: 'Too many sign-ups from this IP, try again later' },
+  skip,
 });
 
 export const generalRateLimiter = rateLimit({
   windowMs: 60 * 1000,
-  max: 100,
+  limit: 100,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  skip,
 });
 ```
 
+- `limit` (antes `max`, que veréis en tutoriales viejos) y `standardHeaders: 'draft-8'`: el cliente recibe las cabeceras `RateLimit-Policy`/`RateLimit` estándar.
+- `skipSuccessfulRequests`: solo cuentan los fallos; un usuario legítimo que entra a la primera no gasta intentos.
+- `registerRateLimiter`: cierra el cabo suelto de la sesión 4 — el `409` de registro revela emails existentes, y con 10 intentos por hora la enumeración deja de salir a cuenta.
+- `skip` en `NODE_ENV=test`: el 14 de diciembre los tests harán muchos logins seguidos desde la misma IP; sin esto, la suite empezaría a recibir `429`.
+
+Aplicación: estricto en login (`src/routes/auth.routes.ts`), general para toda la API (`src/app.ts`):
+
 ```ts
-// Aplicación: límite estricto en login, general para el resto de la API
+authRouter.post('/register', registerRateLimiter, validateBody(registerSchema), authController.register);
 authRouter.post('/login', loginRateLimiter, validateBody(loginSchema), authController.login);
+```
+
+```ts
 app.use('/api/v1', generalRateLimiter);
 ```
 
-> 🧑‍🏫 **Profesor:** demo en vivo con un bucle simple de `curl` o un script que golpee `/auth/login` 6 veces seguidas y muestre el `429 Too Many Requests` en el sexto intento. Es una de las demos más satisfactorias del día porque el efecto es inmediato y visual.
+**`trust proxy`.** El limitador cuenta por IP (`req.ip`). En producción la API suele estar detrás de un proxy o load balancer: sin decirle a Express que confíe en él, **todas** las peticiones parecen venir de la IP del proxy y el límite bloquearía a todo el mundo a la vez. Por eso `config.ts` añade:
 
-**Mención breve:** en producción con múltiples instancias del servidor, el rate limiting en memoria (como el de arriba) no comparte estado entre instancias — se necesitaría un store compartido (Redis). Con que sepan que existe la limitación es suficiente para hoy.
+```ts
+// Nº de proxies delante de la API (load balancer, nginx…). 0 en local.
+// Sin esto, detrás de un proxy todas las peticiones parecen venir de la misma IP
+// y el rate limit bloquearía a todo el mundo a la vez.
+TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+```
+
+y `app.ts` lo aplica con `app.set('trust proxy', config.TRUST_PROXY)`. Un número de saltos, no `true`: con `true` cualquier cliente podría inventarse su IP mandando `X-Forwarded-For`. La propia librería avisa en consola si llega `X-Forwarded-For` sin `trust proxy` configurado.
+
+> 🧑‍🏫 **Profesor:** demo en vivo: cinco logins fallidos y el sexto da `429 Too Many Requests` (el bucle de `checks/s5.sh`):
+> ```bash
+> for i in 1 2 3 4 5; do curl -s -o /dev/null "${J[@]}" -d '{"email":"marta@academia.dev","password":"mala"}' "$API/auth/login"; done
+> ```
+> con `J=(-H 'Content-Type: application/json')` y `API=http://localhost:3000/api/v1`. Enseña las cabeceras `RateLimit` con `curl -i`. Después **reinicia la API**: el contador vive en memoria y, si no, tu IP queda bloqueada 15 min para login (el resto de la demo depende de él).
+
+**Mención breve:** con varias instancias del servidor, el contador en memoria no se comparte; haría falta un store compartido (Redis). Basta con saber que existe la limitación.
 
 ---
 
-## 6. CORS (25 min)
+## 6. CORS y dónde guardar el token (25 min)
 
-### 6.1 Qué problema resuelve
+### 6.1 Qué hace CORS (y qué no)
 
-Los navegadores aplican la **same-origin policy**: por defecto, JavaScript corriendo en `https://academia-frontend.com` no puede hacer peticiones a `https://api.academia.dev` a menos que el servidor lo permita explícitamente. **CORS (Cross-Origin Resource Sharing)** es el mecanismo de cabeceras HTTP que usa el servidor para conceder ese permiso.
+Los navegadores aplican la **same-origin policy**: JavaScript en `http://localhost:5173` puede *enviar* una petición a `http://localhost:3000`, pero no puede **leer la respuesta** salvo que el servidor lo autorice con cabeceras. **CORS** es ese mecanismo de autorización de lectura cross-origin.
 
-> 🧑‍🏫 **Profesor:** aclara un malentendido muy común: CORS **no es una medida de seguridad del servidor contra atacantes** — es una restricción que impone el **navegador** para proteger al usuario. Un atacante con `curl` o Postman se salta CORS sin ningún problema (no hay navegador de por medio). CORS protege contra que *el navegador de una víctima*, con sesión iniciada, sea usado desde un sitio malicioso para hacer peticiones no autorizadas.
+> 🧑‍🏫 **Profesor:** desmonta tres malentendidos, porque los tres son muy comunes:
+> 1. **CORS no impide que la petición llegue al servidor.** Controla si el JS de otro origen puede *leer* la respuesta. (Con preflight, el navegador no manda la petición real si el `OPTIONS` no lo autoriza, pero las peticiones "simples" sí se envían y se ejecutan.)
+> 2. **CORS no es autenticación.** `curl` o Postman ni lo miran: no hay navegador de por medio. Quién puede hacer qué lo deciden `requireAuth`, `requireRole` y el ownership.
+> 3. **CORS no es protección anti-CSRF.** Un formulario de una web maliciosa puede enviar un `POST` a tu API; si la autenticación viaja sola (cookies), la acción se ejecuta aunque el atacante no pueda leer la respuesta.
 
-### 6.2 Configuración correcta
+Configuración en AcademIA: la lista de orígenes sale de la configuración, no del código (`src/config.ts`):
 
-```bash
-npm install cors
-npm install -D @types/cors
+```ts
+// Orígenes del frontend autorizados por CORS, separados por comas
+CORS_ORIGINS: z.string().default('http://localhost:5173').transform((s) => s.split(',').map((o) => o.trim())),
 ```
 
 ```ts
-// ❌ Nunca en un API con autenticación por cookies/credenciales
-app.use(cors({ origin: '*' }));
+app.use(cors({ origin: config.CORS_ORIGINS }));
 ```
 
-```ts
-// ✅ Lista explícita de orígenes permitidos
-import cors from 'cors';
+No ponemos `credentials: true` porque AcademIA no usa cookies: el token va en la cabecera `Authorization`. Y lo de la IA, `origin: '*'` con `credentials: true`, es una contradicción: el navegador rechaza el comodín cuando hay credenciales.
 
-const allowedOrigins = ['https://academia-frontend.com', 'http://localhost:5173'];
+**Preflight:** con `Authorization` o `Content-Type: application/json`, el navegador manda antes un `OPTIONS` preguntando "¿me dejas?". El middleware `cors` lo responde solo.
 
-app.use(cors({
-  origin: allowedOrigins,
-  credentials: true, // solo si usáis cookies para el token
-}));
-```
+### 6.2 El cabo suelto del lunes: ¿`localStorage` o cookie `httpOnly`? (10 min)
 
-**Preflight request:** para métodos distintos de `GET`/`POST` simple, o con headers custom (`Authorization`), el navegador manda automáticamente un `OPTIONS` antes de la petición real, preguntando "¿me dejas?". El middleware `cors` responde esto automáticamente — no hay que implementarlo a mano.
+| | Token en `localStorage` + cabecera `Authorization` | Token en cookie `httpOnly` |
+|---|---|---|
+| **XSS** (script inyectado en el frontend) | Puede **leer y robar** el token y usarlo desde fuera | No puede leerla, aunque sí hacer peticiones desde la página mientras esté abierta |
+| **CSRF** (otra web dispara la petición) | Resistente: la cabecera no viaja sola, la pone vuestro JS | Vulnerable por defecto: la cookie **viaja automáticamente** → hace falta `SameSite` (`Lax`/`Strict`) y, para ir sobrados, un token CSRF |
+| **CORS** | Lista de orígenes, sin `credentials` | Lista de orígenes **y** `credentials: true` (nunca `*`) |
 
-> 🧑‍🏫 **Profesor:** conecta con la sesión 4: si el equipo decide guardar el JWT en una cookie `httpOnly` (una de las dos opciones que dejamos abiertas el lunes), `credentials: true` en CORS es obligatorio para que esa cookie viaje en peticiones cross-origin. Es el cierre natural de aquel cabo suelto.
+No hay respuesta universal: con cookie el riesgo principal es CSRF y se mitiga con `SameSite` + token CSRF; con `localStorage` el riesgo es XSS y se mitiga no teniendo XSS (escapado, CSP en el frontend, cuidado con dependencias). AcademIA usa cabecera `Bearer`; si el frontend pasara a cookies, habría que añadir `SameSite`, CSRF y `credentials: true`.
+
+> 🧑‍🏫 **Profesor:** remarca que con XSS se pierde en ambos casos (el script actúa como el usuario); la cookie `httpOnly` solo evita que el token **salga** del navegador. Es el cierre honesto del cabo suelto: no es "cookie bueno, `localStorage` malo", es saber qué ataque abre cada opción y qué cierra cada mitigación.
 
 ---
 
-## 7. Helmet y cabeceras de seguridad (20 min)
+## 7. Helmet y el `app.ts` completo (20 min)
 
-**API8 — Security Misconfiguration** cubre, entre otras cosas, la ausencia de cabeceras HTTP de seguridad básicas. [Helmet](https://helmetjs.github.io/) las configura todas con una línea:
+**API8 — Security Misconfiguration** incluye la ausencia de cabeceras HTTP de seguridad básicas. [Helmet](https://helmetjs.github.io/) las ajusta con una línea: `app.use(helmet())`.
 
-```bash
-npm install helmet
-```
+Qué notaréis **de verdad** en una API JSON (es lo que comprueba `checks/s5.sh`):
 
-```ts
-import helmet from 'helmet';
-
-app.use(helmet());
-```
-
-**Qué hace por debajo** (mostrar 2-3, no las 15 cabeceras que ajusta):
-
-| Cabecera | Qué evita |
+| Cabecera | Qué hace |
 |---|---|
-| `X-Content-Type-Options: nosniff` | Que el navegador "adivine" el tipo de contenido y ejecute algo como script por error |
-| `Strict-Transport-Security` | Fuerza HTTPS en visitas futuras, evita downgrade a HTTP |
-| `X-Frame-Options` / `Content-Security-Policy` | Mitiga ataques de clickjacking (embeber tu página en un `iframe` malicioso) |
+| `X-Content-Type-Options: nosniff` | El navegador no "adivina" el tipo de contenido ni ejecuta como script algo que no lo es |
+| Sin `X-Powered-By: Express` | No regalamos el stack a quien escanea buscando versiones vulnerables |
 
-> 🧑‍🏫 **Profesor:** no hay mucho que "enseñar" técnicamente aquí más allá de instalar y usar — el mensaje pedagógico es *"esto cuesta una línea, no tenerlo es puro descuido"*. Buen momento para preguntar retóricamente: *"¿alguna razón para NO poner `app.use(helmet())` en cualquier API Express?"* (no la hay, prácticamente).
+El resto, con matices: `Strict-Transport-Security` (forzar HTTPS) **no tiene efecto en `http://localhost`**, solo cuenta servido por HTTPS en producción; `X-Frame-Options` y `Content-Security-Policy` protegen sobre todo páginas HTML, y la CSP por defecto puede **romper Swagger UI** si algún día la servís desde la propia API (habría que ajustarla para esa ruta, no quitar Helmet).
+
+Comprobadlo: `curl -s -D - -o /dev/null http://localhost:3000/api/v1/courses`.
+
+### 7.1 El orden de los middlewares
+
+`src/app.ts` al final de hoy:
+
+```ts
+export const app = express();
+
+app.set('trust proxy', config.TRUST_PROXY);
+
+// El orden importa: cabeceras → CORS → límite → parseo del body → rutas → errores
+app.use(helmet());
+app.use(cors({ origin: config.CORS_ORIGINS }));
+app.use('/api/v1', generalRateLimiter);
+app.use(express.json({ limit: '100kb' }));
+
+app.use('/api/v1/auth', authRouter);
+app.use('/api/v1/courses', coursesRouter);
+app.use('/api/v1/users', usersRouter);
+
+app.use(errorHandler); // siempre el último
+```
+
+- `trust proxy` antes que nada: el limitador necesita la IP correcta.
+- Helmet y CORS primero: sus cabeceras salen también en las respuestas de error y en los `429`, y el preflight `OPTIONS` se responde sin pasar por el resto.
+- El limitador **antes** de parsear el body: una petición rechazada no gasta CPU en `JSON.parse`.
+- `express.json({ limit: '100kb' })`: también es API4, un body de 50 MB no llega a parsearse.
+- `errorHandler` siempre el último.
+
+> 🧑‍🏫 **Profesor:** pregunta retórica: *"¿alguna razón para NO poner `app.use(helmet())` en cualquier API Express?"* (prácticamente no). El mensaje: cuesta una línea, no tenerlo es descuido. Pero no lo vendas como magia: en una API JSON local, lo tangible son `nosniff` y la desaparición de `X-Powered-By`.
 
 ---
 
@@ -284,51 +421,69 @@ app.use(helmet());
 ### 8.1 Gestión de secretos — repaso y ampliación
 
 - `.env` en `.gitignore` desde el commit inicial (sesión 1).
-- Secretos **distintos por entorno** (dev/staging/producción) — nunca reutilizar el `JWT_SECRET` de desarrollo en producción.
-- En producción real, un `.env` en el servidor ya es mejor que hardcodear, pero lo habitual en empresa es un gestor de secretos (AWS Secrets Manager, GCP Secret Manager, Vault) con rotación y auditoría de acceso — mención, no implementación hoy.
-- Si un secreto se filtra (commit accidental, log expuesto): **rotarlo inmediatamente** invalida todo lo firmado con el anterior — para JWT esto significa que todos los tokens activos dejan de ser válidos, es un trade-off a asumir conscientemente, no una razón para no rotar.
+- La configuración se valida al arrancar (`src/config.ts`): sin `JWT_SECRET` de al menos 32 caracteres, la API no arranca, en vez de firmar tokens con `undefined`.
+- Secretos **distintos por entorno**: nunca reutilizar el `JWT_SECRET` de desarrollo en producción.
+- En empresa, lo habitual es un gestor de secretos (AWS Secrets Manager, GCP Secret Manager, Vault) con rotación y auditoría — mención, no implementación.
+- Si un secreto se filtra: **rotarlo inmediatamente**. Para JWT, todos los tokens activos dejan de valer: trade-off a asumir, no razón para no rotar.
+- Nunca pegar `.env`, secretos ni datos de clientes en un chat de IA.
 
 ### 8.2 Checklist de seguridad pre-producción para AcademIA
 
-> 🧑‍🏫 **Profesor:** proyecta esta checklist y repasadla juntos marcando qué tiene ya el proyecto de clase y qué no — es el resumen visual de todo el bloque de 5 sesiones.
+> 🧑‍🏫 **Profesor:** proyéctala y repasadla marcando qué tiene ya el proyecto de clase y qué se hace en la práctica de hoy.
 
-- [ ] Contraseñas hasheadas con bcrypt (nunca texto plano)
-- [ ] JWT con expiración corta y secreto fuerte fuera del código fuente
+- [ ] Contraseñas hasheadas con **Argon2id** (bcrypt solo en sistemas legados; nunca texto plano)
+- [ ] JWT con expiración corta, `algorithms` fijado en `jwt.verify` y secreto fuerte validado al arrancar
 - [ ] Todas las rutas mutables protegidas con `requireAuth`
-- [ ] Autorización por rol (`requireRole`) en endpoints que lo requieren
-- [ ] Autorización por ownership en recursos propios de un usuario (BOLA cubierto)
-- [ ] Schemas de Zod con `.strict()` o whitelist explícita de campos editables (mass assignment cubierto)
-- [ ] `select`/`include` limitando qué datos de relaciones se exponen (excessive data exposure cubierto)
-- [ ] Rate limiting en endpoints sensibles (`/auth/login`) y en la API en general
-- [ ] CORS con lista explícita de orígenes, nunca `*` si hay credenciales
+- [ ] Autorización por rol (`requireRole`) donde corresponde
+- [ ] Ownership en recursos de un usuario, comparando números y con bypass de `ADMIN` (BOLA cubierto)
+- [ ] Schemas con `z.strictObject()` y campos sensibles (`instructorId`, `role`) asignados desde `req.user`, nunca desde el body (mass assignment)
+- [ ] `select` explícito en relaciones: nunca sale el hash ni el email ajeno (excessive data exposure)
+- [ ] Rate limiting en `/auth/login` y general en la API, con `trust proxy` correcto
+- [ ] Límite de tamaño del body y `LIMIT`/paginación en listados
+- [ ] CORS con lista explícita de orígenes; nunca `*` con credenciales
 - [ ] Helmet activado
-- [ ] Sin uso de `$queryRawUnsafe` con input de usuario sin sanitizar
+- [ ] Ni `$queryRawUnsafe` ni `Prisma.raw` con input de usuario; identificadores dinámicos solo por lista blanca
+- [ ] Dependencias verificadas con `npm view` antes de instalar (sobre todo si las sugiere una IA)
 - [ ] `.env` fuera del control de versiones, secretos distintos por entorno
-- [ ] Errores en producción sin stack traces ni detalles internos en la respuesta al cliente
+- [ ] Errores en producción sin stack traces ni detalles internos
 
 ---
 
-## 9. Práctica guiada: hardening final de AcademIA (25 min)
+## 9. Práctica guiada: hardening final de AcademIA (35 min)
 
 **Enunciado para el alumno:**
 
-Aplicar sobre vuestro proyecto de las sesiones 1-4:
+Partid de vuestro proyecto o de `git checkout s5-start`, con la búsqueda de §4 ya escrita. Aplicad:
 
-1. Instalar y activar `helmet()` en `app.ts`.
-2. Configurar `cors` con una lista explícita de orígenes (podéis usar `http://localhost:5173` como único origen de ejemplo).
-3. Añadir `loginRateLimiter` a `POST /auth/login` (máx. 5 intentos / 15 min) y comprobar el `429` al sexto intento.
-4. Cambiar `updateCourseSchema` a `.strict()` y comprobar que un campo inventado en el body de un `PATCH` es rechazado con `400`.
-5. Proteger `GET /api/v1/users/:id/enrollments` con comprobación de ownership (solo el propio usuario o un `ADMIN` pueden consultarlo) — es el caso de BOLA que quedó pendiente en la sección 3.1.
+1. **Helmet** en `app.ts`.
+2. **CORS** con `CORS_ORIGINS` en `config.ts` (por defecto `http://localhost:5173`).
+3. **Rate limiting:** `src/middlewares/rate-limit.ts` con `loginRateLimiter` en `POST /auth/login` (5 fallos / 15 min), `registerRateLimiter` en `POST /auth/register` y `generalRateLimiter` en `/api/v1`; `TRUST_PROXY` en `config.ts`; `app.ts` en el orden de §7.1.
+4. **Mass assignment y exposición:** `createCourseSchema` a `z.strictObject()` (`updateCourseSchema` sigue siendo su `.partial()`) y `instructor: { select: { id: true, name: true } }` en el listado.
+5. **BOLA** en `GET /api/v1/users/:id/enrollments`: solo el propio usuario o un `ADMIN`. En `src/controllers/enrollments.controller.ts`, la pieza clave:
 
-**Criterio de "hecho":** los 5 puntos verificables con una petición real (no basta con "creo que funciona" — probadlo con curl/Postman y mostradlo).
+```ts
+const { id: userId } = idParamSchema.parse(req.params);
+// Ojo: sub viaja como string; comparamos números (currentUserId ya convierte)
+if (currentUserId(req) !== userId && req.user!.role !== 'ADMIN') {
+  throw new ForbiddenError('You can only see your own enrollments');
+}
+```
 
-> 🧑‍🏫 **Profesor:** con 25 minutos para 5 tareas, prioriza si ves que van justos: los puntos 3 y 5 son los que tienen más carga conceptual (rate limiting y BOLA) — los puntos 1, 2 y 4 son más mecánicos y se pueden dar como tarea de repaso si hace falta recortar.
+(Esa pieza no la copiéis de aquí hasta haberlo intentado: es la pregunta de §3.1.)
+
+**Criterio de "hecho":** con la API arrancada, `bash checks/s5.sh` termina en **`16 ok, 0 fallos`**. Comprueba Helmet (`nosniff`, sin `X-Powered-By`), CORS (origen permitido sí, `https://evil.example` no), `PATCH` con `instructorId` → `400` y válido → `200`, el listado sin `password`, BOLA (Luis → las suyas `200`, Luis → las de Sara `403`, ADMIN → las de Sara `200`), la búsqueda con `' OR '1'='1` → `[]` y con `%%` → `[]`, y el sexto login fallido → `429`.
+
+> 🧑‍🏫 **Profesor:** avisa antes de que lo lancen: **`checks/s5.sh` se ejecuta una vez**. El último paso agota los intentos de login de su IP durante 15 min; para repetirlo, **reiniciar la API** (el contador vive en memoria). Si un `✗` sale antes de arreglarlo todo, que lean el mensaje: el script imprime lo que esperaba y lo que llegó.
+>
+> Si van justos: 3 y 5 son los de más carga conceptual (rate limiting y BOLA); 1, 2 y 4 son mecánicos. Errores típicos: `/search` declarada después de `/:id` (→ `400` de validación del id); comparar `req.user.sub` con `userId` (→ Luis recibe `403` en las suyas); olvidar `skip` (no rompe hoy, rompe el 14 de diciembre).
+>
+> Al terminar, destapa `s5-end` para que comparen.
 
 ---
 
-## 10. Cierre del bloque completo (10 min)
+## 10. Cierre y puente a Testing (10 min)
 
-Hoy termina el bloque de **ORMs, APIs REST y Seguridad**. Recorrido rápido de las 5 sesiones, pedido a los propios alumnos (uno por sesión, en orden):
+Hoy terminamos de **construir y asegurar** AcademIA. Recorrido rápido de las 5 sesiones, pedido a los propios alumnos (uno por sesión, en orden):
 
 1. **Sesión 1:** ¿qué es un ORM y qué resuelve Prisma?
 2. **Sesión 2:** ¿cuándo una relación N:M necesita modelo explícito, y qué es el problema N+1?
@@ -336,19 +491,22 @@ Hoy termina el bloque de **ORMs, APIs REST y Seguridad**. Recorrido rápido de l
 4. **Sesión 4:** ¿diferencia entre autenticación y autorización, y entre RBAC y ownership?
 5. **Sesión 5 (hoy):** dos vulnerabilidades del OWASP API Top 10 con su mitigación concreta.
 
-> 🧑‍🏫 **Profesor:** este repaso en cadena, con cada persona respondiendo sobre "su" sesión, funciona mejor que un resumen tuyo — hace explícito que el bloque fue una progresión con hilo conductor (AcademIA), no 5 clases sueltas.
+> 🧑‍🏫 **Profesor:** el repaso en cadena, con cada persona respondiendo sobre "su" sesión, funciona mejor que un resumen tuyo: hace explícito que fue una progresión con hilo conductor (AcademIA), no 5 clases sueltas.
 
-**Adelanto sesión de Testing Backend (14 dic):** todo lo construido en estas 5 sesiones — CRUD, auth, ownership, rate limiting — se va a testear con Vitest y Supertest. La arquitectura en capas de la sesión 3 (recordad: `app.ts` sin `listen()`) es precisamente lo que hace posible testear la API sin levantar un servidor real. Nada de lo de hoy se tira: es la base sobre la que se escriben los tests.
+**Lo que falta para cerrar el bloque: Testing Backend (14 dic).** Hoy hemos comprobado la seguridad a mano con `checks/s5.sh`; el día 14 esas mismas comprobaciones (CRUD, auth, ownership, BOLA, mass assignment) se convierten en tests automáticos con Vitest y Supertest. La arquitectura en capas de la sesión 3 (`app.ts` sin `listen()`) es lo que permite testear sin levantar un servidor, y el `skip` del rate limiter es lo que evitará que esos tests reciban `429`. Nada de lo de hoy se tira: es lo que vamos a testear.
 
-> 🧑‍🏫 **Profesor:** cierra pidiendo explícitamente que el código de AcademIA llegue funcionando y actualizado al 14 de diciembre — anticipa que entre el 1 y el 14 hay casi dos semanas sin esta clase, así que vale la pena mandar un recordatorio por el canal unos días antes con un enlace a este mismo repo de referencia.
+> 🧑‍🏫 **Profesor:** no lo presentes como "fin del bloque": el final real es el 14. Pide que el proyecto llegue funcionando y con `checks/s5.sh` en verde; quien no lo tenga podrá partir de `s6-start`. Entre el 1 y el 14 hay casi dos semanas sin clase: programa un recordatorio en el canal unos días antes.
 
 ---
 
 ## Checklist de materiales para el profesor (antes de la sesión)
 
-- [ ] Repo de referencia con hardening completo aplicado (helmet, cors, rate limit, `.strict()`, ownership en enrollments)
-- [ ] Script o comando preparado para disparar 6 requests seguidas a `/auth/login` y mostrar el `429` en vivo
-- [ ] Ejemplo de body con campo inventado listo para la demo de `.strict()` en Zod
-- [ ] Ejemplo de `$queryRawUnsafe` vulnerable preparado como demo (en un entorno aislado, nunca contra datos reales)
-- [ ] Checklist de la sección 8.2 en formato proyectable (slide o el propio markdown en pantalla)
-- [ ] Recordatorio programado para el canal de la clase, unos días antes del 14 de diciembre, sobre traer el proyecto actualizado
+- [ ] `academia-api` con `s5-start` publicada a los alumnos y `s5-end` lista para destapar al cierre
+- [ ] `bash checks/s5.sh` pasado contra `s5-end` (16/16) y la API reiniciada después
+- [ ] `ia-review/s5-patch-course.ia.ts` listo para pegar en el canal y `ia-review/CLAVE-PROFESOR.md` (S5) a mano
+- [ ] `npm view express-rate-limit` y `npm view express-rate-limiter` probados (por si la wifi falla, captura de ambos)
+- [ ] Bucle de 6 logins fallidos preparado para mostrar el `429` en vivo
+- [ ] Body `{"price":20,"instructorId":999}` y token de un INSTRUCTOR listos para la demo de `z.strictObject()`
+- [ ] Payload `' OR '1'='1` preparado para `GET /courses/search` (la versión `$queryRawUnsafe` se enseña leyendo el código de la IA, no ejecutándola)
+- [ ] Checklist de la sección 8.2 en formato proyectable
+- [ ] Recordatorio programado en el canal, unos días antes del 14 de diciembre, para traer el proyecto con `checks/s5.sh` en verde
