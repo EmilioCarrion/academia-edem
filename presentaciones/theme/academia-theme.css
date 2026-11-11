@@ -688,15 +688,15 @@
 /* Profesor */
 .teacher {
   display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
+  grid-template-columns: 280px minmax(0, 1fr);
   gap: 48px;
   align-items: start;
   margin-top: 16px;
   text-align: left;
 }
 .teacher-photo {
-  width: 260px;
-  height: 300px;
+  width: 280px;
+  height: 280px;
   box-sizing: border-box;
   border: 1.5px dashed var(--bp-border-soft);
   background: var(--bp-surface);
