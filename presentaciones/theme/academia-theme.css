@@ -745,3 +745,13 @@ img.teacher-photo { border-style: solid; border-color: var(--bp-border); }
 .grid-dense .card { padding: 14px 20px 12px 20px; }
 .grid-dense .card h3 { margin-bottom: 4px; }
 .grid-dense .card p { margin-bottom: 4px; }
+
+/* --------------------------------------------------------------------------
+   13. Exportación a PDF (?view=print)
+       Reveal fuerza `padding: 0 !important` en cada section al imprimir; sin
+       esto se pierde el margen lateral y el <pre> (que sangra -70px a cada
+       lado) queda cortado por la izquierda.
+   -------------------------------------------------------------------------- */
+html.reveal-print .reveal .slides section {
+  padding: 0 132px !important;
+}
