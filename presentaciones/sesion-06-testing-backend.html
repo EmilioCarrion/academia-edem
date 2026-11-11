@@ -119,71 +119,56 @@
         <h2>Objetivos de la sesión</h2>
         <ol class="ol-dense">
           <li>La pirámide de testing: por qué no todo es del mismo tipo</li>
-          <li>Vitest con una base de datos de test aislada</li>
-          <li>Tests unitarios de servicios mockeando el repositorio</li>
+          <li>Una base de datos de test aislada: guarda, globalSetup y resetDb</li>
+          <li>Tests unitarios con el repositorio mockeado, comprobando qué error</li>
           <li>Tests de integración con Supertest, sin levantar puerto</li>
           <li>Testear rutas protegidas generando JWT válidos</li>
-          <li>Auditar una suite (p. ej. de IA) con una mutación</li>
+          <li>Evaluar una suite (p. ej. de IA) con una mutación</li>
         </ol>
         <aside class="notes">Slide obligatoria de EDEM. Al terminar volvemos a esta misma lista.</aside>
       </section>
 
 
       <!-- ================================================================
-           SECCIÓN 01 — Punto de partida y por qué testear
+           ARRANQUE COMÚN (sin separador: se entra directamente)
            ================================================================ -->
-      <section class="slide-section">
-        <span class="section-number">01</span>
-        <h2>Punto de partida y por qué testear</h2>
-        <aside class="notes">
-          10 min. Hoy no se añade funcionalidad nueva a AcademIA: se testea
-          todo lo que ya existe — CRUD, autenticación, autorización (RBAC +
-          ownership) y las protecciones de la sesión 5.
-        </aside>
-      </section>
-
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-practica">Ahora vosotros</span>
         <h2>Todos desde el mismo punto</h2>
-        <pre><code data-trim class="language-bash">git checkout s6-start            # = sesión 5 resuelta
+        <pre><code data-trim class="language-bash">git checkout s6-start      # = sesión 5 resuelta
 npm install
-cp .env.test.example .env.test   # DB de test separada: academia_test</code></pre>
-        <p>Hayáis tocado o no el proyecto en estas dos semanas.</p>
+docker compose up -d       # plan B sin Docker: npx prisma dev
+npx prisma generate        # generated/ no está en git</code></pre>
+        <p>Sin <code>prisma generate</code>: <em>"Cannot find module '../generated/prisma/client.js'"</em>. Hoy no hay funcionalidad nueva: se testea todo lo que ya existe.</p>
+        <p class="done-criteria">✓ Si vais tarde: <code>s6-checkpoint</code> + <code>cp .env.test.example .env.test</code> + <code>npm test</code> (doc §1)</p>
         <aside class="notes">
-          Empieza recuperando literalmente la promesa del 26 de noviembre:
-          "dijimos que la arquitectura en capas y separar app.ts de server.ts
-          no era gratis, que se pagaba sola más adelante — hoy es el día en
-          que se cobra esa inversión". Que todo el mundo parta de s6-start
-          aunque tenga su propia versión funcionando: dos semanas después, las
-          diferencias entre proyectos son la principal fuente de bloqueos, y
-          hoy no queremos depurar setups durante la sesión. Quien quiera,
-          compara después su versión con la rama.
-        </aside>
-      </section>
-
-      <section>
-        <span class="badge badge-concepto">Concepto</span>
-        <h2>Un test no es un Postman más lento</h2>
-        <ul>
-          <li>Corre en segundos, repetible, sin depender de que alguien recuerde el caso límite</li>
-          <li>Detecta regresiones: si en 3 meses rompéis la autorización de la sesión 4, lo sabréis al instante</li>
-          <li>Es documentación viva: un test bien nombrado explica qué se espera del sistema</li>
-        </ul>
-        <aside class="notes">
-          Por qué importa testear una API y no solo "probarla a mano con
-          Postman". Deja que se quejen un poco de lo tedioso de probar todo a
-          mano antes de entrar en materia.
+          15 min (10 de manos a la obra). Empieza recuperando literalmente la
+          promesa del 26 de noviembre: "dijimos que la arquitectura en capas y
+          separar app.ts de server.ts no era gratis, que se pagaba sola más
+          adelante — hoy es el día en que se cobra esa inversión". Que todo el
+          mundo parta de s6-start aunque tenga su propia versión funcionando:
+          dos semanas después, las diferencias entre proyectos son la principal
+          fuente de bloqueos. Ojo: en s6-start todavía no hay
+          .env.test.example ni script test (se crean en el setup, doc §3); esos
+          pasos solo valen desde s6-checkpoint (= s6-end). Clon nuevo: además
+          cp .env.example .env y npx prisma migrate dev, como dice el README.
+          Plan B verificado: con npx prisma dev la suite entera pasa; la
+          DATABASE_URL de .env.test tiene que seguir terminando en _test.
+          Mientras instalan, por qué testear y no "probar con Postman": corre
+          en segundos y es repetible; detecta regresiones (si en 3 meses
+          rompéis la autorización de la sesión 4, lo sabréis al instante); es
+          documentación viva.
         </aside>
       </section>
 
       <!-- ================================================================
-           SECCIÓN 02 — La pirámide de testing
+           SECCIÓN 01 — La pirámide de testing
            ================================================================ -->
       <section class="slide-section">
-        <span class="section-number">02</span>
+        <span class="section-number">01</span>
         <h2>La pirámide de testing</h2>
         <aside class="notes">
-          15 min. No todos los tests deben ser del mismo tipo: la mezcla es lo
+          10 min. No todos los tests deben ser del mismo tipo: la mezcla es lo
           que da velocidad + confianza a la vez.
         </aside>
       </section>
@@ -228,21 +213,10 @@ cp .env.test.example .env.test   # DB de test separada: academia_test</code></pr
         <aside class="notes">
           Unit: prueba la lógica en aislamiento, no la integración real.
           Integration: prueba el comportamiento real del sistema. E2E: muy alta
-          confianza, pero frágil y cara de mantener.
-        </aside>
-      </section>
-
-      <section>
-        <span class="badge badge-concepto">Concepto</span>
-        <h2>E2E no es solo "con navegador"</h2>
-        <ul>
-          <li>En backend, peticiones HTTP de caja negra contra una API <strong>desplegada</strong> (staging) también son E2E</li>
-          <li>Prueban la red, la configuración real, la base de datos real</li>
-          <li>Hoy nos quedamos en integración: Supertest llama a la app en memoria, sin desplegar nada</li>
-        </ul>
-        <aside class="notes">
-          Regla práctica: muchos unit en la base, menos integration cubriendo
-          los flujos críticos, E2E solo para los caminos más importantes.
+          confianza, pero frágil y cara de mantener. Una línea, sin más: en
+          backend E2E no exige navegador — peticiones HTTP contra una API
+          desplegada (staging) también lo son; Supertest llama a la app en
+          memoria, así que hoy nos quedamos en integración.
         </aside>
       </section>
 
@@ -260,64 +234,61 @@ cp .env.test.example .env.test   # DB de test separada: academia_test</code></pr
       </section>
 
       <!-- ================================================================
-           SECCIÓN 03 — Setup de Vitest y DB de test aislada
+           SECCIÓN 02 — Setup de Vitest y DB de test aislada
            ================================================================ -->
       <section class="slide-section">
-        <span class="section-number">03</span>
+        <span class="section-number">02</span>
         <h2>Vitest y una DB de test aislada</h2>
         <aside class="notes">
-          35 min. Antes de escribir un solo test de integración, la base de
-          datos de test tiene que estar separada de la de desarrollo — y
-          protegida por código, no por memoria.
+          35 min (20 de manos a la obra). Un solo concepto: una DB de test que
+          no puede confundirse con la de desarrollo (guarda), que se crea y
+          migra sola (globalSetup) y que se vacía antes de cada test
+          (resetDb). Cada fichero lo escriben ellos: que no sea un dictado.
         </aside>
       </section>
 
       <section>
         <span class="badge badge-codigo">Código</span>
-        <h2>Instalación</h2>
+        <h2>Instalación — y npm test ya</h2>
         <pre><code data-trim class="language-bash">npm install -D vitest@5 @vitest/coverage-v8@5 \
   supertest@7 @types/supertest</code></pre>
-        <pre><code data-trim class="language-json">// package.json
-{
-  "scripts": {
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage"
-  }
-}</code></pre>
+        <pre><code data-trim class="language-json">// package.json → "scripts" (extracto)
+"test": "vitest run",
+"test:watch": "vitest",
+"test:coverage": "vitest run --coverage"</code></pre>
+        <p class="done-criteria">✓ Ejecutad ya <code>npm test</code> → «No test files found, exiting with code 1»: es lo esperado</p>
         <aside class="notes">
           Vitest 5 pide Node ≥ 22.12; el proyecto ya exige Node ≥ 24 desde la
-          sesión 1. dotenv y pg ya están instalados.
+          sesión 1. dotenv y pg ya están instalados. Primer momento de
+          ejecutar: Vitest responde y el script funciona; que nadie se asuste
+          por el "code 1". Mientras no haya ningún *.test.ts, Vitest sale
+          antes de ejecutar nada más — ni la guarda ni el globalSetup que
+          vamos a escribir (verificado) — así que todavía no puede tocar
+          ninguna base de datos. Por eso la guarda la vemos actuar con el
+          primer test (doc §4.2).
         </aside>
       </section>
 
       <section>
         <span class="badge badge-seguridad">Cuidado</span>
         <h2>Nada carga .env.test por sí solo</h2>
-        <ul>
-          <li>Los tests hacen <code>deleteMany()</code> antes de cada caso</li>
-          <li>Vitest no lee <code>.env.test</code>; <code>src/config.ts</code> carga <code>.env</code></li>
-          <li>Sin hacer nada, los tests apuntarían a <code>academia</code> — y <strong>os borran los datos de desarrollo</strong></li>
-        </ul>
-        <aside class="notes">
-          src/config.ts hace import 'dotenv/config', que carga .env. Si los
-          tests corren contra la DB de desarrollo, os vacían los datos con los
-          que estáis trabajando. La solución del repo: una función que carga
-          .env.test por encima de lo que haya y se niega a seguir si la URL no
-          acaba en _test.
-        </aside>
-      </section>
-
-      <section>
-        <span class="badge badge-codigo">Código</span>
-        <h2>.env.test: su propia DB y su propio secreto</h2>
+        <p>Los tests hacen <code>deleteMany()</code>. Sin hacer nada, apuntarían a <code>academia</code> — y <strong>os borran los datos de desarrollo</strong>.</p>
         <pre><code data-trim class="language-bash"># .env.test.example — se copia a .env.test
-DATABASE_URL="postgresql://academia:academia@localhost:5432/academia_test"
+DATABASE_URL="postgresql://…@localhost:5432/academia_test"
 JWT_SECRET="secreto-solo-para-tests-de-al-menos-32-caracteres"
 NODE_ENV="test"</code></pre>
+        <p class="done-criteria">✓ Cread <code>.env.test</code> y comprobad que git lo ignora: <code>git check-ignore -v .env.test</code></p>
         <aside class="notes">
-          JWT_SECRET y NODE_ENV propios de test, nunca los de desarrollo.
-          NODE_ENV="test" se usará más tarde para saltar el rate limiter.
+          En la slide la URL va recortada: completa es
+          postgresql://academia:academia@localhost:5432/academia_test (está
+          entera en el doc). En s6-start no existe .env.test.example (llega en
+          s6-checkpoint): lo crean a mano. Vitest no lee .env.test y
+          src/config.ts hace import 'dotenv/config', que carga .env. JWT_SECRET
+          y NODE_ENV propios de test, nunca los de desarrollo; NODE_ENV="test"
+          servirá para saltar el rate limiter. git check-ignore -v .env.test
+          debe responder ".gitignore:3:.env.test  .env.test". La solución del repo: una
+          función que carga .env.test por encima de lo que haya y se niega a
+          seguir si la URL no acaba en _test.
         </aside>
       </section>
 
@@ -360,51 +331,38 @@ loadTestEnv();</code></pre>
         <aside class="notes">
           El orden importa: setup-env carga .env.test con override; cuando
           después config.ts hace import 'dotenv/config', esas variables ya
-          existen y no se sobrescriben con las de .env.
+          existen y no se sobrescriben con las de .env. Quien vaya rápido: que
+          se lo explique en voz alta a su compañero.
         </aside>
       </section>
 
       <section>
         <span class="badge badge-codigo">Código</span>
-        <h2>globalSetup: crear la DB si no existe</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// test/global-setup.ts — UNA vez antes de toda la suite
-export default async function setup() {
+        <h2>globalSetup: crear y migrar, una vez</h2>
+        <pre><code data-trim data-line-numbers="1-14|2-11|12-13" class="language-typescript">export default async function setup() {
   const url = loadTestEnv();
   const dbName = new URL(url).pathname.slice(1);
-
   const admin = new pg.Client({
     connectionString: url.replace(`/${dbName}`, '/postgres'),
   });
   await admin.connect();
   const { rowCount } = await admin.query(
     'SELECT 1 FROM pg_database WHERE datname = $1', [dbName]);
-  // nombre validado por loadTestEnv
   if (!rowCount) await admin.query(`CREATE DATABASE "${dbName}"`);
-  await admin.end();</code></pre>
-        <aside class="notes">
-          Imports del fichero: execSync de node:child_process, pg y
-          loadTestEnv. Se ejecuta UNA vez antes de toda la suite: crea la DB de
-          test si no existe y le aplica las migraciones. Interpolar dbName en
-          CREATE DATABASE es seguro porque loadTestEnv ya validó el nombre.
-        </aside>
-      </section>
-
-      <section>
-        <span class="badge badge-codigo">Código</span>
-        <h2>globalSetup: migrar como en CI</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">  // ...después de crear la DB:
-  execSync('npx prisma migrate deploy', {
-    stdio: 'inherit',
-    env: process.env,
-  });
+  await admin.end();
+  execSync('npx prisma migrate deploy',
+    { stdio: 'inherit', env: process.env });
 }</code></pre>
-        <ul>
-          <li><code>migrate deploy</code>, no <code>migrate dev</code>: aplica las migraciones existentes sin preguntar ni generar nuevas</li>
-          <li>Lo mismo que se hará en CI o en producción</li>
-        </ul>
         <aside class="notes">
-          migrate dev puede pedir confirmación o generar una migración nueva;
-          en un proceso automático no hay nadie para responder.
+          test/global-setup.ts. Imports del fichero: execSync de
+          node:child_process, pg y loadTestEnv (completo en el doc §3.3). Se
+          ejecuta UNA vez antes de toda la suite: crea la DB de test si no
+          existe y le aplica las migraciones. Interpolar dbName en CREATE
+          DATABASE es seguro porque loadTestEnv ya validó el nombre. Segundo
+          paso del resaltado: migrate deploy, no migrate dev — aplica las
+          migraciones existentes sin preguntar ni generar nuevas, lo mismo que
+          en CI o en producción (en un proceso automático no hay nadie para
+          responder).
         </aside>
       </section>
 
@@ -425,22 +383,14 @@ export default async function setup() {
   },
 });</code></pre>
         <aside class="notes">
-          import { defineConfig } from 'vitest/config'. El bloque coverage se
-          ve en la sección 7. Pasos del resaltado: globalSetup (una vez) y
-          setupFiles (cada fichero); después fileParallelism.
-        </aside>
-      </section>
-
-      <section>
-        <span class="badge badge-concepto">Concepto</span>
-        <h2>fileParallelism: false</h2>
-        <ul>
-          <li>Por defecto Vitest ejecuta los ficheros en paralelo</li>
-          <li>Si <code>auth.routes.test.ts</code> vacía la DB mientras <code>courses.routes.test.ts</code> está a mitad de un test → fallos intermitentes</li>
-          <li>Una sola DB compartida → ficheros en serie</li>
-        </ul>
-        <aside class="notes">
-          Son los fallos más caros de depurar: no se reproducen al repetir.
+          import { defineConfig } from 'vitest/config'. El bloque coverage
+          está en el doc (se menciona al final). Pasos del resaltado:
+          globalSetup (una vez) y setupFiles (cada fichero); después
+          fileParallelism: por defecto Vitest ejecuta los ficheros en
+          paralelo; si auth.routes.test.ts vacía la DB mientras
+          courses.routes.test.ts está a mitad de un test, aparecen fallos
+          intermitentes que no se reproducen al repetir. Una sola DB
+          compartida → ficheros en serie.
         </aside>
       </section>
 
@@ -469,45 +419,18 @@ export async function resetDb() {
         </aside>
       </section>
 
-      <section class="slide-demo">
-        <span class="badge badge-demo">Demo en vivo</span>
-        <h2>.env.test apuntando a academia → npm test aborta</h2>
-        <aside class="notes">
-          Antes de escribir un solo test: cambia academia_test por academia en
-          .env.test y lanza npm test → aborta con "DATABASE_URL de test no
-          termina en _test", sin tocar la DB de desarrollo. Restaura el
-          fichero. Que vean que la protección no es "acordarse de tener bien
-          el .env.test", sino que el código se niega a hacer daño. Es la idea
-          de la sesión 4 (config.ts que falla al arrancar) aplicada al testing.
-        </aside>
-      </section>
-
       <!-- ================================================================
-           SECCIÓN 04 — Unit testing de servicios
+           SECCIÓN 03 — Unit testing de servicios
            ================================================================ -->
       <section class="slide-section">
-        <span class="section-number">04</span>
+        <span class="section-number">03</span>
         <h2>Unit testing de servicios</h2>
         <aside class="notes">
-          35 min. Aquí se cobra la arquitectura en capas de la sesión 3:
-          testear coursesService.updateCourse(courseId, actor, data) — la
-          misma firma de las sesiones 4 y 5, con actor = { id, role } — sin
-          tocar la base de datos ni Express, mockeando coursesRepository.
-        </aside>
-      </section>
-
-      <section>
-        <span class="badge badge-concepto">Concepto</span>
-        <h2>describe · it · expect</h2>
-        <ul>
-          <li><code>describe</code> agrupa tests relacionados (por función o módulo)</li>
-          <li><code>it</code> (alias de <code>test</code>) define un caso concreto</li>
-          <li><code>expect(valor).matcher(esperado)</code>: <code>toBe</code>, <code>toEqual</code>, <code>toMatchObject</code>, <code>toHaveBeenCalledWith</code></li>
-        </ul>
-        <aside class="notes">
-          toBe: igualdad estricta. toEqual: igualdad profunda. toMatchObject:
-          contiene al menos esos campos. toHaveBeenCalledWith: el mock se
-          llamó con esos argumentos.
+          35 min (25 de manos a la obra). Aquí se cobra la arquitectura en
+          capas de la sesión 3: testear coursesService.updateCourse(courseId,
+          actor, data) — la misma firma de las sesiones 4 y 5, con actor = {
+          id, role } — sin tocar la base de datos ni Express, mockeando
+          coursesRepository.
         </aside>
       </section>
 
@@ -520,39 +443,46 @@ import { coursesRepository }
   from '../repositories/courses.repository.js';
 import { coursesService } from './courses.service.js';
 
-// Sustituye el módulo entero del repositorio por funciones mock: el
-// servicio se prueba sin base de datos ni Express.
-vi.mock('../repositories/courses.repository.js');</code></pre>
+vi.mock('../repositories/courses.repository.js');
+
+const course = (instructorId: number) =>
+  ({ id: 1, instructorId }) as Awaited&lt;
+    ReturnType&lt;typeof coursesRepository.findById&gt;
+  &gt;;</code></pre>
         <aside class="notes">
-          vi.mock va en el nivel superior del fichero: Vitest lo eleva por
-          encima de los imports. En Vitest 5, un vi.mock dentro de un it o un
-          describe lanza un error.
+          Comentario del fichero sobre vi.mock: sustituye el módulo entero del
+          repositorio por funciones mock; el servicio se prueba sin base de
+          datos ni Express. vi.mock va en el nivel superior del fichero:
+          Vitest lo eleva por encima de los imports. En Vitest 5, un vi.mock
+          dentro de un it o un describe lanza un error. El helper course() con
+          un objeto parcial (y el "as never" de más adelante) es intencional y
+          hay que justificarlo en voz alta: en un test unitario no necesitamos
+          un Course completo, solo los campos que la función bajo test usa
+          (instructorId). Trade-off aceptado, no descuido.
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
-        <h2>Un curso parcial y mocks limpios</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">const course = (instructorId: number) =>
-  ({ id: 1, instructorId }) as Awaited&lt;
-    ReturnType&lt;typeof coursesRepository.findById&gt;
-  &gt;;
-
-describe('coursesService.updateCourse', () => {
+        <span class="badge badge-concepto">Concepto</span>
+        <h2>describe · it · expect</h2>
+        <ul>
+          <li><code>describe</code> agrupa tests relacionados (por función o módulo)</li>
+          <li><code>it</code> (alias de <code>test</code>) define un caso concreto</li>
+          <li><code>expect(valor).matcher(esperado)</code>: <code>toBe</code>, <code>toEqual</code>, <code>toMatchObject</code>, <code>toHaveBeenCalledWith</code></li>
+        </ul>
+        <pre><code data-trim class="language-typescript">describe('coursesService.updateCourse', () => {
   beforeEach(() => {
     vi.resetAllMocks();
   });
   // ...tests</code></pre>
         <aside class="notes">
-          El helper course() con un objeto parcial (y el "as never" de más
-          adelante) es intencional y hay que justificarlo en voz alta: en un
-          test unitario no necesitamos un Course completo, solo los campos que
-          la función bajo test usa (instructorId). Rellenar un objeto entero
-          para contentar a TypeScript sería ruido. Trade-off aceptado, no
-          descuido. clearMocks vs resetAllMocks: en Vitest 5 clearMocks: true
-          viene activado por defecto — vacía el historial de llamadas, pero no
-          borra las implementaciones (mockResolvedValue) del test anterior.
-          vi.resetAllMocks() resetea también eso.
+          toBe: igualdad estricta. toEqual: igualdad profunda. toMatchObject:
+          contiene al menos esos campos. toHaveBeenCalledWith: el mock se
+          llamó con esos argumentos. resetAllMocks (mención, solo si alguien
+          pregunta): en Vitest 5 clearMocks: true viene activado por defecto y
+          vacía el historial de llamadas, pero no borra las implementaciones
+          (mockResolvedValue) del test anterior; resetAllMocks resetea también
+          eso.
         </aside>
       </section>
 
@@ -574,7 +504,30 @@ describe('coursesService.updateCourse', () => {
   });</code></pre>
         <aside class="notes">
           Que lance 403 no basta: lo que protege los datos es que no se
-          escriba. Por eso not.toHaveBeenCalled() sobre update.
+          escriba. Por eso not.toHaveBeenCalled() sobre update. Con este
+          primer test escrito, siguiente slide: lo ejecutan.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-practica">Ahora vosotros</span>
+        <h2>Primer npm test: globalSetup y guarda</h2>
+        <ol>
+          <li><code>npm test</code> → <code>migrate deploy</code> aplica las 2 migraciones a <code>academia_test</code>; el test del 403, en verde</li>
+          <li>En <code>.env.test</code>, cambiad <code>academia_test</code> por <code>academia</code> y lanzad <code>npm test</code></li>
+          <li>Aborta: «DATABASE_URL de test no termina en _test». Restaurad el fichero</li>
+          <li>Seguid con 404, dueño y ADMIN (siguientes slides)</li>
+        </ol>
+        <p class="done-criteria">✓ Hecho cuando: la guarda os ha parado una vez y el 403 está en verde</p>
+        <aside class="notes">
+          Esta es la demo de la guarda, pero la hacen ellos: necesita al menos
+          un fichero de test (sin tests, Vitest sale con "No test files found"
+          antes del globalSetup). La migración solo se ve la primera vez; en
+          ejecuciones siguientes dice "No pending migrations to apply". Que
+          vean que la protección no es "acordarse de tener bien el .env.test",
+          sino que el código se niega a hacer daño — la idea de la sesión 4
+          (config.ts que falla al arrancar) aplicada al testing, sin tocar la
+          DB de desarrollo.
         </aside>
       </section>
 
@@ -637,7 +590,7 @@ describe('coursesService.updateCourse', () => {
           El caso ADMIN y el 403 son los más importantes: cubren exactamente la
           regla "ownership O admin" de la sesión 4, en milisegundos y sin
           Postgres. En el ADMIN se comprueba lo contrario que en el 403: que
-          update sí se llamó.
+          update sí se llamó. Con los cuatro escritos: npm test → 4 en verde.
         </aside>
       </section>
 
@@ -682,51 +635,28 @@ expect(coursesRepository.update)
         </div>
         <p><code>npm test</code> → fallan 2 tests (dueño y ADMIN). Deshaced el cambio.</p>
         <aside class="notes">
-          Prueba de mutación manual. Un test que sigue verde con el código roto
-          no está protegiendo nada — esta idea es la base de la práctica final.
-        </aside>
-      </section>
-
-      <section class="slide-question">
-        <span class="badge badge-pregunta">Pregunta</span>
-        <p class="question-text">
-          ¿Qué pasaría si, en vez de mockear el repositorio, mockeáramos
-          directamente <code>PrismaClient</code>?
-        </p>
-        <aside class="notes">
-          Seguiría siendo un test unitario válido, pero más acoplado a los
-          detalles de Prisma (nombres como findUnique) en vez de a la interfaz
-          que diseñasteis (findById). Mockear vuestra propia capa de
-          abstracción da tests más estables ante cambios de implementación.
-          Ojo con generalizar: enrollStudent no pasa por un repositorio (usa
-          prisma directamente dentro de una transacción), así que no se puede
-          testear así — su lógica de aforo se prueba mejor con un test de
-          integración contra la DB real.
+          Prueba de mutación manual: la hacen todos. Un test que sigue verde
+          con el código roto no está protegiendo nada — esta idea es la base
+          de la práctica final. Pregunta si hay tiempo: "¿qué pasaría si, en
+          vez de mockear el repositorio, mockeáramos directamente
+          PrismaClient?" → seguiría siendo un unitario válido, pero acoplado a
+          los detalles de Prisma (findUnique) en vez de a la interfaz que
+          diseñasteis (findById). Ojo con generalizar: enrollStudent no pasa
+          por un repositorio (usa prisma dentro de una transacción), así que
+          su lógica de aforo se prueba mejor con un test de integración.
         </aside>
       </section>
 
       <!-- ================================================================
-           SECCIÓN 05 — Integration testing con Supertest
+           SECCIÓN 04 — Integration testing con Supertest
            ================================================================ -->
       <section class="slide-section">
-        <span class="section-number">05</span>
+        <span class="section-number">04</span>
         <h2>Integration testing con Supertest</h2>
         <aside class="notes">
-          30 min. La pila completa: ruta → middleware → controller → service →
-          repository → Prisma real contra academia_test.
-        </aside>
-      </section>
-
-      <section>
-        <span class="badge badge-concepto">Concepto</span>
-        <h2>Sin levantar un puerto</h2>
-        <ul>
-          <li>Pila completa: ruta → middleware → controller → service → repo → <strong>Prisma real</strong></li>
-          <li>Sesión 3: <code>app.ts</code> exporta la app <strong>sin</strong> <code>app.listen()</code> (eso es <code>server.ts</code>)</li>
-          <li>Supertest envuelve esa app y simula requests HTTP en memoria</li>
-        </ul>
-        <aside class="notes">
-          Aquí se ve por qué separar app.ts de server.ts no era un capricho.
+          30 min (20 de manos a la obra). La pila completa: ruta → middleware
+          → controller → service → repository → Prisma real contra
+          academia_test.
         </aside>
       </section>
 
@@ -770,29 +700,18 @@ export async function createUser(role: AuthPayload['role'],
     password };
 }</code></pre>
         <aside class="notes">
-          createUser guarda un hash Argon2id real (hashPassword de la sesión
-          4): así el mismo usuario sirve para probar el login. El seq evita
-          colisiones con el @unique del email entre usuarios del mismo test.
-        </aside>
-      </section>
-
-      <section>
-        <span class="badge badge-concepto">Concepto</span>
-        <h2>Tres detalles de createUser</h2>
-        <ul>
-          <li>Hash Argon2id <strong>real</strong>: el mismo usuario sirve para probar el login</li>
-          <li><code>sub: String(user.id)</code>: el <code>sub</code> del JWT es un string, como en la app desde la sesión 4</li>
-          <li><code>seq</code> evita colisiones con el <code>@unique</code> del email</li>
-        </ul>
-        <aside class="notes">
-          Si en los tests pusierais sub como número, requireAuth rechazaría el
-          token y veríais 401 en todo.
+          Tres detalles: (1) hash Argon2id real (hashPassword de la sesión 4):
+          el mismo usuario sirve para probar el login; (2) sub:
+          String(user.id) — el sub del JWT es un string, como en la app desde
+          la sesión 4; si en los tests pusierais un número, requireAuth
+          rechazaría el token y veríais 401 en todo; (3) seq evita colisiones
+          con el @unique del email entre usuarios del mismo test.
         </aside>
       </section>
 
       <section>
         <span class="badge badge-codigo">Código</span>
-        <h2>courses.routes.test.ts</h2>
+        <h2>Sin levantar un puerto</h2>
         <pre><code data-trim data-line-numbers class="language-typescript">// test/courses.routes.test.ts
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -803,7 +722,12 @@ import { bearer, createUser, resetDb } from './helpers.js';
 // Supertest llama a la app directamente:
 // no hace falta app.listen() ni puerto.
 beforeEach(resetDb);</code></pre>
+        <ul>
+          <li>Sesión 3: <code>app.ts</code> exporta la app <strong>sin</strong> <code>app.listen()</code> (eso es <code>server.ts</code>)</li>
+          <li>Supertest simula requests HTTP en memoria, hasta <strong>Prisma real</strong></li>
+        </ul>
         <aside class="notes">
+          Aquí se ve por qué separar app.ts de server.ts no era un capricho.
           beforeEach(resetDb) a nivel de fichero, fuera de cualquier describe.
         </aside>
       </section>
@@ -826,7 +750,7 @@ beforeEach(resetDb);</code></pre>
     expect(res.body[0].title).toBe('Publicado');
   });</code></pre>
         <aside class="notes">
-          Contraste explícito con la sección 4: aquí sí hay una base de datos
+          Contraste explícito con los unitarios: aquí sí hay una base de datos
           real de por medio (prisma.course.createMany inserta filas de
           verdad). Es la parte de la pirámide que prueba el sistema tal como
           se comporta, incluidas las constraints de la sesión 2 (@@unique,
@@ -850,22 +774,23 @@ it('responde 404 (no 500) a un curso inexistente', async () => {
   const res = await request(app).get('/api/v1/courses/99999');
   expect(res.status).toBe(404);
 });</code></pre>
+        <p class="done-criteria">✓ <code>npm test</code> → 2 ficheros, 7 tests en verde</p>
         <aside class="notes">
           El primero es un test de seguridad (sesión 5, exposición excesiva de
           datos): con toEqual exacto, si alguien añade email al select, el test
-          falla.
+          falla. 7 = los 4 unitarios + estos 3.
         </aside>
       </section>
 
       <!-- ================================================================
-           SECCIÓN 06 — Rutas protegidas por JWT y login
+           SECCIÓN 05 — Rutas protegidas por JWT y login
            ================================================================ -->
       <section class="slide-section">
-        <span class="section-number">06</span>
+        <span class="section-number">05</span>
         <h2>Rutas protegidas por JWT y el login</h2>
         <aside class="notes">
-          25 min. Con createUser tenemos tokens válidos sin pasar por el login
-          en cada test.
+          25 min (15 de manos a la obra). Con createUser tenemos tokens válidos
+          sin pasar por el login en cada test.
         </aside>
       </section>
 
@@ -946,63 +871,10 @@ it('responde 404 (no 500) a un curso inexistente', async () => {
         <aside class="notes">
           Igual que en el unitario: lo importante no es solo el código de
           estado, sino que no se escribió nada. Se comprueba en la DB que el
-          precio sigue siendo 10.
-        </aside>
-      </section>
-
-      <section>
-        <span class="badge badge-concepto">Comparativa</span>
-        <h2>Qué cubre cada test</h2>
-        <div class="compare-grid compare-3">
-          <div class="card">
-            <h3>401</h3>
-            <p>Sin token: autenticación</p>
-            <p class="card-note">Sesión 4</p>
-          </div>
-          <div class="card">
-            <h3>403 rol</h3>
-            <p>Token de STUDENT: RBAC</p>
-            <p class="card-note">Sesión 4</p>
-          </div>
-          <div class="card">
-            <h3>201</h3>
-            <p><code>instructorId</code> de <code>req.user</code>, no del body</p>
-            <p class="card-note">Sesión 4</p>
-          </div>
-          <div class="card">
-            <h3>400</h3>
-            <p>Campos no permitidos: <code>strictObject</code></p>
-            <p class="card-note">Sesión 5</p>
-          </div>
-          <div class="card card-accent">
-            <h3>403 dueño</h3>
-            <p>Otro instructor: el precio no cambió en la DB</p>
-            <p class="card-note">Ownership</p>
-          </div>
-        </div>
-        <aside class="notes">
-          Repaso rápido: cada test protege una decisión de una sesión
-          anterior.
-        </aside>
-      </section>
-
-      <section>
-        <span class="badge badge-codigo">Código</span>
-        <h2>Login: credenciales correctas</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// test/auth.routes.test.ts (extracto; mismo beforeEach(resetDb))
-describe('POST /api/v1/auth/login', () => {
-  it('devuelve un token con credenciales correctas', async () => {
-    const { user, password } = await createUser('STUDENT');
-
-    const res = await request(app).post('/api/v1/auth/login')
-      .send({ email: user.email, password });
-
-    expect(res.status).toBe(200);
-    expect(res.body.token).toEqual(expect.any(String));
-  });</code></pre>
-        <aside class="notes">
-          createUser devuelve también la contraseña en claro: por eso el hash
-          real de Argon2id permite probar el login de verdad.
+          precio sigue siendo 10. Repaso de qué cubre cada test: 401
+          (autenticación, S4), 403 rol (RBAC, S4), 201 (instructorId de
+          req.user, S4), 400 (strictObject, S5), 403 dueño (ownership, el
+          precio no cambió en la DB).
         </aside>
       </section>
 
@@ -1024,99 +896,73 @@ describe('POST /api/v1/auth/login', () => {
   });</code></pre>
         <aside class="notes">
           Si los mensajes difirieran, la API revelaría qué emails están
-          registrados (enumeración de usuarios).
+          registrados (enumeración de usuarios). En el mismo fichero
+          test/auth.routes.test.ts (mismo beforeEach(resetDb) a nivel de
+          fichero) va antes el caso feliz, "devuelve un token con credenciales
+          correctas" (código en el doc §6.1): createUser devuelve también la
+          contraseña en claro, y por eso el hash real de Argon2id permite
+          probar el login de verdad.
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
-        <h2>¿Y el rate limiter de la sesión 5?</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// src/middlewares/rate-limit.ts (extracto)
-// En tests no limitamos: Supertest hace todas las peticiones
-// desde la misma IP y el contador en memoria se comparte entre
-// tests.
-const skip = () => config.NODE_ENV === 'test';</code></pre>
-        <p>Sin esto, tras unos cuantos logins fallidos los tests recibirían <code>429</code>. <code>NODE_ENV="test"</code> viene en <code>.env.test</code>.</p>
-        <aside class="notes">
-          Supertest hace todas las peticiones desde la misma IP y el contador
-          está en memoria.
-        </aside>
-      </section>
-
-      <section class="slide-demo">
-        <span class="badge badge-demo">Demo en vivo</span>
+        <span class="badge badge-practica">Ahora vosotros</span>
         <h2>npm test — dos veces seguidas</h2>
         <pre><code data-trim class="language-bash">npm test   # 3 ficheros, 14 tests en verde, ~2-3 s
 npm test   # otra vez: mismo resultado (nada residual entre ejecuciones)</code></pre>
+        <p>¿Y el rate limiter de la sesión 5? Se salta con <code>NODE_ENV="test"</code>: si no, tras unos cuantos logins fallidos, <code>429</code>.</p>
         <aside class="notes">
-          Ante cualquier 401 inesperado, primera pregunta: "¿el token se firma
-          con el mismo JWT_SECRET que verifica la app?" — en el repo ambos
-          salen de .env.test, pero quien escriba un secreto a mano en un test,
-          o ponga sub como número, ve 401 en todos los tests protegidos aunque
-          el resto esté bien. Haz que todos ejecuten npm test dos veces
-          seguidas: es la forma más rápida de detectar un test que depende de
-          datos que dejó otro. Y que comprueben que su DB de desarrollo sigue
-          intacta (npm run db:studio).
-        </aside>
-      </section>
-
-      <!-- ================================================================
-           SECCIÓN 07 — Cobertura y CI
-           ================================================================ -->
-      <section class="slide-section">
-        <span class="section-number">07</span>
-        <h2>Cobertura de código y CI</h2>
-        <aside class="notes">
-          10 min. Mención breve; se retoma con detalle en el bloque de DevOps
-          del máster.
+          src/middlewares/rate-limit.ts: const skip = () => config.NODE_ENV
+          === 'test'; — Supertest hace todas las peticiones desde la misma IP y
+          el contador está en memoria (código completo en el doc §6.1). Ante
+          cualquier 401 inesperado, primera pregunta: "¿el token se firma con
+          el mismo JWT_SECRET que verifica la app?" — en el repo ambos salen
+          de .env.test, pero quien escriba un secreto a mano en un test, o
+          ponga sub como número, ve 401 en todos los tests protegidos aunque
+          el resto esté bien. Dos ejecuciones seguidas: la forma más rápida de
+          detectar un test que depende de datos que dejó otro. Y que
+          comprueben que su DB de desarrollo sigue intacta (npm run
+          db:studio).
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
-        <h2>npm run test:coverage</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// vitest.config.ts (extracto, dentro de test)
-coverage: {
-  provider: 'v8',
-  include: ['src/**'],
-  exclude: [
-    'src/playground/**',
-    'src/seed-manual.ts',
-    'src/server.ts',
-  ],
-},</code></pre>
-        <aside class="notes">
-          Lanza npm run test:coverage en vivo y enseña el informe.
-        </aside>
-      </section>
-
-      <section>
-        <span class="badge badge-concepto">Concepto</span>
-        <h2>Cobertura ≠ tests correctos</h2>
+        <span class="badge badge-concepto">Mención</span>
+        <h2>Cobertura ≠ tests correctos · CI</h2>
+        <pre><code data-trim class="language-bash">npm run test:coverage</code></pre>
         <ul>
           <li>Dice <strong>qué líneas se ejecutaron</strong>, no si la lógica es correcta</li>
           <li>Un test sin ningún <code>expect</code> útil puede dar 100% y no comprobar nada</li>
-          <li>Métrica de guía, no un objetivo en sí mismo</li>
           <li>CI: la suite corre en cada push y un PR no se fusiona si falla</li>
         </ul>
         <aside class="notes">
-          La práctica de ahora lo demuestra. CI (mención breve): GitHub
-          Actions u otro. El globalSetup con migrate deploy está pensado justo
+          5 min, mención. Métrica de guía, no un objetivo en sí mismo: la
+          práctica de ahora lo demuestra. La configuración es el bloque
+          coverage de vitest.config.ts (provider v8, include src/**, excluye
+          playground, seed-manual y server.ts; en el doc §3.4). CI: GitHub
+          Actions u otro; el globalSetup con migrate deploy está pensado justo
           para eso: arranca contra una DB vacía sin intervención manual. Se
           retoma con detalle en el bloque de DevOps.
         </aside>
       </section>
 
       <!-- ================================================================
-           SECCIÓN 08 — Práctica final: auditar tests de IA
+           SECCIÓN 06 — Práctica final: auditar tests de IA
            ================================================================ -->
       <section class="slide-section">
-        <span class="section-number">08</span>
+        <span class="section-number">06</span>
         <h2>Práctica final: auditar una suite generada por IA</h2>
         <aside class="notes">
-          40 min. Le pedimos a un asistente de IA "Escribe tests para
-          coursesService.updateCourse" y nos dio s6-tests.ia.test.ts. Pasa en
-          verde. La pregunta es otra: ¿protege de algo?
+          45 min (≈35 de trabajo + 10 de puesta en común). Punto de control:
+          quien no tenga la suite en verde, git stash -u y git checkout
+          s6-checkpoint (= s6-end), luego cp .env.test.example .env.test,
+          npx prisma generate y npm test. Le pedimos a un asistente de IA
+          "Escribe tests para coursesService.updateCourse" y nos dio
+          s6-tests.ia.test.ts. Pasa en verde. La pregunta es otra: ¿protege de
+          algo? Antes de la sesión: del 2 al 9 de diciembre el bloque de IA
+          Aplicada usa Copilot en modo agente; confirma con coordinación que
+          allí no auditan ya tests generados (si lo hacen, esta práctica
+          repite: haz obligatorio el paso 5).
         </aside>
       </section>
 
@@ -1177,9 +1023,10 @@ it('lanza un error si algo va mal', async () => {
         <p class="done-criteria">✓ Hecho cuando: verde con el código correcto y al menos un test vuestro falla con la mutación</p>
         <aside class="notes">
           Enunciado copiable en el canal de la clase. La mutación se aplica en
-          src/services/courses.service.ts. Las referencias de la sección 4 son
+          src/services/courses.service.ts. Los unitarios de referencia (doc §4) son
           la solución: no las enseñes hasta que hayan intentado el paso 4.
-          Circula por la sala.
+          Circula por la sala. Quien no llegue con la suite en verde:
+          s6-checkpoint (ver notas del separador).
         </aside>
       </section>
 
@@ -1206,59 +1053,32 @@ it('lanza un error si algo va mal', async () => {
           devuelve el mock, sin ejecutar el servicio; (3) "lanza un error si
           algo va mal" usa toThrow(AppError), que no distingue 403 de 404, y
           solo prueba el caso "no existe". Falta el 403 de no-dueño, el caso
-          ADMIN y el not.toHaveBeenCalled(). Mensaje de cierre: cobertura alta
-          + verde ≠ protegido.
+          ADMIN y el not.toHaveBeenCalled(). Cierra con la lección de hoy, no
+          con un mensaje genérico sobre la IA: cobertura alta + suite en verde
+          ≠ protegido, si ninguna mutación hace fallar un test.
         </aside>
       </section>
 
       <!-- ================================================================
-           SECCIÓN 09 — Cierre de la parte de backend
+           CIERRE DE LA PARTE DE BACKEND
            ================================================================ -->
-      <section class="slide-section">
-        <span class="section-number">09</span>
-        <h2>Cierre de la parte de backend</h2>
-        <aside class="notes">
-          15 min. Preguntas de cierre: no las respondas tú, que las respondan
-          entre ellos.
-        </aside>
-      </section>
-
-      <section class="slide-question">
+      <section>
         <span class="badge badge-pregunta">Pregunta</span>
-        <p class="question-text">
-          ¿Por qué un test unitario que mockea el repositorio no habría
-          detectado un <code>@@unique</code> roto, y uno de integración sí?
-        </p>
+        <h2>Para cerrar, entre vosotros</h2>
+        <ul>
+          <li>¿Por qué un unitario con el repositorio mockeado no detecta un <code>@@unique</code> roto, y uno de integración sí?</li>
+          <li>Solo 3 tests para todo el proyecto: ¿cuáles y por qué?</li>
+          <li>Cuando la IA os genere tests, ¿cómo vais a saber si valen?</li>
+        </ul>
         <aside class="notes">
-          El mock no tiene constraints: devuelve lo que le digas. El test de
-          integración inserta en Postgres de verdad, y la DB aplica el
-          @@unique.
-        </aside>
-      </section>
-
-      <section class="slide-question">
-        <span class="badge badge-pregunta">Pregunta</span>
-        <p class="question-text">
-          Si tuvierais que elegir solo 3 tests para todo el proyecto por falta
-          de tiempo, ¿cuáles serían y por qué?
-        </p>
-        <aside class="notes">
-          No tiene una respuesta única: el objetivo es que prioricen razonando
+          15 min. No las respondas tú, que las respondan entre ellos. (1) El
+          mock no tiene constraints: devuelve lo que le digas; el test de
+          integración inserta en Postgres de verdad y la DB aplica el
+          @@unique. (2) No tiene una respuesta única: que prioricen razonando
           en términos de riesgo/impacto (probablemente: login, un caso de
           autorización fallida que compruebe que no se escribió nada, y un
-          CRUD básico), no que memoricen "los 3 tests correctos".
-        </aside>
-      </section>
-
-      <section class="slide-question">
-        <span class="badge badge-pregunta">Pregunta</span>
-        <p class="question-text">
-          Cuando la IA os genere tests, ¿cómo vais a saber si valen?
-        </p>
-        <aside class="notes">
-          Conecta con el hilo de IA de todo el curso: generar es barato,
-          auditar es el trabajo. La respuesta que buscas: "romper el código y
-          ver si fallan".
+          CRUD básico), no que memoricen "los 3 tests correctos". (3) Recoge
+          la práctica: "romper el código y ver si fallan" — verde ≠ protegido.
         </aside>
       </section>
 
@@ -1287,11 +1107,11 @@ it('lanza un error si algo va mal', async () => {
         <h2>Objetivos de la sesión</h2>
         <ol class="ol-dense">
           <li>La pirámide de testing: por qué no todo es del mismo tipo</li>
-          <li>Vitest con una base de datos de test aislada</li>
-          <li>Tests unitarios de servicios mockeando el repositorio</li>
+          <li>Una base de datos de test aislada: guarda, globalSetup y resetDb</li>
+          <li>Tests unitarios con el repositorio mockeado, comprobando qué error</li>
           <li>Tests de integración con Supertest, sin levantar puerto</li>
           <li>Testear rutas protegidas generando JWT válidos</li>
-          <li>Auditar una suite (p. ej. de IA) con una mutación</li>
+          <li>Evaluar una suite (p. ej. de IA) con una mutación</li>
         </ol>
         <aside class="notes">Slide obligatoria de EDEM: cerrar con los mismos objetivos. Recorrerlos y preguntar cuáles sienten conseguidos.</aside>
       </section>
@@ -1307,7 +1127,6 @@ it('lanza un error si algo va mal', async () => {
         </div>
         <aside class="notes">Slide obligatoria de EDEM. Dejarla proyectada hasta que salga el último alumno.</aside>
       </section>
-
 
     </div>
   </div>

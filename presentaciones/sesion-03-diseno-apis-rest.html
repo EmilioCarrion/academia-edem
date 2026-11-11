@@ -118,11 +118,11 @@
         <span class="badge badge-concepto">Objetivos</span>
         <h2>Objetivos de la sesión</h2>
         <ol>
-          <li>Principios REST: recursos, verbos, códigos de estado, idempotencia</li>
+          <li>Endpoints REST: recursos, verbos y códigos de estado</li>
           <li>API en capas: controlador → servicio → repositorio</li>
           <li>Validar body, query y params con Zod</li>
           <li>Errores centralizados en un middleware, incluidos los de Prisma</li>
-          <li>CRUD REST de <code>Course</code> + inscripciones</li>
+          <li>CRUD REST de <code>Course</code> sobre las capas</li>
           <li>Auditar y corregir código de API generado por IA</li>
         </ol>
         <aside class="notes">Slide obligatoria de EDEM. Al terminar volvemos a esta misma lista.</aside>
@@ -130,22 +130,8 @@
 
 
       <!-- ================================================================
-           SECCIÓN 01 — REPASO Y CONTEXTO
+           ARRANQUE — DE SCRIPTS A API
            ================================================================ -->
-      <section class="slide-section">
-        <span class="section-number">01</span>
-        <h2>De scripts a una API</h2>
-        <aside class="notes">
-          10 min. Hoy pasamos de "scripts que ejecutan queries" a "una API
-          real que otros pueden consumir". Todo lo que hicimos con Prisma en
-          las sesiones 1 y 2 se queda igual — hoy le ponemos una capa HTTP
-          encima. Comprueba que todo el mundo está en s3-start o equivalente
-          (git status, npx prisma migrate dev, npx prisma generate,
-          npm run seed). ¿Alguien se quedó atrás en la sesión 2? →
-          git checkout s3-start.
-        </aside>
-      </section>
-
       <section class="slide-question">
         <span class="badge badge-pregunta">Pregunta</span>
         <p class="question-text">
@@ -154,22 +140,47 @@
           estos datos?
         </p>
         <aside class="notes">
-          Deja que lleguen solos a "necesitan un servidor HTTP que exponga
-          esto". Esa es la motivación de todo el día.
+          Arranque, 10 min. Deja que lleguen solos a "necesitan un servidor
+          HTTP que exponga esto": es la motivación de todo el día. Todo lo
+          hecho con Prisma en las sesiones 1-2 se queda igual, hoy le
+          ponemos una capa HTTP encima. En los últimos 5 min, que todos
+          comprueben que están en s3-start o equivalente (git status) y que
+          el seed corre. A las 16:15 se escribe código: que nadie se quede
+          atrás aquí.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>¿Llegas con el proyecto roto?</h2>
+        <pre><code data-trim class="language-bash">git checkout s3-start
+npx prisma migrate reset --force
+npx prisma generate
+npx tsx src/seed-manual.ts</code></pre>
+        <ul>
+          <li>Trabajáis en vuestro clon de <code>academia-api</code>, en vuestra rama</li>
+          <li>Antes de la práctica, todos pasamos al punto de control <code>s3-checkpoint</code></li>
+        </ul>
+        <aside class="notes">
+          En s3-start aún no existe "npm run seed" (lo añadimos hoy en
+          package.json), por eso se lanza el seed con tsx. El reparto del
+          repo (GitHub o zip) está pendiente: ajusta esta slide cuando se
+          decida.
         </aside>
       </section>
 
       <!-- ================================================================
-           SECCIÓN 02 — PRINCIPIOS REST
+           SECCIÓN 01 — REST EN 25 MINUTOS
            ================================================================ -->
       <section class="slide-section">
-        <span class="section-number">02</span>
-        <h2>Principios REST</h2>
+        <span class="section-number">01</span>
+        <h2>REST en 25 minutos</h2>
         <aside class="notes">
-          30 min. REST (Representational State Transfer) no es un protocolo
-          ni una librería — es un estilo arquitectónico con unas reglas. Las
-          que nos importan hoy: recursos en la URL, verbos HTTP, códigos de
-          estado, idempotencia, statelessness y versionado.
+          25 min. Se asume que el bloque de Node + Express (11–17 nov, otro
+          profesor) ya cubrió lo básico: express(), rutas, middlewares,
+          verbos y códigos. AJUSTA tras hablar con ese profesor antes del
+          26: si no vieron verbos ni códigos, quita 5 min a capas y dáselos
+          a este bloque — nunca a costa del live-coding ni de la práctica.
         </aside>
       </section>
 
@@ -201,67 +212,37 @@ GET    /courses/3/enrollments</code></pre>
 
       <section>
         <span class="badge badge-concepto">Comparativa</span>
-        <h2>Verbos HTTP y su semántica</h2>
-        <div class="compare-grid compare-3">
+        <h2>Verbos HTTP que usamos hoy</h2>
+        <div class="compare-grid compare-2 grid-dense">
           <div class="card card-accent">
             <h3>GET</h3>
             <p>Leer un recurso o colección</p>
-            <p class="card-note">Sin body · idempotente</p>
+            <p class="card-note">Sin body</p>
           </div>
           <div class="card card-accent">
             <h3>POST</h3>
             <p>Crear un recurso nuevo</p>
-            <p class="card-note">Con body · NO idempotente</p>
-          </div>
-          <div class="card">
-            <h3>PUT</h3>
-            <p>Reemplazar un recurso completo</p>
-            <p class="card-note">Con body · idempotente</p>
+            <p class="card-note">Con body</p>
           </div>
           <div class="card card-accent">
             <h3>PATCH</h3>
             <p>Actualizar parcialmente</p>
-            <p class="card-note">Con body · depende de la operación</p>
+            <p class="card-note">Con body</p>
           </div>
           <div class="card card-accent">
             <h3>DELETE</h3>
             <p>Eliminar un recurso</p>
-            <p class="card-note">Sin body (normalmente) · idempotente</p>
+            <p class="card-note">Sin body (normalmente)</p>
           </div>
         </div>
+        <p>Idempotente = mismo estado final, no misma respuesta: el 2.º <code>DELETE</code> da <code>404</code>, y está bien.</p>
         <aside class="notes">
-          PATCH puede diseñarse idempotente o no según la operación:
-          "set status = ACTIVE" es idempotente; "increment counter" no lo es.
-          PUT no lo implementamos hoy (usamos PATCH).
-        </aside>
-      </section>
-
-      <section>
-        <span class="badge badge-concepto">Concepto</span>
-        <h2>Idempotencia = mismo estado, no misma respuesta</h2>
-        <ul>
-          <li>Repetir la petición N veces deja el servidor <strong>igual que 1 vez</strong></li>
-          <li>Importa en reintentos: un <code>DELETE</code> repetido no hace daño; un <code>POST</code> puede duplicar</li>
-          <li>1.er <code>DELETE /courses/7</code> → <code>204</code>; 2.º → <code>404</code>. Mismo estado: el curso no existe</li>
-        </ul>
-        <aside class="notes">
-          Si un cliente no recibe respuesta de un DELETE y reintenta, no pasa
-          nada; si reintenta un POST sin protección, puede crear el recurso
-          duplicado. El caso 204 → 404 lo veréis en verde en checks/s3.sh.
-        </aside>
-      </section>
-
-      <section class="slide-question">
-        <span class="badge badge-pregunta">Pregunta</span>
-        <p class="question-text">
-          ¿Un <code>POST /courses/:id/enrollments</code> podría inscribir dos
-          veces al mismo alumno si el cliente reintenta por un timeout de red?
-        </p>
-        <aside class="notes">
-          Pregunta con trampa. Respuesta: no en nuestro caso, porque la
-          constraint @@unique([userId, courseId]) de la sesión 2 lo impide en
-          la DB, y hoy esa violación (P2002) se convierte en un 409. Conecta
-          los dos días explícitamente.
+          Menciones, sin profundizar (no entran hoy): PUT reemplaza el
+          recurso entero (hoy solo PATCH). Statelessness: cada request lleva
+          toda su información, el servidor no "recuerda" quién hizo login;
+          se retoma en la sesión 4 con JWT. Versionado: /api/v1 para que un
+          cambio futuro no rompa a los clientes que ya existen. El caso
+          DELETE 204 → 404 sale en verde en checks/s3.ts.
         </aside>
       </section>
 
@@ -272,7 +253,7 @@ GET    /courses/3/enrollments</code></pre>
           <div class="card card-accent">
             <h3>200 OK</h3>
             <p>Éxito genérico</p>
-            <p class="card-note">GET / PATCH / PUT correctos</p>
+            <p class="card-note">GET / PATCH correctos</p>
           </div>
           <div class="card card-accent">
             <h3>201 Created</h3>
@@ -312,92 +293,42 @@ GET    /courses/3/enrollments</code></pre>
           <div class="card">
             <h3>500 Internal Server Error</h3>
             <p>Error no controlado</p>
-            <p class="card-note">Bug, excepción sin capturar</p>
+            <p class="card-note">Un bug: nunca ante un input malo</p>
           </div>
         </div>
         <aside class="notes">
-          El bloque más "de memorizar" — no te quedes en las tarjetas, haz
-          que lo apliquen ya: lanza 4-5 escenarios en voz alta y que griten
-          el código: "un alumno intenta inscribirse en un curso que no
-          existe" (404), "alguien pide /courses/abc" (400), "se intenta
-          borrar un curso que tiene alumnos inscritos" (409), "un instructor
-          intenta borrar un curso de otro instructor" (403 — anticipo de
-          autorización, sesión 4; hoy no lo implementamos).
-          Falta 422 Unprocessable Entity: sintaxis válida, semántica
-          inválida; a veces alternativa a 400 según la convención del equipo.
-        </aside>
-      </section>
-
-      <section>
-        <span class="badge badge-concepto">Concepto</span>
-        <h2>Statelessness y versionado</h2>
-        <ul>
-          <li>Cada request lleva toda su información: el servidor no "recuerda" quién hizo login</li>
-          <li>Por eso una API REST escala horizontalmente — y por eso encaja JWT (sesión 4)</li>
-          <li>Versionado en la URL: <code>/api/v1/courses</code> — lo que usamos hoy</li>
-          <li>En headers: <code>Accept: application/vnd.academia.v1+json</code> — menos común</li>
-        </ul>
-        <aside class="notes">
-          Statelessness: nada de guardar sesión en memoria; se retoma en la
-          sesión 4 (el token viaja en cada request, el servidor no guarda
-          nada). Versionado: no profundices, es una decisión de equipo más
-          que un concepto con "respuesta correcta". Basta con que sepan que
-          existe y por qué: permitir que clientes viejos sigan funcionando
-          cuando cambia la API. Si el bloque Node + Express ya lo cubrió,
-          esto se cuenta en 3 min.
-        </aside>
-      </section>
-
-      <!-- ================================================================
-           SECCIÓN 03 — DISEÑO DE ENDPOINTS
-           ================================================================ -->
-      <section class="slide-section">
-        <span class="section-number">03</span>
-        <h2>Diseño de endpoints de Academ<span class="brand-ia">IA</span></h2>
-        <aside class="notes">
-          20 min. Haz este diseño de forma participativa (pizarra) con el
-          modelo de datos de las sesiones 1-2: no pongas la siguiente slide
-          hasta que lo hayan propuesto ellos.
+          ACTIVIDAD (no te la saltes aunque vayas justo): lanza 4 escenarios
+          en voz alta y que griten el código. "Un alumno intenta inscribirse
+          en un curso que no existe" (404), "alguien pide /courses/abc"
+          (400), "se intenta borrar un curso que tiene alumnos inscritos"
+          (409), "un instructor intenta borrar un curso de otro instructor"
+          (403 — anticipo de la sesión 4; hoy no lo implementamos).
+          Mención: 422 Unprocessable Entity es una alternativa a 400 que
+          usan algunos equipos.
         </aside>
       </section>
 
       <section>
         <span class="badge badge-codigo">Código</span>
-        <h2>Endpoints de hoy (✓ = se implementa)</h2>
-        <pre><code data-trim class="language-plaintext">✓ GET    /api/v1/courses
-✓ GET    /api/v1/courses/:id
-✓ POST   /api/v1/courses
-✓ PATCH  /api/v1/courses/:id
-✓ DELETE /api/v1/courses/:id
-  GET    /api/v1/courses/:id/enrollments
-✓ POST   /api/v1/courses/:id/enrollments
-✓ GET    /api/v1/users/:id/enrollments</code></pre>
+        <h2>Endpoints de Academ<span class="brand-ia">IA</span> hoy</h2>
+        <pre><code data-trim class="language-plaintext">GET    /api/v1/courses                  → juntos
+GET    /api/v1/courses/:id              → práctica
+POST   /api/v1/courses                  → práctica
+PATCH  /api/v1/courses/:id              → práctica
+DELETE /api/v1/courses/:id              → práctica
+POST   /api/v1/courses/:id/enrollments  → ya hecho
+GET    /api/v1/users/:id/enrollments    → ya hecho</code></pre>
         <aside class="notes">
-          GET /courses: listar cursos publicados (filtro: categoryId;
-          paginación: page, pageSize ≤ 50). GET /courses/:id: detalle.
-          POST: crear. PATCH: actualizar parcialmente. DELETE: borrar.
-          GET /courses/:id/enrollments (inscripciones de un curso) no se
-          implementa hoy. POST /courses/:id/enrollments: inscribir a un
-          estudiante, usa enrollStudent de la sesión 2.
-          GET /users/:id/enrollments: cursos en los que está inscrito un
-          usuario.
-        </aside>
-      </section>
-
-      <section>
-        <span class="badge badge-concepto">Concepto</span>
-        <h2>Reglas de nesting</h2>
-        <ul>
-          <li>Máximo <strong>un nivel</strong>: <code>/courses/:id/enrollments</code>, no <code>/courses/:id/enrollments/:id/course</code></li>
-          <li>Si el recurso tiene identidad propia, también va en su ruta de primer nivel: <code>DELETE /api/v1/enrollments/:id</code></li>
-          <li>Todo listado lleva tope: <code>pageSize ≤ 50</code></li>
-        </ul>
-        <aside class="notes">
-          Una Enrollment se puede necesitar sola (por ejemplo para
-          cancelarla), por eso también se expone en su propia ruta. Pregunta
-          "¿por qué el listado tiene que tener un tope de pageSize?" → si no,
-          ?pageSize=1000000 es una consulta enorme gratis para cualquiera (lo
-          retomamos como API4 en la sesión 5).
+          Diseño participativo (pizarra) con el modelo de las sesiones 1-2:
+          no pongas esta slide hasta que lo hayan propuesto ellos.
+          GET /courses: cursos publicados, filtro categoryId, paginación
+          page y pageSize ≤ 50 (pregunta "¿por qué un tope?" → si no,
+          ?pageSize=1000000 es una consulta enorme gratis; API4 en la sesión
+          5, y uno de los fallos del código de la IA). "Ya hecho" = llega con
+          el punto de control. Nesting: máximo un nivel
+          (/courses/:id/enrollments, no /courses/:id/enrollments/:id/course).
+          GET /courses/:id/enrollments se diseña pero no se implementa (extra
+          opcional para quien acabe la práctica).
         </aside>
       </section>
 
@@ -407,21 +338,21 @@ GET    /courses/3/enrollments</code></pre>
           ¿Cómo listaríais los cursos de un instructor concreto?
         </p>
         <aside class="notes">
-          Deja que propongan /courses?instructorId=5 (filtro por query param,
-          correcto) vs /instructors/5/courses (también válido). Ambas son
-          defendibles — el objetivo es que argumenten el trade-off, no que
-          memoricen "la" respuesta.
+          Deja que propongan /courses?instructorId=5 (filtro por query param)
+          vs /instructors/5/courses (también válido). Ambas son defendibles —
+          el objetivo es que argumenten el trade-off, no que memoricen "la"
+          respuesta.
         </aside>
       </section>
 
       <!-- ================================================================
-           SECCIÓN 04 — ARQUITECTURA EN CAPAS
+           SECCIÓN 02 — ARQUITECTURA EN CAPAS
            ================================================================ -->
       <section class="slide-section">
-        <span class="section-number">04</span>
+        <span class="section-number">02</span>
         <h2>Arquitectura en capas</h2>
         <aside class="notes">
-          25 min. Si todo el código vive dentro del handler de Express, se
+          10 min. Si todo el código vive dentro del handler de Express, se
           vuelve imposible de testear y de mantener. Separamos en 3 capas
           (más el router).
         </aside>
@@ -432,20 +363,17 @@ GET    /courses/3/enrollments</code></pre>
         <h2>¿Por qué separar en capas?</h2>
         <pre><code data-trim class="language-plaintext">Request → Router → Controller → Service → Repository → Prisma → DB</code></pre>
         <ul>
-          <li><strong>Testabilidad</strong>: el service se testea con el repositorio mockeado, sin Express (14 dic)</li>
-          <li><strong>Cambio de capa de datos</strong>: cambiar Prisma solo toca el repository</li>
+          <li><strong>Testabilidad</strong>: el service se testea sin levantar Express (14 dic)</li>
           <li><strong>Un sitio para las reglas</strong>: "solo el dueño edita su curso" (sesión 4) va en el service</li>
-          <li><strong>Legibilidad</strong>: un controlador de 5 líneas se lee en 10 segundos</li>
+          <li><strong>Cambio de capa de datos</strong>: cambiar Prisma solo toca el repository</li>
         </ul>
         <aside class="notes">
           Sé honesto sobre el coste — para un CRUD tan simple como el de hoy,
           3 capas es "más código del estrictamente necesario". Dilo en voz
-          alta: "para este ejemplo es algo de over-engineering a propósito,
-          lo hacemos así porque en un proyecto real esta separación se paga
-          sola en la segunda o tercera funcionalidad". No vendas la
-          arquitectura como gratis, véndela como una inversión. Si la lógica
-          está mezclada con req/res, testear sin arrancar un servidor es
-          imposible.
+          alta: "para este ejemplo es algo de over-engineering a propósito;
+          en un proyecto real esta separación se paga sola en la segunda o
+          tercera funcionalidad". No vendas la arquitectura como gratis,
+          véndela como una inversión.
         </aside>
       </section>
 
@@ -475,35 +403,51 @@ GET    /courses/3/enrollments</code></pre>
           </div>
         </div>
         <aside class="notes">
-          Estructura de carpetas al final de hoy: src/routes,
-          src/controllers, src/services (enrollments.service.ts viene de la
-          sesión 2), src/repositories, src/middlewares (error-handler.ts,
-          validate.ts), src/schemas (course.schema.ts, enrollment.schema.ts),
-          src/errors/app-error.ts (antes src/errors.ts de la sesión 2: hoy se
-          mueve aquí), db.ts (una sola instancia de PrismaClient, sesión 1),
-          app.ts, server.ts y checks/s3.sh para la práctica.
+          Cierra con la pregunta: "¿dónde pondríais 'solo el dueño puede
+          editar su curso'?" → en el service. Estructura al final de hoy:
+          src/routes, src/controllers, src/services (enrollments.service.ts
+          ya existe de la sesión 2), src/repositories, src/middlewares
+          (error-handler.ts, validate.ts), src/schemas, src/errors/app-error.ts
+          (antes src/errors.ts), app.ts, server.ts y checks/s3.ts (llega con
+          el punto de control). Y a teclado.
         </aside>
       </section>
 
       <!-- ================================================================
-           SECCIÓN 05 — SETUP EXPRESS 5 + PRIMER ENDPOINT
+           SECCIÓN 03 — LIVE-CODING: EXPRESS 5 + PRIMER ENDPOINT
            ================================================================ -->
       <section class="slide-section">
-        <span class="section-number">05</span>
-        <h2>Setup Express 5 + primer endpoint</h2>
+        <span class="section-number">03</span>
+        <h2>Live-coding: Express 5 + <code>GET /courses</code></h2>
         <aside class="notes">
-          15 min. El bloque previo de Node + Express ya cubrió express(),
-          rutas y middlewares — confirma con su profesor qué versión usaron.
-          Si fue Express 4, las dos diferencias que nos afectan hoy son la
-          trampa de req.query (sección 06) y los errores async (sección 07).
+          30 min, minuto 45 de la sesión: primer teclado. Escriben contigo,
+          en su rama. Ritmo: fichero a fichero, despacio, y no avances hasta
+          ver la mayoría de manos arriba ("lo tengo"). Si el bloque de
+          Express usó la versión 4, las dos diferencias que nos afectan hoy
+          son la trampa de req.query (sección 04) y los errores async
+          (sección 05).
         </aside>
       </section>
 
       <section>
         <span class="badge badge-codigo">Código</span>
-        <h2>Instalación + <code>src/server.ts</code></h2>
+        <h2>Instalación + scripts</h2>
         <pre><code data-trim class="language-bash">npm install express zod
 npm install -D @types/express</code></pre>
+        <pre><code data-trim class="language-json">"dev": "tsx watch src/server.ts",
+"start": "tsx src/server.ts",
+"seed": "tsx src/seed-manual.ts",</code></pre>
+        <aside class="notes">
+          Hoy npm install express instala Express 5 (5.3): comprobadlo con
+          npm ls express. tsx ya lo tenéis de la sesión 1. Los tres scripts
+          van dentro de "scripts" en package.json; "seed" es nuevo (hasta
+          ahora lanzabais npx tsx src/seed-manual.ts).
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2><code>src/server.ts</code> — el único que hace <code>listen()</code></h2>
         <pre><code data-trim class="language-typescript">import { app } from './app.js';
 
 const PORT = Number(process.env.PORT ?? 3000);
@@ -512,37 +456,30 @@ app.listen(PORT, () => {
   console.log(`AcademIA API escuchando en http://localhost:${PORT}`);
 });</code></pre>
         <aside class="notes">
-          Hoy npm install express instala Express 5 (5.3): comprobadlo con
-          npm ls express. tsx ya lo tenéis de la sesión 1. En package.json:
-          "dev": "tsx watch src/server.ts", "start": "tsx src/server.ts".
-          server.ts es el único que hace listen().
+          El proyecto es ESM ("type": "module"): los imports relativos llevan
+          .js aunque el fichero sea .ts.
         </aside>
       </section>
 
       <section>
         <span class="badge badge-codigo">Código</span>
         <h2><code>src/app.ts</code> — la app, sin <code>listen()</code></h2>
-        <pre><code data-trim data-line-numbers="6|13" class="language-typescript">import express from 'express';
-import { errorHandler } from './middlewares/error-handler.js';
+        <pre><code data-trim class="language-typescript">import express from 'express';
 import { coursesRouter } from './routes/courses.routes.js';
-import { usersRouter } from './routes/users.routes.js';
 
+// La app se exporta sin arrancar: server.ts hace listen() y los tests
+// (sesión 6) la usan directamente con Supertest.
 export const app = express();
 
 app.use(express.json());
 
-app.use('/api/v1/courses', coursesRouter);
-app.use('/api/v1/users', usersRouter);
-
-app.use(errorHandler); // siempre el último</code></pre>
+app.use('/api/v1/courses', coursesRouter);</code></pre>
         <aside class="notes">
-          La app se exporta sin arrancar: server.ts hace listen() y los tests
-          (sesión 6) la usan directamente con Supertest, sin levantar un
-          puerto real. Plántalo hoy aunque se explote en 3 semanas. El
-          proyecto es ESM ("type": "module"): los imports relativos llevan
-          .js aunque el fichero sea .ts. En el live-coding monta app.ts solo
-          con coursesRouter y añade usersRouter y errorHandler cuando
-          lleguéis a ellos.
+          Separar app.ts de server.ts es intencional: es lo que en diciembre
+          permite a Supertest testear la API sin levantar un puerto real.
+          Plántalo hoy aunque se explote en 3 semanas. De momento solo el
+          router de cursos: el errorHandler llega en la sección 05 y el
+          usersRouter, con el punto de control.
         </aside>
       </section>
 
@@ -564,90 +501,90 @@ export const coursesRepository = {
     }),
 };</code></pre>
         <aside class="notes">
-          De momento solo findMany. Dos detalles que volverán en la práctica:
-          published: true (los borradores no se exponen) y orderBy (sin él,
-          la paginación no es determinista).
+          De momento solo findMany. Dos detalles que volverán en la práctica
+          (son fallos del código de la IA): published: true (los borradores
+          no se exponen) y orderBy (sin él, la paginación no es
+          determinista).
         </aside>
       </section>
 
       <section>
         <span class="badge badge-codigo">Código</span>
-        <h2>Service + Router</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// src/services/courses.service.ts
+        <h2><code>src/schemas/course.schema.ts</code> + service</h2>
+        <pre><code data-trim data-line-numbers="1-5|6-7|9-14" class="language-typescript">export const listCoursesQuerySchema = z.object({
+  page: z.coerce.number().int().positive().default(1),
+  pageSize: z.coerce.number().int().positive().max(50).default(10),
+  categoryId: z.coerce.number().int().positive().optional(),
+});
+export type ListCoursesQuery =
+  z.infer&lt;typeof listCoursesQuerySchema&gt;;
+// src/services/courses.service.ts
 export const coursesService = {
   listCourses: ({ page, pageSize, categoryId }: ListCoursesQuery) =>
     coursesRepository.findMany({
       skip: (page - 1) * pageSize, take: pageSize, categoryId,
     }),
-};
-
-// src/routes/courses.routes.ts
-export const coursesRouter = Router();
-
-coursesRouter.get('/', coursesController.list);</code></pre>
+};</code></pre>
         <aside class="notes">
-          El service traduce page/pageSize a skip/take; el repository solo
-          envuelve Prisma. Ninguno conoce req/res. ListCoursesQuery es el
-          tipo inferido del schema de Zod (sección 06).
+          El query string llega como texto: hay que validarlo y convertirlo.
+          Escribimos ya el primer schema de Zod; cómo funciona lo vemos en la
+          sección 04 (.max(50) es el tope de pageSize). El service traduce
+          page/pageSize a skip/take; ninguno de los dos conoce req/res.
+          Imports: z de 'zod'; coursesRepository y el tipo ListCoursesQuery
+          en el service.
         </aside>
       </section>
 
       <section>
         <span class="badge badge-codigo">Código</span>
-        <h2>Controller de <code>GET /courses</code></h2>
-        <pre><code data-trim data-line-numbers="4-5" class="language-typescript">// src/controllers/courses.controller.ts
+        <h2>Controller + router de <code>GET /courses</code></h2>
+        <pre><code data-trim data-line-numbers="5|10" class="language-typescript">// src/controllers/courses.controller.ts
 export const coursesController = {
   list: async (req: Request, res: Response) => {
     // ZodError → 400
     const query = listCoursesQuerySchema.parse(req.query);
     res.status(200).json(await coursesService.listCourses(query));
   },
-};</code></pre>
+};
+// src/routes/courses.routes.ts
+export const coursesRouter = Router();
+coursesRouter.get('/', coursesController.list);</code></pre>
         <aside class="notes">
-          listCoursesQuerySchema y el porqué del parse aquí lo vemos en la
-          sección 06. Truco para motivarla: escribe primero el controlador
-          con Number(req.query.page) a pelo, prueba ?page=abc y enseña el
-          500; luego lo cambias por el parse.
+          Encima de coursesController dejamos el comentario del repo:
+          "Express 5: si un handler async lanza, el error llega solo al
+          errorHandler" — lo explicamos en la sección 05. Imports: Request y
+          Response con import type de 'express'; Router de 'express'.
         </aside>
       </section>
 
       <section class="slide-demo">
         <span class="badge badge-demo">Demo en vivo</span>
-        <h2>npm run dev + GET /api/v1/courses</h2>
+        <h2>npm run dev + curl, y luego <code>?page=abc</code> → 500</h2>
         <aside class="notes">
           curl "http://localhost:3000/api/v1/courses?page=1&amp;pageSize=5".
-          Que todo el mundo vea la respuesta JSON en su terminal antes de
-          seguir: es el primer "funciona de verdad" del día. Prueba también
-          ?page=abc (con el controlador "a pelo" da 500).
-        </aside>
-      </section>
-
-      <section>
-        <span class="badge badge-concepto">Concepto</span>
-        <h2>Fíjate en la respuesta</h2>
-        <ul>
-          <li><code>"price": "49.99"</code> es un <strong>string</strong>: <code>Decimal</code> se serializa así para no perder precisión</li>
-          <li>Quien consuma la API tiene que saberlo: va en el contrato</li>
-          <li>Solo salen cursos <code>published</code>: los borradores no se exponen</li>
-        </ul>
-        <aside class="notes">
-          Un number de JS es coma flotante. Pregunta: "¿por qué no sale 'SQL
-          para backend' del seed?" → tiene published: false; el listado solo
-          enseña publicados.
+          Que todo el mundo vea la respuesta JSON en su terminal antes del
+          descanso: es el primer "funciona de verdad" del día. Dos cosas:
+          solo salen cursos published (pregunta "¿por qué no sale 'SQL para
+          backend' del seed?" → published: false); y "price": "49.99" es un
+          string (Decimal se serializa así para no perder precisión: una
+          línea, sin más). Luego ?page=abc → 500: Zod ha detectado el error
+          pero nadie lo traduce. Déjalo sin resolver a propósito: es el
+          gancho de la sección 05.
         </aside>
       </section>
 
       <!-- ================================================================
-           SECCIÓN 06 — VALIDACIÓN CON ZOD
+           SECCIÓN 04 — VALIDACIÓN CON ZOD
            ================================================================ -->
       <section class="slide-section">
-        <span class="section-number">06</span>
+        <span class="section-number">04</span>
         <h2>Validación con Zod 4</h2>
         <aside class="notes">
-          30 min. Ahora mismo, si alguien manda price: "gratis" al crear un
-          curso, o ?page=abc al listar, Prisma falla con un error críptico y
-          el cliente recibe un 500. Hay que validar ANTES de llegar a la capa
-          de datos. Usamos Zod 4 (4.6).
+          10 min de exposición + 20 de live-coding (course.schema.ts y
+          validate.ts). Si alguien manda price: "gratis" al crear un curso,
+          o ?page=abc al listar, Prisma falla con un error críptico y el
+          cliente recibe un 500. Hay que validar ANTES de llegar a la capa de
+          datos. Usamos Zod 4 (4.6).
         </aside>
       </section>
 
@@ -668,51 +605,31 @@ export const createCourseSchema = z.object({
 });</code></pre>
         <aside class="notes">
           instructorId en el body es provisional: Course lo exige en el
-          modelo y todavía no hay login. Hasta la sesión 4 no sabemos quién
-          hace la petición; en la 4 desaparece del schema y se toma de
-          req.user. Dejar que el cliente diga "este curso es de X" es justo
-          el tipo de agujero que veremos en la sesión 5. published es
-          opcional (por defecto false en el modelo): un curso creado sin
-          published: true es un borrador y no aparece en el listado. Es a
-          propósito.
+          modelo y todavía no hay login. En la sesión 4 desaparece del schema
+          y se toma de req.user. Dejar que el cliente diga "este curso es de
+          X" es justo el tipo de agujero que veremos en la sesión 5.
+          published es opcional (por defecto false en el modelo): un curso
+          creado sin published: true es un borrador y no aparece en el
+          listado. Es a propósito. El schema de update NO se escribe ahora:
+          es la parte C de la práctica.
         </aside>
       </section>
 
       <section>
         <span class="badge badge-codigo">Código</span>
-        <h2>Update, query y params</h2>
-        <pre><code data-trim data-line-numbers="1-2|5-6|10" class="language-typescript">export const updateCourseSchema =
-  createCourseSchema.omit({ instructorId: true }).partial();
-
-export const listCoursesQuerySchema = z.object({
-  page: z.coerce.number().int().positive().default(1),
-  pageSize: z.coerce.number().int().positive().max(50).default(10),
-  categoryId: z.coerce.number().int().positive().optional(),
-});
-
-export const idParamSchema = z.object({
+        <h2>Params, tipos y lo que hacen</h2>
+        <pre><code data-trim class="language-typescript">export const idParamSchema = z.object({
   id: z.coerce.number().int().positive(),
-});</code></pre>
-        <aside class="notes">
-          Al final del fichero, los tipos: CreateCourseInput,
-          UpdateCourseInput y ListCoursesQuery con z.infer&lt;typeof …&gt;.
-          .max(50) es el tope de pageSize de la sección 03.
-        </aside>
-      </section>
-
-      <section>
-        <span class="badge badge-concepto">Concepto</span>
-        <h2>Lo que hacen estos schemas</h2>
+});
+export type CreateCourseInput = z.infer&lt;typeof createCourseSchema&gt;;</code></pre>
         <ul>
           <li><code>z.infer</code>: el tipo TS sale del schema — una sola fuente de verdad</li>
           <li>Query y params llegan <strong>siempre como strings</strong> (<code>"2"</code>, <code>"abc"</code>)</li>
-          <li><code>z.coerce.number()</code> los convierte; <code>"abc"</code> → <code>NaN</code> → <code>400</code></li>
-          <li><code>.omit()</code> + <code>.partial()</code>: update sin <code>instructorId</code> y todo opcional</li>
+          <li><code>z.coerce.number()</code> los convierte; <code>"abc"</code> → <code>NaN</code> → falla</li>
         </ul>
         <aside class="notes">
           z.infer genera el tipo de TypeScript directamente desde el schema:
           validación en runtime y tipos en compile-time desde el mismo sitio.
-          export type CreateCourseInput = z.infer&lt;typeof createCourseSchema&gt;.
         </aside>
       </section>
 
@@ -734,83 +651,19 @@ export const validateBody = (schema: z.ZodType) =>
     next();
   };</code></pre>
         <aside class="notes">
-          Valida y sustituye req.body. En Express 5 req.query es de solo
-          lectura: query y params se validan con schema.parse() dentro del
-          controlador (lo vemos en dos slides). safeParse devuelve un
-          resultado y tú controlas el flujo: lo usamos aquí para responder
-          en el propio middleware.
-        </aside>
-      </section>
-
-      <section>
-        <span class="badge badge-codigo">Código</span>
-        <h2>Zod 4 vs lo que te sugerirá la IA</h2>
-        <div class="compare-grid compare-2">
-          <div class="callout callout-bad">
-            <p class="callout-label">✗ Zod 3 (deprecado)</p>
-            <pre><code data-trim class="language-typescript">(schema: ZodSchema) => …
-
-err.flatten()</code></pre>
-          </div>
-          <div class="callout callout-good">
-            <p class="callout-label">✓ Zod 4</p>
-            <pre><code data-trim class="language-typescript">(schema: z.ZodType) => …
-
-z.flattenError(err)</code></pre>
-          </div>
-        </div>
-        <aside class="notes">
-          Los asistentes de IA están entrenados mayoritariamente con Zod 3:
-          os sugerirán ZodSchema y err.flatten(). Lo antiguo está deprecado.
-        </aside>
-      </section>
-
-      <section>
-        <span class="badge badge-codigo">Código</span>
-        <h2>Aplicarlo en la ruta</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// src/routes/courses.routes.ts
-coursesRouter.post('/',
-  validateBody(createCourseSchema), coursesController.create);
-coursesRouter.patch('/:id',
-  validateBody(updateCourseSchema), coursesController.update);</code></pre>
-        <pre><code data-trim class="language-bash">curl -X POST http://localhost:3000/api/v1/courses \
-  -H "Content-Type: application/json" \
-  -d '{"title": "ab", "price": -5}'</code></pre>
-        <aside class="notes">
-          Imports: validateBody de '../middlewares/validate.js' y los schemas
-          de '../schemas/course.schema.js'. El curl es el body inválido de la
-          demo siguiente.
-        </aside>
-      </section>
-
-      <section class="slide-demo">
-        <span class="badge badge-demo">Demo en vivo</span>
-        <h2>curl con body inválido → 400</h2>
-        <aside class="notes">
-          Debe responder 400 con el detalle de qué campos fallaron: title
-          demasiado corto, price no positivo, instructorId ausente.
+          Valida y sustituye req.body. Se usa en la ruta, delante del
+          controlador: validateBody(createCourseSchema). Lo enchufan ellos en
+          la práctica. safeParse devuelve un resultado y tú controlas el
+          flujo: lo usamos aquí para responder en el propio middleware.
+          Ojo con la IA (entrenada sobre todo con Zod 3): sugiere ZodSchema y
+          err.flatten(), deprecados; en Zod 4 son z.ZodType y
+          z.flattenError(err).
         </aside>
       </section>
 
       <section>
         <span class="badge badge-concepto">Trampa Express 5</span>
         <h2><code>req.query</code> es de solo lectura</h2>
-        <ul>
-          <li>Un <code>validateQuery</code> gemelo haría <code>req.query = result.data</code> — en Express 5 <strong>no funciona</strong></li>
-          <li><code>req.query</code> es un <em>getter</em> que se recalcula desde la URL: no se reasigna</li>
-          <li><strong>Body</strong> → <code>validateBody</code> en la ruta</li>
-          <li><strong>Query y params</strong> → <code>schema.parse()</code> en el controlador</li>
-        </ul>
-        <aside class="notes">
-          Es exactamente el tipo de cosa que un asistente de IA os va a
-          generar mal (código de Express 4). Si alguien la ha visto en un
-          tutorial, que lo cuente.
-        </aside>
-      </section>
-
-      <section>
-        <span class="badge badge-codigo">Código</span>
-        <h2>Query y params: <code>parse</code> en el controlador</h2>
         <div class="compare-grid compare-2">
           <div class="callout callout-bad">
             <p class="callout-label">✗ Express 4: reasignar</p>
@@ -829,31 +682,37 @@ const { id } =
   idParamSchema.parse(req.params);</code></pre>
           </div>
         </div>
+        <p><strong>Body</strong> → <code>validateBody</code> en la ruta · <strong>query y params</strong> → <code>parse</code> en el controlador</p>
         <aside class="notes">
-          parse devuelve los datos ya convertidos o lanza un ZodError. No lo
-          capturamos aquí: el middleware de errores (sección 07) lo convierte
-          en 400 con el mismo formato que validateBody. Remarca safeParse vs
-          parse: safeParse devuelve un resultado y tú controlas el flujo
-          (middleware); parse lanza, y lo usamos donde ya hay un errorHandler
-          que recoge la excepción. Las dos acaban en el mismo 400.
+          Lo natural sería un validateQuery gemelo, pero en Express 5
+          req.query es un getter que se recalcula desde la URL: no se puede
+          reasignar. Por eso el list ya usaba parse. parse devuelve los datos
+          convertidos o lanza un ZodError; no lo capturamos aquí: el
+          middleware de errores (sección 05) lo convertirá en 400 con el
+          mismo formato que validateBody. Remarca safeParse (middleware, tú
+          controlas el flujo) vs parse (lanza; lo recoge el errorHandler).
+          Es exactamente el tipo de cosa que un asistente de IA os va a
+          generar mal (código de Express 4). Si alguien la ha visto en un
+          tutorial, que lo cuente.
         </aside>
       </section>
 
       <!-- ================================================================
-           SECCIÓN 07 — MANEJO DE ERRORES CENTRALIZADO
+           SECCIÓN 05 — MANEJO DE ERRORES CENTRALIZADO
            ================================================================ -->
       <section class="slide-section">
-        <span class="section-number">07</span>
+        <span class="section-number">05</span>
         <h2>Manejo de errores centralizado</h2>
         <aside class="notes">
-          30 min. Objetivo de la sección: que cada error tenga su código de
+          10 min de exposición + 15 de live-coding (app-error.ts y
+          error-handler.ts). Objetivo: que cada error tenga su código de
           estado, en un único sitio.
         </aside>
       </section>
 
       <section>
         <span class="badge badge-codigo">Código</span>
-        <h2>✗ El problema: try/catch en cada controlador</h2>
+        <h2>✗ try/catch en cada controlador</h2>
         <pre><code data-trim data-line-numbers="6-7" class="language-typescript">// ✗ Repetitivo y fácil de olvidar en algún endpoint
 export const create = async (req: Request, res: Response) => {
   try {
@@ -863,37 +722,46 @@ export const create = async (req: Request, res: Response) => {
     res.status(500).json({ error: 'Something went wrong' });
   }
 };</code></pre>
+        <p>¿Qué código recibe el cliente si el curso no existe? ¿Y si el precio es negativo?</p>
         <aside class="notes">
-          Este snippet es el antipatrón, no viene del repo.
+          Este snippet es el antipatrón, no viene del repo. Respuesta a la
+          pregunta: siempre 500. El objetivo de esta sección es que cada
+          error tenga su código.
         </aside>
       </section>
 
-      <section class="slide-question">
-        <span class="badge badge-pregunta">Pregunta</span>
-        <p class="question-text">
-          Con ese try/catch, ¿qué código recibe el cliente si el curso no
-          existe? ¿Y si el precio es negativo?
-        </p>
+      <section>
+        <span class="badge badge-concepto">Concepto</span>
+        <h2>Express 5: el error async llega solo</h2>
+        <ul>
+          <li>Si un handler <code>async</code> lanza, Express 5 llama a <code>next(err)</code> por ti</li>
+          <li>Ni try/catch ni wrapper: el <code>list</code> que escribimos ya es así</li>
+          <li>El <code>ZodError</code> de <code>?page=abc</code> ya llega a Express… que, sin traductor, responde 500</li>
+          <li>Express 4: había que envolver cada handler en un <code>asyncHandler</code></li>
+        </ul>
         <aside class="notes">
-          → Siempre 500. El objetivo de esta sección es que cada error tenga
-          su código.
+          Si estás en Express 4: ahí un async que lanza no llega a next; la
+          promesa rechazada queda sin gestionar (la petición se queda colgada
+          o el proceso se cae). Se arreglaba envolviendo cada handler en un
+          asyncHandler que hacía .catch(next). Lo veréis en muchos tutoriales
+          y en código generado por IA. Con Express 5, sobra. Este es el
+          único sitio del curso donde se explica.
         </aside>
       </section>
 
       <section>
         <span class="badge badge-codigo">Código</span>
         <h2>Clases de error de dominio</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">export class AppError extends Error {
+        <pre><code data-trim data-line-numbers class="language-typescript">// src/errors/app-error.ts
+export class AppError extends Error {
   constructor(public readonly statusCode: number, message: string) {
     super(message);
     this.name = new.target.name;
   }
 }
-
 export class NotFoundError extends AppError {
   constructor(resource: string) { super(404, `${resource} not found`); }
 }
-
 export class ConflictError extends AppError {
   constructor(message: string) { super(409, message); }
 }</code></pre>
@@ -901,60 +769,10 @@ export class ConflictError extends AppError {
           Errores de dominio con su código HTTP; el errorHandler los traduce
           a respuestas. En el repo también están UnauthorizedError y
           ForbiddenError, para la sesión 4. El fichero viene de src/errors.ts
-          de la sesión 2: hoy se mueve a src/errors/app-error.ts y
-          NotFoundError recibe el recurso (new NotFoundError('Course') →
-          "Course not found"). Actualizad el import en
-          enrollments.service.ts.
-        </aside>
-      </section>
-
-      <section>
-        <span class="badge badge-codigo">Código</span>
-        <h2>Express 5: el error async llega solo</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// src/controllers/courses.controller.ts
-export const coursesController = {
-  // list: como antes …
-
-  get: async (req: Request, res: Response) => {
-    const { id } = idParamSchema.parse(req.params);
-    res.status(200).json(await coursesService.getCourse(id));
-  },
-
-  create: async (req: Request, res: Response) => {
-    res.status(201).json(await coursesService.createCourse(req.body));
-  },
-  // …</code></pre>
-        <aside class="notes">
-          En Express 5, si un handler async lanza (o su promesa se rechaza),
-          Express llama a next(err) por vosotros. No hace falta try/catch ni
-          ningún wrapper (asyncHandler).
-          Si estás en Express 4: ahí un async que lanza no llega a next; la
-          promesa rechazada queda sin gestionar (la petición se queda colgada
-          o el proceso se cae). Se arreglaba envolviendo cada handler en un
-          asyncHandler que hacía .catch(next). Lo veréis en muchos tutoriales
-          y en código generado por IA. Con Express 5, sobra.
-        </aside>
-      </section>
-
-      <section>
-        <span class="badge badge-codigo">Código</span>
-        <h2>El resto del controlador</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">  update: async (req: Request, res: Response) => {
-    const { id } = idParamSchema.parse(req.params);
-    res.status(200)
-      .json(await coursesService.updateCourse(id, req.body));
-  },
-
-  remove: async (req: Request, res: Response) => {
-    const { id } = idParamSchema.parse(req.params);
-    await coursesService.deleteCourse(id);
-    res.status(204).end();
-  },
-};</code></pre>
-        <p>Un <code>NotFoundError</code> del service, un <code>ZodError</code> del <code>parse</code> o un error de Prisma: todos acaban en el mismo sitio.</p>
-        <aside class="notes">
-          Fijaos en los códigos: 201 en create, 204 + end() en remove. Cero
-          try/catch en todo el controlador.
+          de la sesión 2: hoy se mueve aquí y NotFoundError recibe el recurso
+          (new NotFoundError('Course') → "Course not found"). En
+          enrollments.service.ts: actualizad el import y cambiad
+          NotFoundError('Course not found') por NotFoundError('Course').
         </aside>
       </section>
 
@@ -976,9 +794,11 @@ export function errorHandler(
     });
   }</code></pre>
         <aside class="notes">
-          Fichero: src/middlewares/error-handler.ts. Por eso _next está aunque no se use: sin el cuarto parámetro Express
-          no lo trata como middleware de error. El ZodError responde con el
-          mismo formato que validateBody.
+          Fichero: src/middlewares/error-handler.ts. Por eso _next está
+          aunque no se use: sin el cuarto parámetro Express no lo trata como
+          middleware de error. El ZodError responde con el mismo formato que
+          validateBody. Son 33 líneas: quien vaya justo, que lo copie del
+          documento y se centre en entenderlo.
         </aside>
       </section>
 
@@ -1006,7 +826,8 @@ export function errorHandler(
           generado (generated/prisma/client.js), no de @prisma/client
           (Prisma 7). Con el driver adapter @prisma/adapter-pg estos errores
           siguen llegando como PrismaClientKnownRequestError con su código
-          (comprobado).
+          (comprobado). Y en app.ts, como último app.use(), después de todas
+          las rutas: app.use(errorHandler).
         </aside>
       </section>
 
@@ -1046,42 +867,88 @@ export function errorHandler(
           </div>
         </div>
         <aside class="notes">
-          P2025 es la red de seguridad: nuestro service ya comprueba que
-          existe antes de update/delete, pero si alguien usa
-          findUniqueOrThrow o hay una carrera entre la comprobación y el
-          borrado, el cliente recibe 404 y no 500. P2003 cierra un agujero
-          real: sin él, borrar un curso con inscripciones daba 500. ¿Debería
-          borrarlas en cascada o prohibirlo? Es una decisión de negocio; hoy
-          elegimos prohibirlo con un 409. P2002 → 409 es el cierre del
-          círculo con la sesión 2: la constraint @@unique de inscripciones
-          se traduce en una respuesta HTTP correcta en vez de un 500.
+          P2025 es la red de seguridad: el service comprobará que existe
+          antes de update/delete, pero si alguien usa findUniqueOrThrow o hay
+          una carrera entre la comprobación y el borrado, el cliente recibe
+          404 y no 500. P2003 cierra un agujero real: sin él, borrar un curso
+          con inscripciones da 500. ¿Borrarlas en cascada o prohibirlo? Es
+          una decisión de negocio; hoy elegimos prohibirlo con un 409.
         </aside>
       </section>
 
       <section class="slide-demo">
         <span class="badge badge-demo">Demo en vivo</span>
-        <h2>Inscribir dos veces al mismo usuario → 409</h2>
+        <h2><code>?page=abc</code> otra vez → ahora 400</h2>
         <aside class="notes">
-          Haz la conexión con la sesión 2 en voz alta y provócalo en vivo
-          (inscripción repetida preparada de antemano). Remata con el orden:
-          errorHandler es el último app.use(), después de todas las rutas;
-          Express lo reconoce como middleware de error por tener 4
-          parámetros.
+          Que lo prueben ellos: curl "http://localhost:3000/api/v1/courses?page=abc"
+          → 400 con el detalle del campo; ?pageSize=500 → 400 también. El
+          mismo código del controlador, sin tocarlo: solo hemos añadido quien
+          traduce el error. El P2002 → 409 lo provocamos tras el descanso, con
+          las inscripciones del punto de control.
         </aside>
       </section>
 
       <!-- ================================================================
-           SECCIÓN 08 — PRÁCTICA
+           SECCIÓN 06 — PRÁCTICA
            ================================================================ -->
       <section class="slide-section">
-        <span class="section-number">08</span>
-        <h2>Práctica: auditar la IA + completar la API</h2>
+        <span class="section-number">06</span>
+        <h2>Práctica: auditar la IA + CRUD de <code>Course</code></h2>
         <aside class="notes">
-          45 min: A auditoría (10), B corregir e integrar (15), C desde cero
-          (15), D comprobación (5). Comparte en el canal
-          s3-repo-servicio.ia.ts y checks/s3.sh (que lo copien en checks/ de
-          su proyecto; ninguno de los dos está en s3-start) y el enunciado
-          con la tabla de firmas.
+          5 min de punto de control + inscripciones, y 65 de práctica:
+          A auditoría (10) + puesta en común (5), B corregir e integrar (25),
+          C PATCH desde cero (15), D comprobación (10). Comparte en el canal
+          s3-repo-servicio.ia.ts y el enunciado con la tabla de firmas.
+          checks/s3.ts NO hay que compartirlo: viene en s3-checkpoint.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>Todos al punto de control</h2>
+        <pre><code data-trim class="language-bash">git add -A &amp;&amp; git commit -m "S3: lo de clase"
+git checkout s3-checkpoint
+npm install
+npx prisma migrate reset --force
+npx prisma generate
+npm run seed
+git switch -c practica-s3</code></pre>
+        <p>Es lo que hemos escrito juntos + las inscripciones ya hechas + <code>checks/s3.ts</code></p>
+        <aside class="notes">
+          Todos, no solo los atrasados: es la única forma de que tengan las
+          inscripciones y checks/s3.ts. Lo suyo queda guardado en su rama
+          con el commit. Quien quiera conservar su propio código puede traerse
+          solo las piezas dadas (git checkout s3-checkpoint -- checks
+          src/controllers/enrollments.controller.ts src/routes/users.routes.ts
+          src/schemas/enrollment.schema.ts, y añadir a mano la ruta de
+          inscripción y el usersRouter): no lo propongas en voz alta.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Ya hecho · miradlo</span>
+        <h2>Inscripciones: ya hechas, miradlas</h2>
+        <pre><code data-trim class="language-typescript">// src/routes/courses.routes.ts
+coursesRouter.post('/:id/enrollments',
+  validateBody(createEnrollmentSchema), enrollmentsController.create);
+
+// src/controllers/enrollments.controller.ts
+create: async (req: Request, res: Response) => {
+  const { id: courseId } = idParamSchema.parse(req.params);
+  res.status(201)
+    .json(await enrollStudent(req.body.userId, courseId));
+},</code></pre>
+        <p><code>listForUser</code> también está: ¿qué capa se salta?</p>
+        <aside class="notes">
+          Provoca el 409 en vivo: inscribe dos veces al mismo usuario
+          (POST /api/v1/courses/:id/enrollments con { "userId": 3 }). Es el
+          cierre del círculo con la sesión 2: la constraint
+          @@unique([userId, courseId]) se traduce en una respuesta HTTP
+          correcta en vez de un 500. userId en el body es provisional, como
+          instructorId: en la sesión 4 sale de req.user. listForUser hace
+          prisma.enrollment.findMany desde el controlador: se salta el
+          service y el repository (se dejó así para no multiplicar ficheros;
+          es el fallo 8 del código de la IA).
         </aside>
       </section>
 
@@ -1089,16 +956,18 @@ export function errorHandler(
         <span class="badge badge-practica">Práctica · Parte A</span>
         <h2>Auditoría (10 min, por parejas)</h2>
         <ul>
+          <li>Antes de nada: <code>npx tsx checks/s3.ts</code> → <strong>8 ok, 9 fallos</strong></li>
           <li>Leed <code>s3-repo-servicio.ia.ts</code> como si fuera la PR de un compañero</li>
           <li>Hay <strong>al menos 5 fallos</strong></li>
           <li>Para cada uno: ¿qué verá el cliente? ¿Qué código de estado, qué datos?</li>
-          <li>No lo ejecutéis todavía</li>
+          <li>No lo ejecutéis</li>
         </ul>
         <aside class="notes">
+          El check, con la API arrancada (npm run dev) en otra terminal.
           Prompt que "recibió" la IA: "Genera el repositorio y el servicio de
           courses para mi API Express con Prisma: listar paginado, obtener
           por id, crear, editar, borrar". Las tres slides siguientes son el
-          fichero completo.
+          fichero completo, para la puesta en común (5 min).
         </aside>
       </section>
 
@@ -1118,13 +987,8 @@ export function errorHandler(
   delete: (id: number) => prisma.course.delete({ where: { id } }),
 };</code></pre>
         <aside class="notes">
-          Fallos en este trozo (no los digas hasta la puesta en común):
-          findMany sin orderBy → paginación no determinista →
-          orderBy: { id: 'asc' }; no filtra published → se publican
-          borradores; findUniqueOrThrow en findById → P2025 (si el
-          errorHandler no lo mapeara, 500): mejor findUnique +
-          NotFoundError en el service; create(data: any) sin validación
-          (anticipa el mass assignment de la sesión 5).
+          No digas los fallos hasta la puesta en común; están en la slide de
+          solución.
         </aside>
       </section>
 
@@ -1141,18 +1005,14 @@ export function errorHandler(
     res.json(await coursesRepository.findById(Number(req.params.id)));
   },</code></pre>
         <aside class="notes">
-          Fallos: pageSize sin tope → ?pageSize=1000000 → .max(50) en
-          listCoursesQuerySchema; Number(req.params.id) sin validar →
-          /courses/abc → NaN → 500 → idParamSchema.parse; el controlador
-          habla directamente con el repositorio: sin capa de servicio no hay
-          dónde poner reglas (ownership, sesión 4).
+          No digas los fallos hasta la puesta en común.
         </aside>
       </section>
 
       <section>
         <span class="badge badge-seguridad">Código de IA</span>
         <h2><code>s3-repo-servicio.ia.ts</code> (3/3)</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">  create: async (req: Request, res: Response) => {
+        <pre><code data-trim class="language-typescript">  create: async (req: Request, res: Response) => {
     res.json(await coursesRepository.create(req.body));
   },
   remove: async (req: Request, res: Response) => {
@@ -1161,99 +1021,110 @@ export function errorHandler(
   },
 };</code></pre>
         <aside class="notes">
-          Fallos: req.body directo al repositorio, sin validación; create
-          responde 200 y remove 200 + { ok: true } → deberían ser 201 y 204.
-          Clave completa en ia-review/CLAVE-PROFESOR.md (S3): 8 fallos en
-          total. Cierra con la frase común: "La IA no es el problema; el
-          problema es aceptar código que no sabes revisar. Hoy habéis
-          revisado."
+          Clave completa en ia-review/CLAVE-PROFESOR.md (S3): 8 fallos.
+        </aside>
+      </section>
+
+      <section class="solucion">
+        <span class="badge badge-seguridad">Puesta en común</span>
+        <h2>Los fallos del código de la IA</h2>
+        <ol class="ol-dense">
+          <li><code>findMany</code> sin <code>orderBy</code> → paginación no determinista</li>
+          <li><code>pageSize</code> sin tope → <code>?pageSize=1000000</code> gratis</li>
+          <li><code>findUniqueOrThrow</code> → <code>P2025</code>; sin mapear, 500</li>
+          <li><code>Number(req.params.id)</code> → <code>/courses/abc</code> → <code>NaN</code> → 500</li>
+          <li><code>create(data: any)</code> con <code>req.body</code> directo: sin validar</li>
+          <li>No filtra <code>published</code> → se publican borradores</li>
+          <li><code>create</code> → 200 y <code>remove</code> → 200 + <code>{ ok: true }</code>: deberían ser 201 y 204</li>
+          <li>Sin capa de servicio: no hay dónde poner reglas</li>
+        </ol>
+        <aside class="notes">
+          Correcciones: 1 orderBy: { id: 'asc' }; 2 .max(50) en
+          listCoursesQuerySchema; 3 findUnique + NotFoundError en el service;
+          4 idParamSchema.parse; 5 validateBody(createCourseSchema) — anticipa
+          el mass assignment de la sesión 5; 6 published: true en el where;
+          7 res.status(201) y res.status(204).end(); 8 ownership en la sesión
+          4. Cierra la auditoría con la lección de hoy: "Este código compila
+          y responde. Los fallos solo se ven si sabes qué código de estado
+          debería devolver cada caso: eso es lo que habéis aprendido hoy."
         </aside>
       </section>
 
       <section>
         <span class="badge badge-practica">Práctica · Partes B y C</span>
-        <h2>Corregir, integrar y completar</h2>
+        <h2>CRUD de <code>Course</code>, por vuestras capas</h2>
         <ol>
-          <li><strong>B (15 min)</strong>: no copiéis el fichero — llevad lo que sirva a vuestras capas, corregido: <code>GET /courses/:id</code>, <code>POST</code>, <code>DELETE</code></li>
-          <li><strong>C</strong>: <code>PATCH /courses/:id</code> → 200 / 404, con <code>updateCourseSchema</code></li>
-          <li><strong>C</strong>: <code>POST /courses/:id/enrollments</code> con <code>{ "userId": 3 }</code> → 201; repetida → 409</li>
-          <li><strong>C</strong>: <code>GET /users/:id/enrollments</code> → 200 con el título de cada curso</li>
+          <li><strong>B (25 min)</strong>: lo que sirva del fichero, corregido: <code>GET /courses/:id</code> → 200 / 404; <code>/courses/abc</code> → 400</li>
+          <li><strong>B</strong>: <code>POST /courses</code> → 201, con <code>validateBody(createCourseSchema)</code></li>
+          <li><strong>B</strong>: <code>DELETE /courses/:id</code> → 204; con inscripciones → 409</li>
+          <li><strong>C (15 min)</strong>: <code>PATCH /courses/:id</code> → 200 / 404, todo opcional y sin <code>instructorId</code></li>
+          <li>Seguid los comentarios <code>// Práctica:</code> y sus nombres: repository, service, controller, routes</li>
         </ol>
         <aside class="notes">
-          Parte C, 15 min. updateCourseSchema: todos los campos opcionales y
-          sin instructorId — pista .omit() y .partial(); enséñalo si en 5 min
-          nadie lo saca: createCourseSchema.omit({ instructorId: true }).partial().
-          userId en el body es provisional, como instructorId: en la sesión
-          4 sale de req.user. Reutilizad enrollStudent de la sesión 2
-          (enrollStudent(req.body.userId, courseId)), no reescribáis el
-          aforo. GET /users/:id/enrollments necesita un usersRouter montado
-          en /api/v1/users: es el olvido típico en app.ts.
-        </aside>
-      </section>
-
-      <section>
-        <span class="badge badge-concepto">Comparativa</span>
-        <h2>Nombres y firmas obligatorios</h2>
-        <div class="compare-grid compare-3 grid-dense">
-          <div class="card">
-            <h3>course.schema</h3>
-            <p><code>createCourseSchema</code>, <code>updateCourseSchema</code>, <code>listCoursesQuerySchema</code>, <code>idParamSchema</code></p>
-            <p class="card-note">+ sus tipos con z.infer</p>
-          </div>
-          <div class="card">
-            <h3>enrollment.schema</h3>
-            <p><code>createEnrollmentSchema</code></p>
-            <p class="card-note"><code>{ userId }</code></p>
-          </div>
-          <div class="card">
-            <h3>courses.repository</h3>
-            <p><code>findMany</code>, <code>findById</code>, <code>create</code>, <code>update</code>, <code>delete</code></p>
-            <p class="card-note">findMany({ skip, take, categoryId? })</p>
-          </div>
-          <div class="card">
-            <h3>courses.service</h3>
-            <p><code>listCourses</code>, <code>getCourse</code>, <code>createCourse</code>, <code>updateCourse</code>, <code>deleteCourse</code></p>
-            <p class="card-note">getCourse lanza NotFoundError('Course')</p>
-          </div>
-          <div class="card">
-            <h3>controllers</h3>
-            <p><code>coursesController.{ list, get, create, update, remove }</code></p>
-            <p class="card-note">enrollmentsController.{ create, listForUser }</p>
-          </div>
-          <div class="card">
-            <h3>routes</h3>
-            <p><code>coursesRouter</code>, <code>usersRouter</code></p>
-            <p class="card-note">Montados en /api/v1/courses y /api/v1/users</p>
-          </div>
-        </div>
-        <aside class="notes">
-          Las sesiones 4 y 6 dan por hechos estos nombres: si los cambian,
-          lo de la semana que viene no encaja. Firmas completas en el
-          enunciado del canal: create(data: CreateCourseInput),
-          update(id, data: UpdateCourseInput), listCourses(query:
-          ListCoursesQuery).
+          Nombres obligatorios (las sesiones 4 y 6 los dan por hechos):
+          coursesRepository.{ findById, create(data: CreateCourseInput),
+          update(id, data: UpdateCourseInput), delete };
+          coursesService.{ getCourse (lanza NotFoundError('Course')),
+          createCourse, updateCourse, deleteCourse };
+          coursesController.{ get, create, update, remove }. Tabla completa
+          en el enunciado del canal. Parte C: en el punto de control
+          updateCourseSchema ya está escrito en course.schema.ts, así que para
+          ellos la parte C es enchufar ruta, controlador, servicio y
+          repositorio; pregunta igualmente qué hacen .omit() y .partial().
+          Dónde se atascan: olvidar montar la ruta, devolver 200 en vez de
+          201/204, y en el DELETE no comprobar antes que existe (sin
+          getCourse, el 404 lo da P2025: funciona, pero que sepan por qué).
+          Para quien acabe antes (opcional, no son deberes): GET
+          /courses/:id/enrollments.
         </aside>
       </section>
 
       <section>
         <span class="badge badge-practica">Práctica · Parte D</span>
-        <h2>Comprobación (5 min)</h2>
+        <h2>Comprobación (10 min)</h2>
         <ul>
           <li><code>?page=abc</code>, <code>?pageSize=500</code>, <code>/courses/abc</code> → 400</li>
           <li><code>POST</code>: precio negativo o JSON mal formado → 400; válido → 201</li>
           <li><code>GET /courses/99999</code> → 404 (no 500); <code>PATCH</code> → 200 / 404</li>
-          <li>Inscripción → 201, repetida → 409; <code>GET /users/:id/enrollments</code> → 200</li>
+          <li>Inscripción → 201, repetida → 409: se ponen en verde solas con el <code>POST</code></li>
           <li><code>DELETE</code> con inscripciones → 409; sin ellas → 204, y otra vez → 404</li>
         </ul>
-        <p class="done-criteria">✓ Hecho cuando: <code>bash checks/s3.sh</code> → <strong>17 ok, 0 fallos</strong></p>
+        <p class="done-criteria">✓ Hecho cuando: <code>npx tsx checks/s3.ts</code> → <strong>17 ok, 0 fallos</strong></p>
         <aside class="notes">
           Con la API arrancada (npm run dev) y la DB levantada, en otra
-          terminal: bash checks/s3.sh. El último punto es la idempotencia de
-          la sección 02: mismo estado, distinta respuesta. Si el DELETE final
-          de s3.sh falla, suele ser que la limpieza no ha podido borrar las
-          inscripciones (usa docker compose exec db psql): que comprueben que
-          la DB está levantada con compose. La solución de referencia es
-          s3-end (se destapa al cierre).
+          terminal. El 8 ok inicial engaña: tres de esos verdes son 404 que
+          salen porque la ruta ni existe (GET /courses/99999,
+          PATCH /courses/99999, el segundo DELETE). Úsalo: "un check en verde
+          no significa que el código esté bien". El último punto es la
+          idempotencia: mismo estado, distinta respuesta. Si alguien sigue
+          rojo a las 19:10, que mire s3-end al cierre: no hay deberes.
+        </aside>
+      </section>
+
+      <section class="solucion">
+        <span class="badge badge-codigo">Solución de referencia</span>
+        <h2>Rutas, <code>updateCourseSchema</code> y service</h2>
+        <pre><code data-trim data-line-numbers="1-6|8-9|10-14" class="language-typescript">coursesRouter.get('/:id', coursesController.get);
+coursesRouter.post('/',
+  validateBody(createCourseSchema), coursesController.create);
+coursesRouter.patch('/:id',
+  validateBody(updateCourseSchema), coursesController.update);
+coursesRouter.delete('/:id', coursesController.remove);
+
+export const updateCourseSchema =
+  createCourseSchema.omit({ instructorId: true }).partial();
+getCourse: async (id: number) => {
+  const course = await coursesRepository.findById(id);
+  if (!course) throw new NotFoundError('Course');
+  return course;
+},</code></pre>
+        <aside class="notes">
+          Rama s3-end (= s4-start), se publica al cierre. updateCourse y
+          deleteCourse llaman primero a getCourse (404 si no existe) y luego
+          al repositorio. El repositorio usa findUnique (no
+          findUniqueOrThrow); create/update reciben CreateCourseInput y
+          UpdateCourseInput. En el controlador: 201 en create, 204 + end() en
+          remove, idParamSchema.parse en get/update/remove.
         </aside>
       </section>
 
@@ -1263,48 +1134,38 @@ export function errorHandler(
       <section class="slide-section slide-closing">
         <h2>Resumen de la sesión</h2>
         <ul>
-          <li>URLs = sustantivos; un 2.º <code>DELETE</code> da 404 y sigue siendo idempotente</li>
+          <li>URLs = sustantivos; cada caso, su código (y un 500 ante input malo es un bug)</li>
           <li>Qué gana el proyecto separando controller / service / repository</li>
           <li>Body en middleware; query y params con <code>parse</code> (Express 5)</li>
           <li><code>P2002</code> / <code>P2025</code> / <code>P2003</code> → 409 / 404 / 409</li>
-          <li>Los fallos de la IA que no habríais visto sin <code>checks/s3.sh</code></li>
+          <li>Y para el lunes: ¿qué pasaría si publico esta API en internet tal cual?</li>
         </ul>
         <aside class="notes">
-          10 min. Pide que lo digan ellos, no lo des tú. Si no has terminado:
-          git checkout s4-start es exactamente el final de hoy.
-          Adelanto sesión 4 (30 nov): ahora mismo la API es completamente
-          abierta — cualquiera puede crear, editar o borrar cualquier curso,
-          y el cliente dice en el body quién es el instructor (instructorId)
-          o el alumno (userId). El lunes añadimos autenticación (hash de
+          15 min. Pide que lo digan ellos, no lo des tú. Si no has terminado:
+          git checkout s3-end (= s4-start) es exactamente el final de hoy.
+          Deja la última pregunta en el aire: es el gancho para arrancar el
+          lunes con autenticación sin reintroducir el contexto. Adelanto
+          sesión 4 (30 nov): ahora mismo la API es completamente abierta —
+          cualquiera puede crear, editar o borrar cualquier curso, y el
+          cliente dice en el body quién es el instructor (instructorId) o el
+          alumno (userId). El lunes añadimos autenticación (hash de
           contraseñas, JWT) y autorización por roles: esos dos campos salen
-          del body y se toman de req.user, solo un INSTRUCTOR podrá crear
-          cursos y solo el dueño editarlos.
+          del body y se toman de req.user. Al terminar, publica s3-end para
+          los alumnos (D12).
         </aside>
       </section>
 
-      <section class="slide-question">
-        <span class="badge badge-pregunta">Pregunta</span>
-        <p class="question-text">
-          ¿Qué pasaría ahora mismo si publico esta API en internet tal cual
-          está?
-        </p>
-        <aside class="notes">
-          Déjala en el aire: es el gancho para arrancar el lunes con
-          autenticación sin reintroducir el contexto desde cero. Al terminar,
-          publica s3-end para los alumnos (D12).
-        </aside>
-      </section>
 
       <!-- EDEM · obligatoria · objetivos (cierre) -->
       <section class="objectives">
         <span class="badge badge-concepto">Objetivos — repaso</span>
         <h2>Objetivos de la sesión</h2>
         <ol>
-          <li>Principios REST: recursos, verbos, códigos de estado, idempotencia</li>
+          <li>Endpoints REST: recursos, verbos y códigos de estado</li>
           <li>API en capas: controlador → servicio → repositorio</li>
           <li>Validar body, query y params con Zod</li>
           <li>Errores centralizados en un middleware, incluidos los de Prisma</li>
-          <li>CRUD REST de <code>Course</code> + inscripciones</li>
+          <li>CRUD REST de <code>Course</code> sobre las capas</li>
           <li>Auditar y corregir código de API generado por IA</li>
         </ol>
         <aside class="notes">Slide obligatoria de EDEM: cerrar con los mismos objetivos. Recorrerlos y preguntar cuáles sienten conseguidos.</aside>

@@ -4,9 +4,15 @@
 **Fecha:** Lunes 30 de noviembre · 15:30–19:30 (4h)
 **Stack:** Node.js ≥ 24, TypeScript, Express 5, Prisma 7, Zod 4, argon2 (Argon2id), jsonwebtoken
 **Continúa de:** [Sesión 3 — Diseño de APIs REST con Express](./sesion-03-diseno-apis-rest.md)
-**Repo:** `academia-api`, rama `s4-start` (si te quedaste atrás el jueves: `git checkout s4-start`)
+**Repo:** `academia-api` · partimos de `s4-start` · antes de la práctica, `s4-checkpoint` · solución `s4-end` (se publica al cierre)
 
 > Convención: contenido normal = lo que ve el alumno. Bloques `🧑‍🏫 Profesor` = notas solo para ti (timing, qué remarcar, errores típicos, preguntas para lanzar).
+
+> **Carga de la sesión**
+> - **Conceptos core (5):** autenticación vs autorización (`401`/`403`) · hashing con Argon2id + salt · JWT con algoritmo fijado y qué va en el payload · `requireAuth` *fail-closed* (auditado de código de IA) · RBAC + ownership.
+> - **Solo mención:** bcrypt (legado), HS256 vs RS256, user enumeration y `DUMMY_HASH`, refresh tokens, OAuth2.
+> - **Manos en el teclado:** 138 de 215 min lectivos (**64 %**): 62 min de *code-along*, 30 min de ejercicio por parejas y 46 min de práctica.
+> - **Práctica final:** 46 min, con red de seguridad en `s4-checkpoint`. Sin deberes: la sesión 5 es mañana.
 
 ---
 
@@ -29,25 +35,31 @@ El jueves dejamos la API de AcademIA completamente abierta. Hoy la cerramos: sol
 | Hora | Duración | Bloque | Formato |
 |---|---|---|---|
 | 15:30–15:40 | 10 min | Repaso sesión 3: "la API está abierta" + punto de partida | Conversación |
-| 15:40–15:55 | 15 min | Autenticación vs autorización | Exposición |
-| 15:55–16:20 | 25 min | Hashing de contraseñas con Argon2id + seed con hashes | Exposición + **live-coding** |
+| 15:40–15:50 | 10 min | Autenticación vs autorización | Exposición |
+| 15:50–16:00 | 10 min | Por qué Argon2id y qué aporta el salt | Exposición |
+| 16:00–16:20 | 20 min | `password.ts` + seed con hashes reales | **Code-along** |
 | 16:20–16:35 | 15 min | ☕ Descanso | |
-| 16:35–16:55 | 20 min | JWT: estructura, firma y `config.ts` | Demo jwt.io + **live-coding** |
-| 16:55–17:25 | 30 min | Endpoints de registro y login | **Live-coding** |
-| 17:25–17:55 | 30 min | Middleware de autenticación: auditar un `requireAuth` generado por IA | Ejercicio por parejas |
-| 17:55–18:05 | 10 min | ☕ Descanso | |
-| 18:05–18:30 | 25 min | Autorización: RBAC (`requireRole`) y concepto de ownership | **Live-coding** + exposición |
-| 18:30–18:45 | 15 min | Refresh tokens, dónde guardar el token, OAuth2 (mención) | Conceptual |
-| 18:45–19:20 | 35 min | Práctica: ownership + verificación con `checks/s4.sh` | Práctica |
-| 19:20–19:30 | 10 min | Cierre, solución de referencia y adelanto sesión 5 | |
+| 16:35–16:50 | 15 min | JWT: estructura, payload y algoritmo fijado | Demo jwt.io + pregunta |
+| 16:50–17:20 | 30 min | `config.ts` + `JWT_SECRET`, registro y login | **Code-along** |
+| 17:20–17:50 | 30 min | Auditar un `requireAuth` generado por IA | **Ejercicio por parejas** |
+| 17:50–18:00 | 10 min | ☕ Descanso | |
+| 18:00–18:12 | 12 min | RBAC: `requireRole` + rutas de `/courses` protegidas | **Code-along** |
+| 18:12–18:22 | 10 min | RBAC no basta: ownership | Exposición |
+| 18:22–18:32 | 10 min | Refresh tokens y OAuth2 | Conceptual |
+| 18:32–19:18 | 46 min | Práctica: ownership + inscripciones (desde `s4-checkpoint` si hace falta) | **Práctica** |
+| 19:18–19:30 | 12 min | Cierre: `getOwnedCourse` de referencia, resumen y adelanto sesión 5 | |
+
+**% práctico:** 62 (code-along) + 30 (parejas) + 46 (práctica) = 138 min de 215 lectivos (240 − 25 de descanso) = **64 %**. Ningún tramo de exposición pasa de 20 min seguidos (15:40–16:00 y 18:12–18:32).
+
+> 🧑‍🏫 **Profesor:** *code-along* significa que los alumnos teclean a la vez que tú, no que miran. Es la parte frágil de la sesión: es una cadena (`config` → seed → login → `requireAuth` → `requireRole`) y si un eslabón se rompe, no funciona nada de lo siguiente. No pares la clase por un alumno atascado: la red de seguridad es `s4-checkpoint`, justo antes de la práctica (§9). Si vas justo de tiempo, recorta los 10 min de refresh tokens/OAuth antes que la práctica.
 
 ---
 
-## 1. Repaso sesión 3 (10 min)
+## 0. Punto de partida y plan de rescate
 
-> 🧑‍🏫 **Profesor:** retoma literalmente la pregunta con la que cerraste el jueves: *"¿qué pasaría si publico esta API tal cual está en internet ahora mismo?"* Deja que enumeren ellos los problemas: cualquiera crea cursos a nombre de cualquier instructor (el `instructorId` viene en el body), cualquiera inscribe a cualquier alumno (el `userId` también), cualquiera borra cualquier cosa, no hay forma de saber "quién" hace una petición. Esa lista es literalmente el temario de hoy.
+Cada uno trabaja en **su clon de `academia-api`, en su propia rama**. Las ramas `s4-*` son el punto de rescate: no hace falta llegar con todo perfecto.
 
-**Punto de partida común:** todos en `s4-start` con la base de datos levantada.
+**Arrancar la sesión** (todos):
 
 ```bash
 git checkout s4-start
@@ -55,9 +67,27 @@ npm install
 docker compose up -d
 ```
 
+**¿Llegas roto del jueves?** Además de lo anterior, deja la base de datos como recién creada:
+
+```bash
+npx prisma migrate reset --force
+npx prisma generate
+npm run seed
+```
+
+**Antes de la práctica**, si algo de la cadena de hoy no te funciona: `git checkout s4-checkpoint` y repite `npm install` + los tres comandos de arriba (ver §9). Antes de cualquier `checkout`, guarda lo tuyo con un commit en tu rama.
+
+> ⚠️ **Desde que creamos `src/config.ts` (y en `s4-checkpoint` / `s4-end`), la app NO arranca sin un `JWT_SECRET` válido de al menos 32 caracteres en tu `.env`.** El valor de ejemplo de `.env.example` es corto a propósito. Genera el tuyo con el comando de §5.1.
+
 ---
 
-## 2. Autenticación vs autorización (15 min)
+## 1. Repaso sesión 3 (10 min)
+
+> 🧑‍🏫 **Profesor:** retoma literalmente la pregunta con la que cerraste el jueves: *"¿qué pasaría si publico esta API tal cual está en internet ahora mismo?"* Deja que enumeren ellos los problemas: cualquiera crea cursos a nombre de cualquier instructor (el `instructorId` viene en el body), cualquiera inscribe a cualquier alumno (el `userId` también), cualquiera borra cualquier cosa, no hay forma de saber "quién" hace una petición. Esa lista es literalmente el temario de hoy. Mientras hablan, que hagan el `git checkout s4-start` de §0.
+
+---
+
+## 2. Autenticación vs autorización (10 min)
 
 Dos conceptos que se confunden constantemente y que ya aparecieron sin nombrar en la sesión 3 (los códigos `401` y `403`):
 
@@ -82,15 +112,13 @@ Dos conceptos que se confunden constantemente y que ya aparecieron sin nombrar e
 
 ---
 
-## 3. Hashing de contraseñas con Argon2id (25 min)
+## 3. Hashing de contraseñas con Argon2id (10 min + 20 min code-along)
 
-### 3.1 Por qué nunca se guarda una contraseña en texto plano
+### 3.1 Ni texto plano ni un hash "normal"
 
 Si la base de datos se filtra (y pasa, incluso a empresas grandes), toda contraseña en texto plano queda expuesta directamente — y como mucha gente reutiliza contraseñas entre servicios, el impacto se propaga fuera de vuestra app.
 
-### 3.2 Por qué tampoco vale un hash "normal" (SHA-256, MD5...)
-
-Un hash criptográfico genérico como SHA-256 es **rápido a propósito** (para verificar integridad de archivos, por ejemplo). Rápido es justo lo que NO quieres para contraseñas: permite a un atacante probar miles de millones de combinaciones por segundo contra hashes filtrados (fuerza bruta y diccionario).
+Tampoco vale un hash criptográfico genérico como SHA-256 o MD5: es **rápido a propósito** (para verificar integridad de archivos, por ejemplo). Rápido es justo lo que NO quieres para contraseñas: permite a un atacante probar miles de millones de combinaciones por segundo contra hashes filtrados (fuerza bruta y diccionario).
 
 Los algoritmos de hashing de contraseñas están diseñados para ser **deliberadamente lentos** y configurables en coste. La recomendación actual de OWASP (*Password Storage Cheat Sheet*) es:
 
@@ -101,11 +129,13 @@ Los algoritmos de hashing de contraseñas están diseñados para ser **deliberad
 
 > 🧑‍🏫 **Profesor:** buen momento para una demo mental rápida: *"SHA-256 puede calcular miles de millones de hashes por segundo en una GPU. Un hash de contraseñas bien configurado, unos pocos cientos por segundo."* La diferencia de escala es lo que hace memorable el concepto, no la definición formal. Si alguien viene de tutoriales con bcrypt: no está "mal", está "legado" — lo veréis en muchos proyectos existentes y no hay que migrarlo de un día para otro.
 
-### 3.3 Salt: por qué dos contraseñas iguales no dan el mismo hash
+### 3.2 Salt: por qué dos contraseñas iguales no dan el mismo hash
 
 Argon2 (igual que bcrypt) genera automáticamente un **salt** aleatorio distinto por cada hash y lo incrusta en el propio resultado. Así dos usuarios con la misma contraseña ("123456", por desgracia frecuente) tienen hashes distintos en la base de datos. Y es el salt lo que **inutiliza las tablas precalculadas** (rainbow tables): el atacante tendría que precalcular una tabla por cada salt, es decir, atacar cada hash por separado.
 
-### 3.4 Implementación (live-coding)
+Por lo mismo, **nunca comparéis con `===`** el hash de la contraseña recibida con el guardado: ni funcionaría (cada hash lleva su propio salt) ni es seguro. `argon2.verify` extrae el salt y los parámetros del hash guardado, recalcula y compara en tiempo constante.
+
+### 3.3 Implementación (code-along)
 
 ```bash
 npm install argon2
@@ -123,8 +153,6 @@ export const hashPassword = (plain: string) => argon2.hash(plain, { type: argon2
 
 export const verifyPassword = (plain: string, hash: string) => argon2.verify(hash, plain);
 ```
-
-**Nunca comparéis con `===`** el hash de la contraseña recibida con el guardado: ni funcionaría (cada hash lleva su propio salt, así que dos hashes de la misma contraseña son distintos) ni es seguro. `argon2.verify` extrae el salt y los parámetros del hash guardado, recalcula y compara en tiempo constante. Nunca comparéis hashes o tokens sensibles con `===` a mano.
 
 **El seed tenía contraseñas de mentira** (`hashed-password-placeholder`): con eso no se puede hacer login nunca. Lo actualizamos para que guarde hashes reales y añadimos los usuarios que necesitamos para probar roles y ownership:
 
@@ -170,7 +198,7 @@ npm run seed
 
 ---
 
-## 4. JWT: estructura, firma y configuración (20 min)
+## 4. JWT: estructura, payload y algoritmo (15 min)
 
 Un **JWT (JSON Web Token)** tiene 3 partes separadas por puntos, cada una en Base64URL:
 
@@ -183,7 +211,7 @@ eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiI0MiIsInJvbGUiOiJTVFVERU5UIn0.4f2a1c...
 - **Payload (claims)**: los datos — en nuestro caso `{ sub: "42", role: "STUDENT", iat: ..., exp: ... }`. Ojo: `sub` es un **string** por estándar (RFC 7519), aunque nuestro id sea un número.
 - **Signature**: firma criptográfica del header+payload con una clave secreta del servidor. Es lo que garantiza que el token no se ha modificado.
 
-### ⚠️ El malentendido más peligroso y más común: JWT no es secreto
+### 4.1 ⚠️ El malentendido más peligroso: JWT no es secreto
 
 **El payload NO está cifrado, solo codificado en Base64URL.** Cualquiera puede copiar un JWT y decodificar el payload en [jwt.io](https://jwt.io) o con `atob()` sin conocer la clave secreta. La firma garantiza **integridad** (que no se ha alterado), **no confidencialidad**.
 
@@ -193,16 +221,19 @@ eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiI0MiIsInJvbGUiOiJTVFVERU5UIn0.4f2a1c...
 
 **Efecto secundario de meter el rol en el token:** si un admin cambia el rol de un usuario, el token antiguo sigue diciendo el rol viejo **hasta que caduque** (15 min en nuestro caso). Es parte del precio de no consultar la base de datos en cada request.
 
-### Firma simétrica vs asimétrica (mención breve)
+### 4.2 Fijad siempre el algoritmo
 
-- **HS256** (simétrica): una sola clave secreta firma y verifica. Válido cuando el mismo servicio que emite el token también lo verifica — nuestro caso hoy.
-- **RS256** (asimétrica): clave privada firma, clave pública verifica. Se usa cuando varios microservicios necesitan verificar tokens sin tener la capacidad de emitirlos (solo el servicio de auth tiene la privada).
+**Al firmar y al verificar.** Si el servidor acepta "el algoritmo que diga el header", un atacante puede mandar un token con `alg: none` (sin firma) o jugar con la confusión entre algoritmos. `checks/s4.ts` lo prueba con un token `alg: none`.
 
-**Fijad siempre el algoritmo**, al firmar y al verificar. Si el servidor acepta "el algoritmo que diga el header", un atacante puede mandar un token con `alg: none` (sin firma) o jugar con la confusión entre algoritmos.
+*Mención:* hoy usamos **HS256** (simétrica: una sola clave secreta firma y verifica), válido cuando el mismo servicio emite y verifica. **RS256** (asimétrica: la privada firma, la pública verifica) tiene sentido cuando varios microservicios verifican tokens sin poder emitirlos.
 
-> 🧑‍🏫 **Profesor:** con que sepan que existe la alternativa asimétrica y cuándo tendría sentido (arquitectura de microservicios) es suficiente — no se implementa hoy. Lo de fijar el algoritmo sí: vuelve a salir en el ejercicio de IA y `checks/s4.sh` lo prueba con un token `alg: none`.
+> 🧑‍🏫 **Profesor:** de HS256/RS256 basta con que sepan que existe la alternativa y cuándo tendría sentido — no se implementa. Lo de fijar el algoritmo sí: vuelve a salir en el ejercicio de IA.
 
-### 4.1 La clave secreta va en variables de entorno, y se valida al arrancar (live-coding)
+---
+
+## 5. Secreto, registro y login (30 min, code-along)
+
+### 5.1 La clave secreta va en variables de entorno, y se valida al arrancar
 
 ```bash
 # Genera uno propio (el comando está también en .env.example)
@@ -234,11 +265,11 @@ export const config = envSchema.parse(process.env);
 
 `dotenv` se carga ahora aquí; `src/db.ts` deja de importar `dotenv/config` y usa `config.DATABASE_URL`.
 
-> 🧑‍🏫 **Profesor:** conecta con la sesión 1 — ya insistimos en que `.env` va en `.gitignore` desde el primer commit. Este es el motivo por el que importaba: si el `JWT_SECRET` se filtra en un repo público, cualquiera puede **firmar tokens válidos suplantando a cualquier usuario**, incluido un `ADMIN`. Es de los secretos más críticos de toda la aplicación. Demo rápida: borra `JWT_SECRET` del `.env`, arranca, y enseña que la app se niega a arrancar con un mensaje claro. El valor de ejemplo de `.env.example` (`CAMBIA-ESTO`) es corto a propósito: con él la app **tampoco arranca**, así que nadie se queda con un secreto público copiado del ejemplo. Que cada uno genere el suyo con el comando del propio fichero.
+> ⚠️ **A partir de aquí, sin un `JWT_SECRET` de ≥ 32 caracteres en `.env` no arranca nada** (ni `npm run dev` ni `npm run seed`, que también importa `db.ts`).
 
----
+> 🧑‍🏫 **Profesor:** conecta con la sesión 1 — ya insistimos en que `.env` va en `.gitignore` desde el primer commit. Este es el motivo por el que importaba: si el `JWT_SECRET` se filtra en un repo público, cualquiera puede **firmar tokens válidos suplantando a cualquier usuario**, incluido un `ADMIN`. Es de los secretos más críticos de toda la aplicación. Demo rápida: borra `JWT_SECRET` del `.env`, arranca, y enseña que la app se niega a arrancar con un mensaje claro. El valor de ejemplo de `.env.example` (`CAMBIA-ESTO`) es corto a propósito: con él la app **tampoco arranca**, así que nadie se queda con un secreto público copiado del ejemplo. Que cada uno genere el suyo con el comando del propio fichero — y comprueba con la mano levantada que todos arrancan antes de seguir.
 
-## 5. Endpoints de registro y login (30 min, live-coding)
+### 5.2 Registro y login
 
 ```bash
 npm install jsonwebtoken
@@ -312,13 +343,11 @@ export const authService = {
 };
 ```
 
-> 🧑‍🏫 **Profesor:** cuatro detalles con intención pedagógica, remárcalos en voz alta:
-> 1. **Login** devuelve el **mismo** `401 Invalid credentials` tanto si el email no existe como si la contraseña es incorrecta. Pregunta *"¿por qué no decir 'ese email no existe' para ayudar al usuario?"* → porque permite a un atacante enumerar qué emails están registrados (**user enumeration**).
-> 2. Pero el mensaje no basta: si el email no existe y no hashea nada, la respuesta llega en 1 ms en vez de en 50 ms, y **el tiempo** delata el email. Por eso verificamos contra `DUMMY_HASH`. `checks/s4.sh` mide los dos tiempos.
-> 3. **Register no hace lo mismo**, y hay que ser honestos: devuelve `409` si el email ya existe, así que sí permite enumerar. Es un trade-off de UX consciente; se mitiga con rate limiting (sesión 5) o con verificación por correo ("si el email es válido, te hemos enviado un enlace"). Se retoma en la sesión 5 dentro del OWASP Top 10.
-> 4. El `select` explícito evita devolver el hash: es más robusto que hacer destructuring después, porque el hash nunca sale de la base de datos.
+**Mención — user enumeration.** Login devuelve el **mismo** `401 Invalid credentials` tanto si el email no existe como si la contraseña es incorrecta, y tarda lo mismo gracias a `DUMMY_HASH`: así un atacante no puede averiguar qué emails están registrados. Register, en cambio, devuelve `409` si el email existe — trade-off de UX consciente que retomamos mañana en la sesión 5.
 
-**Controlador y rutas** (Express 5: si un handler `async` lanza, el error llega solo al `errorHandler` — no hace falta `try/catch` ni `asyncHandler`; eso era necesario en Express 4):
+> 🧑‍🏫 **Profesor:** pregunta *"¿por qué no decir 'ese email no existe' para ayudar al usuario?"* antes de dar la respuesta. Sin `DUMMY_HASH`, si el email no existe y no se hashea nada, la respuesta llega en 1 ms en vez de en 50 ms, y **el tiempo** delata el email; `checks/s4.ts` mide los dos tiempos. El `select` explícito de `register` evita devolver el hash: es más robusto que hacer destructuring después, porque el hash nunca sale de la base de datos. Todo esto es mención: no lo conviertas en un bloque propio.
+
+**Controlador y rutas** (recordatorio de la sesión 3: en Express 5 un handler `async` que lanza llega solo al `errorHandler`):
 
 ```ts
 // src/controllers/auth.controller.ts
@@ -374,7 +403,7 @@ curl -X POST http://localhost:3000/api/v1/auth/login \
 
 ---
 
-## 6. Middleware de autenticación: auditar código generado por IA (30 min)
+## 6. Middleware de autenticación: auditar código generado por IA (30 min, por parejas)
 
 Hoy no escribimos `requireAuth` desde cero: os damos uno que ha generado un asistente de IA (`s4-require-auth.ia.ts`, en el canal de la clase) con el prompt *"Middleware de Express que compruebe el JWT del header Authorization y deje el usuario en req.user. Que no rompa si algo falla."*
 
@@ -406,7 +435,7 @@ export function signToken(user: { id: number; role: string }) {
 }
 ```
 
-> 🧑‍🏫 **Profesor:** dinámica de la clave (`ia-review/CLAVE-PROFESOR.md`, S4): **12 min** auditoría por parejas → **13 min** corregir → **5 min** puesta en común proyectando la versión de referencia de abajo. Los 8 fallos esperados: (1) `jwt.decode` no comprueba la firma → cualquiera fabrica un token `ADMIN`; (2) `x-user-role` → escalada de privilegios con una cabecera; (3) `catch { next() }` es *fail-open*, debe ser *fail-closed* (401); (4) `|| 'secret'` → secreto público si falta la variable, debe fallar al arrancar (`config.ts`); (5) sin `algorithms` ni `algorithm`; (6) sin `expiresIn`, el token vale para siempre; (7) `sub: user.id` numérico; (8) `(req as any).user` sin validar el payload. Si una pareja encuentra 5 o más, va bien. Cierre: *"La IA no es el problema; el problema es aceptar código que no sabes revisar. Hoy habéis revisado."*
+> 🧑‍🏫 **Profesor:** dinámica de la clave (`ia-review/CLAVE-PROFESOR.md`, S4): **12 min** auditoría por parejas → **13 min** corregir → **5 min** puesta en común proyectando la versión de referencia de abajo. Los 8 fallos esperados: (1) `jwt.decode` no comprueba la firma → cualquiera fabrica un token `ADMIN`; (2) `x-user-role` → escalada de privilegios con una cabecera; (3) `catch { next() }` es *fail-open*, debe ser *fail-closed* (401); (4) `|| 'secret'` → secreto público si falta la variable, debe fallar al arrancar (`config.ts`); (5) sin `algorithms` ni `algorithm`; (6) sin `expiresIn`, el token vale para siempre; (7) `sub: user.id` numérico; (8) `(req as any).user` sin validar el payload. Si una pareja encuentra 5 o más, va bien. Si una pareja se atasca: *"¿qué hace exactamente `jwt.decode`?"*.
 
 **Versión de referencia:**
 
@@ -452,21 +481,22 @@ export function requireAuth(req: Request, _res: Response, next: NextFunction) {
 export const currentUserId = (req: Request) => Number(req.user!.sub);
 ```
 
-Fijaos en tres cosas:
+**La lección de este ejercicio:**
 
-- **Lanza** `UnauthorizedError` en vez de responder a mano: Express 5 lleva el error al `errorHandler` y la respuesta tiene el mismo formato que el resto de errores de la API.
-- **Fail-closed:** cualquier cosa rara (firma mala, caducado, `alg: none`, payload con forma inesperada) acaba en `401`.
+- **`decode` ≠ `verify`.** `jwt.decode` solo lee el payload (lo mismo que jwt.io); `jwt.verify` comprueba firma, caducidad y algoritmo. Usar `decode` para autenticar es aceptar cualquier token que alguien se invente.
+- **Fail-closed, no fail-open.** El prompt pedía *"que no rompa si algo falla"* y la IA obedeció: el `catch` deja pasar. En seguridad, ante cualquier cosa rara (firma mala, caducado, `alg: none`, payload con forma inesperada) la respuesta es `401`.
+- **Lanza** `UnauthorizedError` en vez de responder a mano: la respuesta tiene el mismo formato que el resto de errores de la API.
 - **`currentUserId(req)`** convierte `sub` a número en un solo sitio. Comparar `"42" === 42` da `false` sin ningún error: así es como se rompe un ownership en silencio.
 
-Si tu versión corregida difiere, alinéala con esta: la práctica y `checks/s4.sh` cuentan con ella.
+Si tu versión corregida difiere, alinéala con esta: la práctica y `checks/s4.ts` cuentan con ella (y es la que trae `s4-checkpoint`).
 
-> 🧑‍🏫 **Profesor:** error típico al probar: alguien copia el token con comillas incluidas desde la respuesta JSON del login, o le falta el prefijo `Bearer `. El mensaje `Missing or malformed token` sirve de pista rápida para depurar; el de token inválido, en cambio, es deliberadamente genérico.
+> 🧑‍🏫 **Profesor:** cierra la puesta en común con la lección de hoy, no con un discurso general sobre IA: *"`decode` lee, `verify` comprueba; y lo que no rompe, deja pasar"*. Error típico al probar: alguien copia el token con comillas incluidas desde la respuesta JSON del login, o le falta el prefijo `Bearer `. El mensaje `Missing or malformed token` sirve de pista rápida para depurar; el de token inválido, en cambio, es deliberadamente genérico.
 
 ---
 
-## 7. Autorización: RBAC y ownership (25 min)
+## 7. Autorización: RBAC y ownership (12 min code-along + 10 min)
 
-### 7.1 RBAC (Role-Based Access Control): middleware `requireRole` (live-coding)
+### 7.1 RBAC (Role-Based Access Control): middleware `requireRole` (code-along)
 
 ```ts
 // src/middlewares/require-role.ts
@@ -494,8 +524,10 @@ coursesRouter.post('/', requireAuth, requireRole('INSTRUCTOR', 'ADMIN'), validat
 coursesRouter.patch('/:id', requireAuth, requireRole('INSTRUCTOR', 'ADMIN'), validateBody(updateCourseSchema), coursesController.update);
 coursesRouter.delete('/:id', requireAuth, requireRole('INSTRUCTOR', 'ADMIN'), coursesController.remove);
 
-coursesRouter.post('/:id/enrollments', requireAuth, requireRole('STUDENT'), enrollmentsController.create);
+coursesRouter.post('/:id/enrollments', requireAuth, requireRole('STUDENT'), validateBody(createEnrollmentSchema), enrollmentsController.create);
 ```
+
+(La ruta de inscripciones todavía valida el `userId` del body con `createEnrollmentSchema`: lo quitamos en la práctica.)
 
 Nota el orden de los middlewares: `requireAuth` **antes** que `requireRole` — no se puede comprobar un rol sin saber antes quién es el usuario. Si alguien se olvida de `requireAuth`, `requireRole` responde `401`, no `403`: no sabemos quién eres, así que no podemos decir que "no tienes permiso".
 
@@ -511,6 +543,8 @@ curl -X POST http://localhost:3000/api/v1/courses \
   -H "Authorization: Bearer $TOKEN_LUIS" \
   -d '{"title":"Alumno","price":10}'
 ```
+
+**Aquí está `s4-checkpoint`:** config, seed con hashes, registro/login, `requireAuth`, `requireRole` y rutas de `/courses` protegidas. Todo lo que viene después es la práctica.
 
 ### 7.2 Ownership: RBAC no basta (exposición)
 
@@ -538,76 +572,72 @@ Lo que tiene que pasar en el servicio, para `updateCourse` **y** `deleteCourse`:
 
 Eso es lo que implementáis en la práctica.
 
-> 🧑‍🏫 **Profesor:** este es el segundo punto pedagógico central de la sesión (el primero fue hashing+salt). Insiste en la distinción: **RBAC responde "¿qué tipo de usuario eres?"**, **ownership responde "¿es este recurso tuyo?"**. Un fallo de ownership (permitir editar recursos ajenos) es una de las vulnerabilidades más comunes en APIs reales — tiene nombre propio en el OWASP API Top 10 (**Broken Object Level Authorization**, BOLA, la número 1) y se retoma explícitamente el martes. No proyectes todavía `getOwnedCourse`: se enseña en el cierre, después de la práctica.
+> 🧑‍🏫 **Profesor:** este es el segundo punto pedagógico central de la sesión (el primero fue hashing+salt). Insiste en la distinción: **RBAC responde "¿qué tipo de usuario eres?"**, **ownership responde "¿es este recurso tuyo?"**. Un fallo de ownership (permitir editar recursos ajenos) es una de las vulnerabilidades más comunes en APIs reales; mañana le ponemos nombre dentro del OWASP API Top 10. No proyectes todavía `getOwnedCourse`: se enseña en el cierre, después de la práctica.
 
 ---
 
-## 8. Refresh tokens, almacenamiento del token y OAuth2 (15 min, conceptual)
+## 8. Refresh tokens y OAuth2 (10 min, conceptual)
 
-> 🧑‍🏫 **Profesor:** esta sección es **conceptual**, no se implementa en este bloque. Si vas justo de tiempo, recorta aquí antes que en la práctica.
+> 🧑‍🏫 **Profesor:** sección **conceptual**, no se implementa en este bloque. Si vas justo de tiempo, recorta aquí antes que en la práctica.
 
-### 8.1 Por qué access tokens de vida corta
+**Refresh tokens.** Nuestro access token dura 15 minutos: si se roba, la ventana de abuso es pequeña (y un cambio de rol tarda como mucho eso en notarse). Para no obligar a hacer login cada 15 minutos se añade un **refresh token**: vida larga (días), solo sirve para pedir un access token nuevo, y por eso se protege más:
 
-Nuestro token dura 15 minutos. Si se roba, la ventana de abuso es pequeña (y un cambio de rol tarda como mucho eso en notarse). Pero eso obligaría al usuario a hacer login cada 15 minutos... salvo que añadamos un **refresh token**:
+- Viaja en una **cookie `httpOnly`** (`Secure`, `SameSite`), restringida a la ruta de refresh — JS no puede leerla.
+- Se guarda **hasheado** en la base de datos, para poder revocarlo (logout, robo) sin que una filtración de la DB los exponga.
+- Se **rota**: cada uso emite un refresh token nuevo e invalida el anterior. Si alguien reutiliza uno ya usado, es señal de robo y se revoca la familia entera.
 
-- **Access token**: vida corta (minutos), va en cada request en el header `Authorization`, contiene los claims de autorización.
-- **Refresh token**: vida larga (días), solo sirve para pedir un access token nuevo sin volver a meter la contraseña. Por eso se protege más:
-  - Viaja en una **cookie `httpOnly`** (`Secure`, `SameSite`), restringida a la ruta de refresh — JS no puede leerla.
-  - Se guarda **hasheado** en la base de datos, para poder revocarlo (logout, robo) sin que una filtración de la DB los exponga.
-  - Se **rota**: cada uso emite un refresh token nuevo e invalida el anterior. Si alguien reutiliza uno ya usado, es señal de robo y se revoca la familia entera.
+**OAuth2 (mención).** Cuando decís "Iniciar sesión con Google/GitHub", eso es **OAuth2** (concretamente el flujo *Authorization Code* con PKCE, normalmente con OpenID Connect encima): delegáis la autenticación a un proveedor externo en vez de gestionar contraseñas vosotros mismos. Lo mencionamos para que sepáis ubicarlo, no lo implementamos en este bloque.
 
-```
-// Esquema conceptual, no se implementa en este bloque
-POST /api/v1/auth/refresh        (cookie httpOnly: refreshToken=...)
-→ Busca el hash del refresh token en la DB y comprueba que no está revocado ni caducado
-→ Lo invalida y emite uno nuevo (rotación) en la cookie
-→ Devuelve un access token nuevo en el body
-```
-
-### 8.2 ¿Dónde se guarda el token en el cliente?
-
-| Opción | Riesgo principal |
-|---|---|
-| `localStorage` | Cualquier script de la página puede leerlo: un XSS se lleva el token |
-| Cookie `httpOnly` + `Secure` + `SameSite` | JS no puede leerla (mitiga el robo por XSS); al enviarse sola, hay que pensar en CSRF — `SameSite` lo mitiga en gran parte |
-
-OWASP se inclina por la **cookie `httpOnly` + `SameSite`** frente a `localStorage`. Ninguna opción arregla un XSS (el script puede seguir haciendo peticiones en nombre del usuario), pero la cookie evita que el token salga de la página.
-
-> 🧑‍🏫 **Profesor:** no lo vendas como "problema resuelto", pero sí deja clara la preferencia. Anuncia explícitamente: *"el martes dedicamos un rato a cookie `httpOnly`/`SameSite` frente a `localStorage` y vemos qué es CSRF en un par de minutos — hoy solo necesitáis saber que la elección de dónde guardar el token no es neutra"*.
-
-### 8.3 OAuth2 (mención)
-
-Cuando decís "Iniciar sesión con Google/GitHub", eso es **OAuth2** (concretamente el flujo *Authorization Code* con PKCE, normalmente con OpenID Connect encima): delegáis la autenticación a un proveedor externo en vez de gestionar contraseñas vosotros mismos. Es un protocolo distinto y más complejo que lo de hoy — lo mencionamos para que sepan ubicarlo, no lo implementamos en este bloque.
+Dónde guardar el token en el cliente lo vemos mañana en la sesión 5.
 
 ---
 
-## 9. Práctica: ownership y verificación (35 min)
+## 9. Práctica: ownership e inscripciones (46 min)
 
-**Punto de partida:** lo hecho en clase (seed con hashes, `config.ts`, register/login, `requireAuth`, `requireRole` y rutas de `/courses` protegidas). Si algo no te funciona, compara con los fragmentos de este documento.
+**Punto de partida:** lo hecho en clase, que es exactamente `s4-checkpoint`. **Si algo de la cadena no te funciona, no lo depures ahora: salta al checkpoint.**
 
-**Enunciado para el alumno:**
+```bash
+# guarda antes lo tuyo con un commit en tu rama
+git checkout s4-checkpoint
+npm install
+npx prisma migrate reset --force
+npx prisma generate
+npm run seed
+npm run dev                  # deja la API arrancada
+
+# en otra terminal
+npx tsx checks/s4.ts         # → 12 ok, 7 fallos
+```
+
+> ⚠️ **Necesitas un `JWT_SECRET` válido (≥ 32 caracteres) en `.env`** o no arranca ni la API ni el seed (§5.1).
+
+Con `s4-checkpoint` el script da **12 ok, 7 fallos**: los 12 que pasan son lo que hemos hecho juntos; los 7 que fallan son justo esta práctica. `s4-checkpoint` todavía tiene las versiones de la sesión 3 de: `createCourseSchema` con `instructorId` en el body, el servicio de cursos sin ownership, el controlador de cursos, las inscripciones con `userId` en el body (`enrollment.schema.ts`) y la ruta de usuarios sin `requireAuth`.
+
+Si has seguido en tu propia rama y te funciona todo, quédate en ella y tráete solo el script: `git checkout s4-checkpoint -- checks`.
+
+**Enunciado:**
 
 1. **`instructorId` sale del body.** Quítalo de `createCourseSchema` (y el `.omit()` de `updateCourseSchema` ya no hace falta). En `coursesController.create`, ponlo desde el usuario autenticado con `currentUserId(req)`. El tipo `CreateCourseInput` pasa a ser el del schema `& { instructorId: number }`.
-2. **Ownership en el servicio.** `updateCourse(courseId, actor, data)` y `deleteCourse(courseId, actor)` solo permiten al instructor dueño o a un `ADMIN` (`404` si no existe, `403` si no es tuyo). Pista: una función privada que cargue el curso y compruebe permisos, reutilizada por las dos. Pasa el `actor` desde el controlador con `actorOf(req)`.
+2. **Ownership en el servicio.** `updateCourse(courseId, actor, data)` y `deleteCourse(courseId, actor)` solo permiten al instructor dueño o a un `ADMIN` (`404` si no existe, `403` si no es tuyo). Pista: una función privada `getOwnedCourse(courseId, actor)` que cargue el curso y compruebe permisos (los 3 pasos de §7.2), reutilizada por las dos. Pasa el `actor` desde el controlador con `actorOf(req)`.
 3. **Inscripciones del usuario autenticado.** `enrollmentsController.create` usa `currentUserId(req)` en vez de `req.body.userId`; borra `enrollment.schema.ts` y su `validateBody` en la ruta.
-4. **`GET /users/:id/enrollments`**: añade `requireAuth`. Solo eso — **no** compruebes todavía que el `:id` sea el tuyo (lo dejamos abierto a propósito para la sesión 5; deja un comentario que lo diga).
+4. **`GET /users/:id/enrollments`**: añade `requireAuth`. Solo eso — **no** compruebes todavía que el `:id` sea el tuyo (lo dejamos abierto a propósito para la sesión 5; deja un comentario que lo diga). El script no comprueba este paso: pruébalo tú, sin token debe dar `401`.
 5. **Verifica** con la API arrancada (`npm run dev`) y el seed recién ejecutado:
 
 ```bash
-bash checks/s4.sh
+npx tsx checks/s4.ts
 ```
 
-El script registra un usuario, prueba login (incluido el tiempo con email inexistente), un token `alg: none`, que `instructorId: 999` en el body se ignora, `PATCH`/`DELETE` del curso de Marta con el token de Pablo (`403`), de Marta (`200`) y del ADMIN (`200`), e inscripción como STUDENT (`201`) e INSTRUCTOR (`403`).
+El script registra un usuario, prueba login (incluido el tiempo con email inexistente), un token `alg: none`, que el `instructorId` del curso creado es el del token, `PATCH` del curso con el token de Pablo (`403`), de Marta (`200`) y del ADMIN (`200`), inscripción como STUDENT (`201`) e INSTRUCTOR (`403`), y `DELETE` con el token de Pablo (`403`).
 
-**Criterio de "hecho":** `bash checks/s4.sh` termina con **`19 ok, 0 fallos`**.
+**Criterio de "hecho":** `npx tsx checks/s4.ts` termina con **`19 ok, 0 fallos`**.
 
-> 🧑‍🏫 **Profesor:** `checks/s4.sh` no está en `s4-start`: compártelo en el canal al empezar la práctica. Los fallos más frecuentes, en orden: (a) olvidar `npm run seed` después de cambiarlo → los logins devuelven `401` y fallan casi todos los checks; (b) comparar `course.instructorId === req.user.sub` (número contra string) → el dueño recibe `403` — si alguien lo tiene, es el momento de volver a `currentUserId`; (c) ownership solo en `update` y no en `delete` → falla el último check; (d) `instructorId` sigue en el schema → el check "instructorId lo pone el servidor" falla o el POST da 400. Si van muy justos, prioriza los pasos 1 y 2: son el punto pedagógico más importante de hoy.
+> 🧑‍🏫 **Profesor:** `checks/s4.ts` viene en `s4-checkpoint` (no en `s4-start`); es TypeScript, así que funciona igual en Windows. Los 7 fallos del checkpoint caen en cascada del `POST /courses` como INSTRUCTOR, que da `400` mientras `instructorId` siga siendo obligatorio en el schema: en cuanto hacen el paso 1, varios se ponen en verde a la vez — buen refuerzo para el alumno medio. Fallos más frecuentes, en orden: (a) olvidar `npm run seed` o no tener `JWT_SECRET` → los logins fallan y el script se para; (b) comparar `course.instructorId === req.user.sub` (número contra string) → el dueño recibe `403` — si alguien lo tiene, es el momento de volver a `currentUserId`; (c) ownership solo en `update` y no en `delete` → falla el último check; (d) `instructorId` sigue en el schema → el POST da 400. Si van muy justos, prioriza los pasos 1 y 2: son el punto pedagógico más importante de hoy.
 
 ---
 
-## 10. Cierre y adelanto de la sesión 5 (10 min)
+## 10. Cierre y adelanto de la sesión 5 (12 min)
 
-**Solución de referencia del ownership** (se proyecta ahora; la rama `s4-end` se publica al terminar la sesión):
+**Solución de referencia del ownership** (se proyecta ahora; la rama `s4-end` se publica al terminar la sesión). La pieza que hay que llevarse es `getOwnedCourse`: una función privada del servicio que concentra la regla "existe y es tuyo (o eres ADMIN)". La reutilizan `updateCourse` y `deleteCourse`, así que es imposible acordarse del ownership en una y olvidarlo en la otra. Y compara `course.instructorId` con `actor.id`, que ya es número gracias a `currentUserId`:
 
 ```ts
 // src/services/courses.service.ts (fragmento)
@@ -654,17 +684,17 @@ Resumen pedido a los alumnos:
 - Por qué el payload de un JWT no es un lugar seguro para datos sensibles, y por qué se fija el algoritmo.
 - Diferencia entre RBAC y ownership, con un ejemplo propio.
 
-**Adelanto sesión 5 (1 dic):** hoy hemos dejado varias cosas a medias a propósito — register revela emails (user enumeration), `GET /users/:id/enrollments` deja ver las inscripciones de cualquiera (BOLA), y dónde guardar el token. Mañana las formalizamos dentro del **OWASP API Security Top 10**, cerramos ese BOLA, comparamos cookie `httpOnly`/`SameSite` frente a `localStorage` (con una mención breve a CSRF) y añadimos hardening general (Helmet, CORS, rate limiting) para dejar la API lista para un entorno real.
+**Adelanto sesión 5 (mañana, 1 dic):** hoy hemos dejado varias cosas a medias a propósito — register revela emails (user enumeration), `GET /users/:id/enrollments` deja ver las inscripciones de cualquiera, y dónde guardar el token en el cliente. Mañana las formalizamos dentro del **OWASP API Security Top 10**, cerramos ese agujero, comparamos cookie `httpOnly` frente a `localStorage` y añadimos hardening general (Helmet, CORS, rate limiting). No hay deberes: si no terminaste la práctica, mañana se parte de `s5-start`.
 
 ---
 
 ## Checklist de materiales para el profesor (antes de la sesión)
 
-- [ ] Repo `academia-api` con `s4-start` publicada a los alumnos y `s4-end` preparada para publicar al cierre; `bash checks/s4.sh` en verde (19/19) contra `s4-end` en tu máquina
+- [ ] Repo `academia-api` distribuido a los alumnos (GitHub o zip, **pendiente de decidir**) con `s4-start` y `s4-checkpoint`; `s4-end` preparada para publicar al cierre
+- [ ] Verificado en tu máquina: `npx tsx checks/s4.ts` da `12 ok, 7 fallos` en `s4-checkpoint` y `19 ok, 0 fallos` en `s4-end`
+- [ ] `.env` propio con un `JWT_SECRET` de ≥ 32 caracteres (y `.env.example` con el comando para generarlo, sin el valor real)
 - [ ] `npm install argon2` probado en tu máquina con npm 11 (aviso de install script bloqueado = normal)
 - [ ] `ia-review/s4-require-auth.ia.ts` listo para pegar en el canal + `CLAVE-PROFESOR.md` (S4) a mano
-- [ ] `checks/s4.sh` listo para compartir en el canal al empezar la práctica
 - [ ] Ejemplo de JWT ya generado para pegar en jwt.io en la demo en vivo (sección 4)
 - [ ] Seed con hashes probado: `marta@`/`pablo@` (INSTRUCTOR), `luis@`/`sara@`/`omar@` (STUDENT), `admin@` (ADMIN), todos `@academia.dev` con `Passw0rd!`
 - [ ] Comandos `curl` de la sección 7.1 preparados (con `-H "Content-Type: application/json"`) y tokens de Luis, Marta y Pablo a mano
-- [ ] `.env.example` con `JWT_SECRET` y el comando para generarlo (sin el valor real, claro)

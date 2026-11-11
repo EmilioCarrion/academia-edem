@@ -6,24 +6,31 @@
 
 > Convención del documento: el contenido normal es lo que ve el alumno (teoría, código, ejercicios). Los bloques marcados con `🧑‍🏫 Profesor` son notas solo para ti: timing, qué remarcar, preguntas para lanzar, errores típicos.
 
+> **Carga de la sesión**
+>
+> - **Conceptos core (6):** ORM y cuándo NO usarlo · TypeScript mínimo · `schema.prisma` y modelos · la relación 1:N y sus dos lados · `migrate dev` + `generate` · CRUD con Prisma Client.
+> - **Solo mención** (una línea, no se evalúa): panorama de ORMs, `Decimal` para dinero, Prisma Studio, `migrate deploy`, las *skills* para agentes que deja `prisma init`.
+> - **Manos al teclado:** 130 de 240 min (**54 %**), más 10 min de revisión de código en parejas. Ningún tramo expositivo pasa de 15 min.
+> - **Práctica:** 55 min. Mínimo: extender el schema + migración + seed idempotente. Sin deberes.
+
 ---
 
 ## Objetivos de la sesión
 
 Al terminar, el alumno debe ser capaz de:
 
-1. Explicar qué es un ORM y qué problema resuelve frente a SQL puro.
-2. Justificar cuándo usar un ORM y cuándo NO (trade-offs).
-3. Configurar Prisma 7 en un proyecto Node/TypeScript contra PostgreSQL.
-4. Definir modelos en `schema.prisma`, generar migraciones y el cliente.
-5. Hacer operaciones CRUD básicas con Prisma Client.
-6. Revisar código CRUD generado por IA y detectar por qué no funciona con su versión.
+1. Explicar qué es un ORM y justificar cuándo NO usarlo.
+2. Leer y escribir el TypeScript mínimo del bloque: tipos, `async`/`await` e imports con `.js`.
+3. Definir modelos en `schema.prisma`: campos, tipos, `@id`, `@unique` y enums.
+4. Modelar una relación 1:N con sus dos lados.
+5. Aplicar cambios de schema con `migrate dev` + `generate` y leer el SQL generado.
+6. Hacer CRUD con Prisma Client, revisando el código que genera una IA.
 
 **Proyecto guía del bloque:** vamos a construir **AcademIA**, una plataforma simple de cursos online (usuarios, cursos, inscripciones). Este mismo dominio se usará en las 5 sesiones del bloque y en la sesión de testing, así que lo que se monte hoy se reutiliza hasta diciembre.
 
-> 🧑‍🏫 **Profesor:** deja esto muy claro al principio — "lo que hagáis hoy no se tira, es la base del resto del bloque". Sube el nivel de atención en el setup porque si alguien se queda atascado en Docker/Prisma hoy, arrastra el problema 5 sesiones.
+> 🧑‍🏫 **Profesor:** deja esto muy claro al principio — "lo que hagáis hoy no se tira, es la base del resto del bloque". Pero quita también el miedo: si alguien se queda atrás, hay ramas de rescate (ver §9), nadie arrastra un setup roto 5 sesiones.
 
-> 🧑‍🏫 **Profesor:** existe un repo de referencia `academia-api` con una rama por sesión: `sN-start` (punto de partida) y `sN-end` (solución). Hoy se parte de cero (`s1-start` solo tiene el README) y `s1-end` se destapa al cierre. Quien se quede atrás puede engancharse el miércoles con `git checkout s2-start` (ver §9). El repo es **privado por ahora**: cómo se distribuye a los alumnos está pendiente de cerrar con coordinación.
+> 🧑‍🏫 **Profesor:** el repo de referencia `academia-api` tiene tres ramas por sesión: `sN-start` (punto de partida), `sN-checkpoint` (lo hecho en clase justo antes de la práctica) y `sN-end` (solución). Hoy los alumnos **clonan** el repo y parten de `s1-start` (solo tiene el README), trabajando en su propia rama. `s1-checkpoint` = setup + `User` y `Course` con `level` + migración `init` + `src/db.ts` + `src/crud.ts` (sin `published`, sin `Category`, sin seed): es la puerta de entrada a la práctica para quien se atascó en el setup. `s1-end` se destapa al cierre. **Distribución pendiente con coordinación:** acceso al repo en GitHub o un zip de cada rama en el campus; ten preparadas las dos opciones.
 
 ---
 
@@ -35,39 +42,42 @@ Enviar esto por el canal de la clase 2-3 días antes:
 - **Docker Desktop** instalado y arrancando → comprobad `docker --version`
 - Descargad ya la imagen de PostgreSQL (pesa, mejor en casa que con la wifi de clase): `docker pull postgres:16`
 - **git** instalado
+- Acceso al repo `academia-api` (GitHub) o el zip de la rama `s1-start` descargado del campus
 - Extensión de VS Code: **Prisma** (`Prisma.prisma`)
-- Cliente de DB opcional para inspección visual: TablePlus / DBeaver / pgAdmin (no obligatorio, usaremos Prisma Studio)
+- Cliente de DB opcional para inspección visual: TablePlus / DBeaver / pgAdmin (no obligatorio)
 
-> 🧑‍🏫 **Profesor:** manda un mensaje el día antes pidiendo que confirmen `node --version` (≥ 24), `docker --version` y que el `docker pull postgres:16` terminó. Cada minuto de setup roto en clase es un minuto menos de contenido.
+> 🧑‍🏫 **Profesor:** manda un mensaje el día antes pidiendo que confirmen `node --version` (≥ 24), `docker --version` y que el `docker pull postgres:16` terminó. Cada minuto de setup roto en clase es un minuto menos de práctica. A quien Docker no le funcione en casa, dile que no se agobie: en clase hay plan B (§3.3).
 
 ---
 
 ## Timing de la sesión (240 min)
 
-| Hora | Duración | Bloque |
-|---|---|---|
-| 15:30–15:40 | 10 min | Bienvenida y contexto: ¿por qué un ORM ahora? |
-| 15:40–16:00 | 20 min | ¿Qué es un ORM? |
-| 16:00–16:10 | 10 min | Panorama de ORMs en Node (comparativa) |
-| 16:10–16:40 | 30 min | Setup: PostgreSQL con Docker + Prisma 7 init |
-| 16:40–16:50 | 10 min | TypeScript mínimo |
-| 16:50–17:05 | 15 min | ☕ Descanso |
-| 17:05–17:35 | 30 min | `schema.prisma`: modelos y tipos |
-| 17:35–18:05 | 30 min | Migraciones, `prisma generate` y Prisma Studio |
-| 18:05–18:35 | 30 min | Prisma Client: CRUD revisando código generado por IA |
-| 18:35–18:45 | 10 min | ☕ Descanso |
-| 18:45–19:20 | 35 min | Práctica guiada: modelar AcademIA |
-| 19:20–19:30 | 10 min | Cierre, dudas, adelanto sesión 2 |
+| Hora | Duración | Bloque | Manos al teclado |
+|---|---|---|---|
+| 15:30–15:40 | 10 min | Bienvenida, proyecto guía y clonar el repo | 5 min |
+| 15:40–15:55 | 15 min | ¿Qué es un ORM y cuándo NO usarlo? | — |
+| 15:55–16:30 | 35 min | Setup: PostgreSQL (Docker o plan B) + Prisma 7 + primer commit | 30 min |
+| 16:30–16:40 | 10 min | TypeScript mínimo | 5 min |
+| 16:40–16:55 | 15 min | ☕ Descanso | — |
+| 16:55–17:20 | 25 min | `schema.prisma`: modelos, enums y la relación 1:N (+ micro-ejercicio 1) | 10 min |
+| 17:20–17:40 | 20 min | `migrate dev` + `generate` (+ micro-ejercicio 2: leer el SQL) | 10 min |
+| 17:40–18:15 | 35 min | Prisma Client: CRUD revisando código generado por IA | 15 min (+ 10 de revisión en parejas) |
+| 18:15–18:25 | 10 min | ☕ Descanso | — |
+| 18:25–19:20 | 55 min | Práctica: extender el schema + seed idempotente | 55 min |
+| 19:20–19:30 | 10 min | Cierre, cómo recuperarse, adelanto sesión 2 | — |
+| | **240 min** | | **130 min (54 %)** |
+
+> 🧑‍🏫 **Profesor:** el reparto expositivo/manos de cada bloque está en su nota de timing. Regla de la sesión: ningún tramo de más de 15 minutos hablando tú sin que ellos toquen el teclado.
 
 ---
 
-## 1. Bienvenida y contexto (10 min)
+## 1. Bienvenida, proyecto guía y punto de partida (10 min)
 
 Hasta ahora en el módulo de fundamentos habéis trabajado con SQL directo (`SELECT`, `INSERT`, joins a mano) y con MongoDB (driver nativo o Mongoose). Hoy damos un paso más: en el mundo real, la mayoría de backends en Node no escriben SQL a mano para el día a día — usan un **ORM**.
 
 > 🧑‍🏫 **Profesor:** arranca con una pregunta abierta, no con la definición. *"¿Quién ha escrito ya una query con 3 JOINs a mano? ¿Cómo de cómodo os sentisteis manteniendo eso cuando cambiaba el modelo de datos?"* Deja que se quejen un poco de lo tedioso que es mantener SQL a mano y de ahí conecta con "para eso existen los ORMs".
 
-> 🧑‍🏫 **Profesor:** confirma con el profesor del bloque Node si vieron MongoDB con el driver nativo o con Mongoose, y ajusta esta frase y la fila de Mongoose de §3.
+> 🧑‍🏫 **Profesor:** confirma con el profesor del bloque Node si vieron MongoDB con el driver nativo o con Mongoose, y ajusta esta frase y la fila de Mongoose de §2.
 
 Ejemplo rápido para poner en contexto (no se ejecuta, solo se muestra):
 
@@ -83,9 +93,23 @@ const published = await prisma.course.findMany({ where: { published: true } });
 
 Misma información, pero la segunda versión es type-safe, autocompletada por el editor, y si cambias el schema, TypeScript te avisa de lo que rompes.
 
+### Vuestro punto de partida: el repo `academia-api`
+
+Clonad el repo de referencia en la rama `s1-start` (solo tiene un README) y cread vuestra propia rama de trabajo:
+
+```bash
+git clone -b s1-start <URL-del-repo> academia-api
+cd academia-api
+git switch -c mi-trabajo
+```
+
+Sin acceso a GitHub: descargad el zip de `s1-start` del campus, descomprimidlo como `academia-api`, entrad en la carpeta y haced `git init && git add . && git commit -m "s1-start"`.
+
+> 🧑‍🏫 **Profesor:** 5 primeros minutos de charla, 5 de clonar (que lo hagan mientras sigues hablando si va rápido). Lo importante de clonar y no hacer `git init` desde cero: las ramas de rescate (`s1-checkpoint`, `s2-start`…) ya están en su repo, así que recuperarse es un `git checkout` (§9). La `<URL-del-repo>` depende de lo que se cierre con coordinación.
+
 ---
 
-## 2. ¿Qué es un ORM? (20 min)
+## 2. ¿Qué es un ORM y cuándo NO usarlo? (15 min)
 
 **ORM = Object-Relational Mapping.** Es una capa que traduce entre:
 
@@ -112,9 +136,9 @@ En lugar de escribir SQL, describes tus datos como **modelos** y el ORM genera l
 
 **Pregunta para lanzar a clase:** *"¿Un ORM os protege de inyección SQL al 100%?"* → Respuesta: no del todo, si usas queries raw dentro del ORM (`$queryRawUnsafe` en Prisma) el riesgo vuelve. Se retoma en la sesión 5 (seguridad).
 
----
+### Mención: panorama de ORMs/query builders en Node
 
-## 3. Panorama de ORMs/query builders en Node (10 min)
+Para situaros en el mercado, no hay que memorizarlo:
 
 | Herramienta | Tipo | Puntos fuertes | Cuándo se usa |
 |---|---|---|---|
@@ -125,26 +149,28 @@ En lugar de escribir SQL, describes tus datos como **modelos** y el ORM genera l
 | **Knex** | Query builder | Solo construcción de queries, sin modelado | Cuando quieres control total del SQL |
 | **Mongoose** | ODM (no relacional) | Modelos y validación sobre MongoDB | Bases de datos documentales |
 
-**Por qué Prisma en este curso:** es de los más pedidos en ofertas Node/TS, el schema declarativo + cliente autogenerado + Prisma Studio reduce fricción para aprender el concepto de ORM, y las migraciones son de primera clase.
+**Por qué Prisma en este curso:** es de los más pedidos en ofertas Node/TS, el schema declarativo + cliente autogenerado reduce fricción para aprender el concepto de ORM, y las migraciones son de primera clase.
 
-> 🧑‍🏫 **Profesor:** 10 minutos, no más: es contexto de mercado, no hay que memorizarlo. Si alguien pregunta "¿y por qué no Drizzle?", respuesta honesta: es una alternativa muy válida y más ligera, pero Prisma tiene mejor curva de aprendizaje para quien empieza.
+> 🧑‍🏫 **Profesor:** una slide, dos minutos como mucho. Si alguien pregunta "¿y por qué no Drizzle?", respuesta honesta: es una alternativa muy válida y más ligera, pero Prisma tiene mejor curva de aprendizaje para quien empieza.
 
 ---
 
-## 4. Setup: PostgreSQL con Docker + Prisma 7 init (30 min)
+## 3. Setup: PostgreSQL + Prisma 7 (35 min)
 
-### 4.1 Crear el proyecto y el repo git
+> 🧑‍🏫 **Profesor:** 5 min tuyos repartidos, 30 de ellos tecleando a la vez que tú en pantalla. Todo el mundo sale de aquí con la DB levantada, Prisma inicializado y el primer commit hecho. Si a alguien se le atasca, que no se descuelgue: puede engancharse a la práctica desde `s1-checkpoint` (§8).
+
+### 3.1 Convertir el repo en un proyecto Node
+
+Dentro de `academia-api` (el repo que acabáis de clonar):
 
 ```bash
-mkdir academia-api && cd academia-api
-git init
 npm init -y
 npm pkg set type=module
 ```
 
 `"type": "module"` es obligatorio: Prisma 7 genera el cliente como ES modules.
 
-### 4.2 Levantar PostgreSQL con Docker Compose
+### 3.2 Levantar PostgreSQL con Docker Compose
 
 Crear `docker-compose.yml` en la raíz del proyecto:
 
@@ -182,7 +208,26 @@ El `healthcheck` con `pg_isready` es lo que hace que `docker compose ps` diga `h
 
 > 🧑‍🏫 **Profesor:** usamos `postgres:16` a propósito. La última es la 18, pero cambia la ruta del volumen (`/var/lib/postgresql`); si alguien sube de versión por su cuenta, que sepa que el `volumes:` también cambia.
 
-### 4.3 Instalar dependencias (Prisma 7 fijado)
+### 3.3 Plan B: si Docker no arranca
+
+Prisma 7 trae un Postgres local que no necesita Docker:
+
+```bash
+npx prisma dev --name academia --detach
+npx prisma dev ls
+```
+
+La primera vez descarga lo que necesita (hace falta internet). `npx prisma dev ls` imprime la URL TCP de la base de datos, algo como:
+
+```
+postgres://postgres:postgres@localhost:51214/template1?sslmode=disable
+```
+
+Esa URL es vuestro `DATABASE_URL` en `.env` (§3.5), en lugar de la de Docker. Con ella funcionan migraciones, seed, CRUD y todo lo que haremos en el bloque, hasta los tests de la sesión 6. La única excepción es la demo de carrera de la sesión 2: este Postgres serializa las conexiones y la carrera no se reproduce (la veréis en la pantalla del profesor).
+
+> 🧑‍🏫 **Profesor:** regla de clase: **si Docker no arranca en 5 minutos, plan B. No depuréis Docker en clase.** Se arregla después en el canal de dudas o 15 min antes de la próxima sesión. Verificado contra el repo de referencia (11 nov 2026): migraciones, seed, CRUD, API, script de comprobación y suite de tests de la S6. NO sirve para la demo de carrera de la S2.
+
+### 3.4 Instalar dependencias (Prisma 7 fijado)
 
 ```bash
 npm i -D prisma@7 typescript tsx @types/node
@@ -196,7 +241,7 @@ npm i @prisma/client@7 @prisma/adapter-pg pg dotenv
 
 > 🧑‍🏫 **Profesor:** dos avisos que van a salir y no son errores. (1) npm 11 bloquea por defecto los scripts de instalación de las dependencias y muestra avisos de "allow-scripts": para este stack es inocuo, `migrate`, `generate`, `tsx` (y `argon2` en la sesión 4) funcionan igual. (2) `npm i typescript` instala TypeScript 7; para nosotros es transparente.
 
-### 4.4 Inicializar Prisma
+### 3.5 Inicializar Prisma
 
 ```bash
 npx prisma init --datasource-provider postgresql
@@ -218,6 +263,8 @@ En `.env` (y copia el mismo contenido a `.env.example`, que sí se sube a git co
 DATABASE_URL="postgresql://academia:academia@localhost:5432/academia"
 ```
 
+Con el plan B, en `.env` va la URL que imprimió `npx prisma dev ls`; `.env.example` se queda con la de Docker.
+
 `prisma7.config.ts` (generado; no hace falta tocarlo):
 
 ```ts
@@ -235,9 +282,11 @@ export default defineConfig({
 });
 ```
 
-> 🧑‍🏫 **Profesor:** `prisma init` también deja en el proyecto carpetas de *skills* para agentes de IA (`.claude/`, `.agents/`, `.windsurf/`, `skills-lock.json`). Úsalo para el hilo de IA: *"vuestras herramientas ya escriben instrucciones para agentes en vuestro repo: miradlas antes de commitearlas"*. Abrid una en clase, leedla, y decidid. En el repo de referencia se borraron: `rm -rf .claude .agents .windsurf skills-lock.json`.
+**Mención:** `prisma init` también deja carpetas de *skills* para agentes de IA (`.claude/`, `.agents/`, `.windsurf/`, `skills-lock.json`). Son instrucciones que leerá vuestro asistente: miradlas antes de commitearlas. En el repo de referencia se borraron: `rm -rf .claude .agents .windsurf skills-lock.json`.
 
-### 4.5 `.gitignore` y primer commit
+> 🧑‍🏫 **Profesor:** lo de las *skills*, una frase y seguir: *"vuestras herramientas ya escriben instrucciones para agentes en vuestro repo: miradlas antes de commitearlas"*. No abras el debate aquí; el hilo de IA de hoy es la revisión de código de §7.
+
+### 3.6 `.gitignore` y primer commit
 
 Comprobad que el `.gitignore` generado contiene al menos:
 
@@ -254,11 +303,11 @@ git status          # .env NO debe aparecer en la lista
 git commit -m "Setup inicial: Postgres + Prisma 7"
 ```
 
-> 🧑‍🏫 **Profesor:** buenas prácticas desde ya, aunque la sesión de seguridad sea en diciembre: `.env` fuera de git desde el primer commit. Pídeles que lo comprueben en vivo con `git status` antes de hacer el commit; si `.env` aparece, se para todo hasta arreglarlo.
+> 🧑‍🏫 **Profesor:** buenas prácticas desde ya, aunque la sesión de seguridad sea en diciembre: `.env` fuera de git desde el primer commit. Pídeles que lo comprueben en vivo con `git status` antes de hacer el commit; si `.env` aparece, se para todo hasta arreglarlo. El commit va a su rama `mi-trabajo`, no a `s1-start`.
 
 ---
 
-## 5. TypeScript mínimo (10 min)
+## 4. TypeScript mínimo (10 min)
 
 Lo justo para leer y escribir el código de este bloque. Configuración (`tsconfig.json` en la raíz):
 
@@ -294,11 +343,13 @@ Cinco ideas que vais a ver hoy:
 4. **ES modules con extensión `.js`**: con `NodeNext`, los imports relativos llevan `.js` aunque el archivo sea `.ts` → `import { prisma } from './db.js';`. Es el error número uno del primer día.
 5. **Ejecutar vs comprobar**: `npx tsx src/archivo.ts` ejecuta (no comprueba tipos); `npm run typecheck` comprueba tipos (no ejecuta).
 
-> 🧑‍🏫 **Profesor:** **pendiente de confirmar con coordinación** si han visto TypeScript en el bloque Node. Si ya lo dominan, reduce esto a los puntos 4 y 5 (los que más se atascan) y regala los minutos al setup. Si no lo han visto, no profundices más: el tipado lo irán absorbiendo leyendo lo que genera Prisma.
+> 🧑‍🏫 **Profesor:** 5 min tuyos con las cinco ideas, 5 suyos creando `tsconfig.json` y el script. Diseñado para quien no ha visto TypeScript (el caso más probable). **Pendiente de confirmar con coordinación** si lo vieron en el bloque Node: si ya lo dominan, reduce esto a los puntos 4 y 5 (los que más se atascan) y regala los minutos a la práctica. Si no lo han visto, no profundices más: el tipado lo irán absorbiendo leyendo lo que genera Prisma.
 
 ---
 
-## 6. `schema.prisma`: modelos y tipos (30 min)
+## 5. `schema.prisma`: modelos y tipos (25 min)
+
+> 🧑‍🏫 **Profesor:** reparto aproximado: 10 min explicando `User` y campo a campo → 7 min en los que ellos escriben `User`, `Course` y los enums en su `schema.prisma` → 5 min de los dos lados de la relación y `Decimal` → micro-ejercicio 1 (3 min).
 
 Estructura base del archivo (generada por `prisma init`):
 
@@ -313,7 +364,7 @@ datasource db {
 }
 ```
 
-Dos cambios respecto a lo que veréis en tutoriales antiguos (Prisma ≤ 6):
+Dos cambios respecto a lo que veréis en tutoriales antiguos (Prisma ≤ 6), y en mucho código que genera la IA:
 
 - El generator es `prisma-client` y escribe el cliente en `generated/prisma` (dentro de vuestro proyecto, ignorado en git), no en `node_modules`.
 - El `datasource` ya no lleva `url`: la URL vive en `prisma7.config.ts`.
@@ -370,11 +421,31 @@ enum Level {
 }
 ```
 
-> 🧑‍🏫 **Profesor:** este es el primer contacto con relaciones (1:N User→Course como instructor). Remarca que Prisma **exige los dos lados**: `instructor` en `Course` (el que tiene la FK) y `coursesTaught` en `User`. Si alguien olvida `coursesTaught`, la migración falla con un error de validación del schema; `npx prisma format` lo añade solo. No profundices en `include`/queries anidadas todavía — eso es el grueso de la sesión 2. Si preguntan por N:M (como las inscripciones), diles literalmente: *"llegamos el miércoles, hoy solo dejamos el terreno preparado"*.
+### Una relación, dos lados
+
+La relación 1:N "un instructor imparte muchos cursos" se escribe en **los dos modelos**:
+
+- En `Course`: `instructorId` (la columna con la clave foránea) + `instructor` (el campo de relación que dice a qué apunta).
+- En `User`: `coursesTaught Course[]`, el lado "muchos". No crea columna.
+
+Prisma **exige los dos lados**: si falta uno, el schema no valida y la migración no arranca.
+
+> 🧑‍🏫 **Profesor:** este es el primer contacto con relaciones (1:N User→Course como instructor). No profundices en `include`/queries anidadas todavía — eso es el grueso de la sesión 2. Si preguntan por N:M (como las inscripciones), diles literalmente: *"llegamos el miércoles, hoy solo dejamos el terreno preparado"*.
 
 > 🧑‍🏫 **Profesor:** `level` es parte del modelo base, no un extra: las sesiones 2 y 3 lo usan (filtros del listado). Que nadie se lo salte.
 
-**Tipos más comunes en Prisma** (tabla de referencia rápida):
+### Micro-ejercicio 1 (3 min): rompe la relación
+
+Con `User` y `Course` ya escritos en vuestro `schema.prisma`:
+
+1. Borrad la línea `coursesTaught Course[]` de `User`.
+2. Ejecutad `npx prisma validate`. ¿Qué dice?
+3. Ejecutad `npx prisma format` y volved a mirar `User`. ¿Qué ha pasado?
+4. Dejadlo como estaba: el campo se llama `coursesTaught`.
+
+> 🧑‍🏫 **Profesor:** respuesta: `validate` falla con `P1012` — *"The relation field `instructor` on model `Course` is missing an opposite relation field on the model `User`"* — y el propio mensaje sugiere `prisma format`. `format` añade el lado que falta, pero con un nombre genérico, no `coursesTaught`: de ahí el paso 4. Moraleja: leed los mensajes de error de Prisma, suelen decir la solución. (Comprobado con Prisma 7.10.)
+
+### Referencia: tipos más comunes
 
 | Prisma | PostgreSQL | Uso típico |
 |---|---|---|
@@ -385,13 +456,17 @@ enum Level {
 | `DateTime` | `TIMESTAMP` | fechas |
 | `Json` | `JSONB` | datos semi-estructurados |
 
-> 🧑‍🏫 **Profesor:** remarca fuerte lo de `Decimal` vs `Float` para dinero — es un error clásico que arrastran de otros cursos. Con `Float` un precio de `19.99` puede acabar como `19.990000000000002` por representación binaria. Este es un buen "dato curioso" que se queda grabado.
+**Mención: dinero en `Decimal`, nunca en `Float`.** Con `Float` un precio de `19.99` puede acabar como `19.990000000000002` por representación binaria. Por eso `price` es `Decimal @db.Decimal(10, 2)`.
+
+> 🧑‍🏫 **Profesor:** la tabla es de consulta, no se explica. Lo de `Decimal` vs `Float`, una slide y el dato curioso del `19.990000000000002`, que se queda grabado; no más.
 
 ---
 
-## 7. Migraciones, `prisma generate` y Prisma Studio (30 min)
+## 6. Migraciones y `prisma generate` (20 min)
 
-### 7.1 Crear la primera migración
+> 🧑‍🏫 **Profesor:** 7 min explicando los cuatro pasos → micro-ejercicio 2 (10 min: migrar, generar y leer el SQL) → 3 min de puesta en común y commit.
+
+### 6.1 Crear la primera migración
 
 ```bash
 npx prisma migrate dev --name init
@@ -405,7 +480,18 @@ Qué hacen estos comandos (explicarlo paso a paso, es importante que no sea "mag
 3. Ejecuta ese SQL contra la base de datos.
 4. `generate` crea el Prisma Client con los tipos de vuestro schema en `generated/prisma`. **En Prisma 7, `migrate dev` ya no lo hace**: después de cada migración, `npx prisma generate`.
 
-Mostrar el SQL generado (fragmento):
+> 🧑‍🏫 **Profesor:** el olvido de `prisma generate` es EL error del bloque: el schema dice una cosa y el cliente otra, y TypeScript se queja de campos "que no existen". Repítelo cada vez que haya una migración.
+
+### Micro-ejercicio 2 (10 min): no es magia, es SQL
+
+1. Ejecutad los dos comandos de arriba.
+2. Abrid `prisma/migrations/<timestamp>_init/migration.sql` y buscad:
+   - ¿Dónde aparece `coursesTaught`?
+   - ¿En qué se ha convertido el `@unique` de `email`?
+   - ¿Y el `@relation` de `Course.instructor`?
+3. Commit: `git add . && git commit -m "Modelos User y Course"`.
+
+Fragmento del SQL generado:
 
 ```sql
 -- CreateEnum
@@ -430,32 +516,22 @@ CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
 ALTER TABLE "Course" ADD CONSTRAINT "Course_instructorId_fkey" FOREIGN KEY ("instructorId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 ```
 
-> 🧑‍🏫 **Profesor:** este es un momento clave — abre el archivo `.sql` generado en pantalla y léelo con ellos. El objetivo pedagógico es que vean que **no es magia**, es SQL real y versionado en git. Fíjate con ellos en que `coursesTaught` no aparece en ninguna tabla (solo existe en Prisma) y en que `@unique` es un índice. Pregunta: *"¿Qué pasaría si dos personas del equipo generan migraciones en paralelo sobre el mismo schema?"* → gancho para hablar de conflictos de migración (se puede resolver ahora brevemente: hay que rebasar y regenerar, igual que con cualquier archivo versionado).
+Respuestas: `coursesTaught` no aparece en ninguna tabla (solo existe en Prisma); `@unique` es un `UNIQUE INDEX`; `@relation` es una `FOREIGN KEY`. Es SQL real y queda versionado en git.
 
-> 🧑‍🏫 **Profesor:** el olvido de `prisma generate` es EL error del bloque: el schema dice una cosa y el cliente otra, y TypeScript se queja de campos "que no existen". Repítelo cada vez que haya una migración.
+> 🧑‍🏫 **Profesor:** este es un momento clave: que cada uno abra **su** archivo, no el tuyo en pantalla. El objetivo pedagógico es que vean que no es magia. Si sobra un minuto, pregunta: *"¿Qué pasaría si dos personas del equipo generan migraciones en paralelo sobre el mismo schema?"* → conflictos de migración: hay que rebasar y regenerar, igual que con cualquier archivo versionado.
 
-### 7.2 Prisma Studio — inspección visual
+### 6.2 Menciones
 
-```bash
-npx prisma studio
-```
+- **Prisma Studio** (`npx prisma studio`): UI en `localhost:5555` para ver y editar filas. Útil para depurar; opcional.
+- **`migrate dev` vs `migrate deploy`**: `dev` es para desarrollo local (interactivo, puede resetear la DB); `deploy` es para CI/CD y producción (solo aplica migraciones pendientes, no pregunta). Hoy y en todo el bloque, `dev`; `deploy` llega en el bloque de DevOps.
 
-Abre una UI en `localhost:5555` para ver/editar filas directamente. Útil para depurar sin salir del flujo de Prisma.
-
-> 🧑‍🏫 **Profesor:** deja 5 minutos para que todos abran Studio y creen una fila de `User` a mano, así ven el dato reflejado antes de tocar código. Ayuda a que "confíen" en que la DB está realmente ahí.
-
-### 7.3 `migrate dev` vs `migrate deploy` (mención breve)
-
-- `migrate dev`: uso en desarrollo local, interactivo, puede resetear la DB si detecta conflictos.
-- `migrate deploy`: uso en CI/CD y producción, solo aplica migraciones pendientes, no pregunta nada.
-
-> 🧑‍🏫 **Profesor:** solo mencionarlo, no hay que practicarlo hoy. Se retoma cuando lleguéis al bloque de DevOps/CI-CD más adelante en el máster.
-
-Commit: `git add . && git commit -m "Modelos User y Course"`.
+> 🧑‍🏫 **Profesor:** ninguna de las dos se practica hoy. Studio, como mucho, ábrelo tú 30 segundos para que vean que la tabla `User` existe y está vacía.
 
 ---
 
-## 8. Prisma Client: CRUD revisando código generado por IA (30 min)
+## 7. Prisma Client: CRUD revisando código generado por IA (35 min)
+
+> 🧑‍🏫 **Profesor:** reparto: 5 min de presentación del código → 10 de revisión (5 individual + 5 en parejas) → 15 de ejecutar, escribir `db.ts` y `crud.ts` → 5 de puesta en común. Ten a mano `ia-review/s1-crud.ia.ts` para pegarlo en el canal y la clave `ia-review/CLAVE-PROFESOR.md` (S1).
 
 Le hemos pedido a un asistente de IA: *"Escríbeme un script con Prisma que haga create, read, update y delete de un usuario en mi proyecto AcademIA"*. Esto es lo que devolvió (`s1-crud.ia.ts`, lo tenéis en el canal):
 
@@ -494,7 +570,7 @@ await renameUser(user.id, 'Ana García');
 await deleteUser(user.id);
 ```
 
-### 8.1 Revisión (10 min: 5 individual + 5 en parejas)
+### 7.1 Revisión (10 min: 5 individual + 5 en parejas)
 
 ¿Lo aceptaríais en una PR? Revisadlo **antes de ejecutarlo** con esta checklist:
 
@@ -505,7 +581,7 @@ await deleteUser(user.id);
 - [ ] Si una operación falla, ¿se entera alguien?
 - [ ] ¿Se cierra la conexión? ¿Tiene estructura de script?
 
-### 8.2 Ejecutarlo
+### 7.2 Ejecutarlo
 
 Guardadlo como `src/crud.ia.ts` y:
 
@@ -521,7 +597,7 @@ No arranca. Es la API de Prisma ≤ 6: la IA ha aprendido de código antiguo y *
 
 > 🧑‍🏫 **Profesor:** la clave completa está en `ia-review/CLAVE-PROFESOR.md` (S1). Fallos: (1) import/`new PrismaClient()` sin adapter → no arranca en Prisma 7 (el más valioso: *"leed el changelog"*); (2) una instancia por función → cada una abre su pool, conexiones agotadas en una API; (3) `findFirst` sobre un campo `@unique` → `findUnique`; (4) contraseña en claro (se arregla en la sesión 4 con Argon2id); (5) `catch { console.log('Error') }` se traga el error y `renameUser` devuelve `undefined`; (6) sin `main()` ni `$disconnect()`. Si alguien quiere generar el suyo en vivo con su asistente, perfecto como extra: que lo compare con este.
 
-### 8.3 Corregirlo (10 min)
+### 7.3 Corregirlo (15 min)
 
 Primero, **una sola instancia** del cliente para todo el proyecto, con el adapter de Postgres (`src/db.ts`):
 
@@ -596,17 +672,29 @@ Las operaciones, en una línea cada una:
 ```bash
 npx tsx src/crud.ts
 rm src/crud.ia.ts   # no se commitea: rompería el typecheck
+git add . && git commit -m "Cliente Prisma y CRUD"
 ```
 
-> 🧑‍🏫 **Profesor:** 10 min de puesta en común: que cada pareja diga un fallo que encontró y cuál se le escapó. Insiste en que todo el mundo ejecute `crud.ts` contra su propia DB, no solo que lo vea en pantalla. Cierre: *"La IA no es el problema; el problema es aceptar código que no sabes revisar. Hoy habéis revisado."*
+> 🧑‍🏫 **Profesor:** 5 min de puesta en común: que cada pareja diga un fallo que encontró y cuál se le escapó. Insiste en que todo el mundo ejecute `crud.ts` contra su propia DB, no solo que lo vea en pantalla. Cierre: *"La IA no es el problema; el problema es aceptar código que no sabes revisar. Hoy habéis revisado."*
 
 ---
 
-## 9. Práctica guiada: modelar AcademIA (35 min)
+## 8. Práctica: extender el schema + seed idempotente (55 min)
+
+**¿Te atascaste en el setup?** Engánchate aquí desde el punto de control `s1-checkpoint` (setup + `User` y `Course` + migración `init` + `db.ts` + `crud.ts`), con la receta de §9:
+
+```bash
+git add -A && git commit -m "wip"     # o apártalo: git stash -u
+git checkout s1-checkpoint
+git switch -c mi-practica
+npm install
+npx prisma migrate reset --force
+npx prisma generate
+```
 
 **Enunciado para el alumno:**
 
-Vais a extender el schema de `academia-api` añadiendo lo necesario para representar el catálogo de cursos. Con lo visto hoy:
+Vais a extender el schema de `academia-api` con lo que reutilizarán las próximas sesiones. Con lo visto hoy:
 
 1. Añadir al modelo `Course` un campo `published` booleano, `false` por defecto.
 2. Crear un modelo `Category` (`id`, `name` único) — **sin relacionarlo todavía con `Course`**: lo haremos el miércoles (sesión 2), cuando una categoría tenga muchos cursos (1:N).
@@ -619,24 +707,23 @@ Vais a extender el schema de `academia-api` añadiendo lo necesario para represe
    - Cree 1 instructor.
    - Cree 2 cursos de ese instructor, uno publicado y otro no, con distinto `level`.
    - Cree 2 categorías.
-   - Haga un `findMany` de cursos publicados y lo imprima por consola.
    - **Se pueda ejecutar dos veces seguidas** sin fallar ni duplicar datos (pista: `email` y `name` son `@unique` → `upsert`).
-5. Ejecutarlo con `npx tsx src/seed-manual.ts`, dos veces.
+5. Ejecutarlo con `npx tsx src/seed-manual.ts`, dos veces, y hacer commit.
 
 **Criterio de "hecho":**
 
-- El script corre sin errores y la salida por consola muestra solo el curso publicado.
-- Se puede ejecutar dos veces seguidas sin error, y en Prisma Studio no hay usuarios, cursos ni categorías duplicados.
+- `npx tsx src/seed-manual.ts` se ejecuta **dos veces seguidas sin error**.
 - Commit hecho (`git status` limpio, sin `.env`).
 
-> 🧑‍🏫 **Profesor:** circula por la sala en estos 35 minutos, no te sientes. Bloqueos típicos: (a) olvidar `npx prisma generate` tras migrar → TypeScript dice que `published` o `prisma.category` no existen; (b) `create` en vez de `upsert` → la segunda ejecución falla con `P2002` (violación de `@unique`), que es justo lo que el criterio de "hecho" quiere provocar; (c) `Course` no tiene ningún campo único aparte del `id`, así que no admite `upsert` por título: la solución de referencia borra los cursos de ese instructor y los vuelve a crear; (d) el `Decimal` de `price` llega como `Prisma.Decimal`, no como `number` de JS — si alguien intenta sumarlo o compararlo como número plano, dará error o comportamiento raro.
+**Opcional, si terminas antes:**
 
-**Extensión para quien termine antes:**
-
-- Imprimir también solo los cursos publicados de nivel `BEGINNER` (dos condiciones en el mismo `where`).
+- Al final del seed, un `findMany` que imprima solo los cursos publicados; después, solo los publicados de nivel `BEGINNER` (dos condiciones en el mismo `where`).
 - Mirar en `prisma/migrations/` el SQL de la segunda migración: ¿qué `ALTER TABLE` ha generado `published`?
+- Abrir Prisma Studio y comprobar que no hay usuarios, cursos ni categorías duplicados.
 
-**Solución de referencia** (destapar al final):
+> 🧑‍🏫 **Profesor:** 55 minutos. Los 5 primeros, para quien entra desde `s1-checkpoint`: que lo hagan ya, no a mitad de práctica. Lo obligatorio es exactamente lo que se reutiliza el miércoles (`published`, `Category`, el seed); lo opcional no bloquea nada. Circula por la sala, no te sientes. Bloqueos típicos: (a) olvidar `npx prisma generate` tras migrar → TypeScript dice que `published` o `prisma.category` no existen; (b) `create` en vez de `upsert` → la segunda ejecución falla con `P2002` (violación de `@unique`), que es justo lo que el criterio de "hecho" quiere provocar; (c) `Course` no tiene ningún campo único aparte del `id`, así que no admite `upsert` por título: la solución de referencia borra los cursos de ese instructor y los vuelve a crear; (d) el `Decimal` de `price` llega como `Prisma.Decimal`, no como `number` de JS — si alguien intenta sumarlo o compararlo como número plano, dará error o comportamiento raro.
+
+**Solución de referencia** (destapar al final; incluye la consulta opcional):
 
 ```ts
 // Sesión 1 · Práctica guiada. Ejecutar: npx tsx src/seed-manual.ts
@@ -677,31 +764,48 @@ main().finally(() => prisma.$disconnect());
 
 ---
 
-## 10. Cierre y adelanto de la sesión 2 (10 min)
+## 9. Cierre, cómo recuperarse y adelanto de la sesión 2 (10 min)
 
 Resumen de lo aprendido hoy (pedir que lo digan ellos, no darlo tú):
 
 - Qué es un ORM y cuándo NO usarlo.
 - Prisma 7: schema → `migrate dev` → `generate` → cliente.
+- Una relación 1:N se escribe por los dos lados.
 - CRUD básico con Prisma Client, y por qué hay que revisar lo que genera la IA.
+
+### Si te quedas atrás (vale para todo el bloque)
+
+El repo de referencia tiene, por sesión, `sN-start` (punto de partida), `sN-checkpoint` (lo hecho en clase antes de la práctica) y `sN-end` (solución). Para saltar a cualquiera de ellas:
+
+```bash
+git add -A && git commit -m "wip"     # guarda lo tuyo (o apártalo: git stash -u)
+git checkout s2-start                 # o el punto de control de la sesión
+npm install
+npx prisma migrate reset --force      # borra la DB y aplica las migraciones de la rama
+npx prisma generate
+npx tsx src/seed-manual.ts            # el seed existe desde s1-end
+```
+
+- Tu `.env` no está en git, así que se conserva al cambiar de rama. Si no lo tienes: `cp .env.example .env` (con el plan B, pon tu URL de `npx prisma dev ls`).
+- Las carpetas de migración de la rama llevan el timestamp de quien las generó, no el tuyo: por eso hace falta el `migrate reset`. Es esperado; solo se pierden datos de prueba.
+- Con el zip del campus en vez de git: descomprime el zip de la rama en una carpeta nueva, copia tu `.env` y sigue desde `npm install`.
 
 **Adelanto sesión 2 (miércoles 25 nov):** relaciones 1:N (`Category` → `Course`) y N:M "de verdad" (la tabla `Enrollment` que conecta `User` y `Course`), `include`/`select`, paginación, transacciones y el problema N+1 en detalle.
 
-> 🧑‍🏫 **Profesor:** cierra pidiendo que **no borren su Docker/DB** — el miércoles se sigue trabajando sobre la misma base de `academia-api`. Si alguien tuvo problemas de setup hoy, resuélvelo antes del miércoles (canal de dudas / 15 min antes de la próxima clase), no dejes que se acumule.
-
-> 🧑‍🏫 **Profesor:** destapa ahora `s1-end`. Para quien se quede atrás, la red de seguridad es la rama `s2-start` del repo de referencia (idéntica a `s1-end`). Cada rama es una foto del proyecto al empezar esa sesión; `git checkout s2-start` cambia todos los archivos a esa foto. Después, como dice el README: `npm install`, `cp .env.example .env`, `docker compose up -d`, `npx prisma migrate dev`, `npx prisma generate`. Ojo: las carpetas de migración llevan el timestamp de quien las generó, así que las de la rama no coinciden con las que cada alumno tiene aplicadas en su DB y `migrate dev` pedirá resetear la base: es esperado, acepta (solo se pierden datos de prueba) y vuelve a ejecutar el seed. Pendiente con coordinación cómo se reparte el repo (ahora es privado).
+> 🧑‍🏫 **Profesor:** cierra pidiendo que **no borren su Docker/DB** — el miércoles se sigue trabajando sobre la misma base de `academia-api`. Destapa ahora `s1-end`. Quien no terminó la práctica no tiene que hacer nada en casa: el miércoles arranca desde `s2-start` (idéntica a `s1-end`) con la receta de arriba. Si alguien tuvo problemas de Docker hoy y está en plan B, que intente arreglarlo antes del miércoles (canal de dudas / 15 min antes de la próxima clase) solo si quiere ver la demo de carrera en su máquina; para todo lo demás le vale el plan B. Distribución del repo (GitHub o zip en el campus): pendiente con coordinación.
 
 ---
 
 ## Checklist de materiales para el profesor (antes de la sesión)
 
-- [ ] Repo de referencia `academia-api`: rama `s1-end` clonada y probada en tu máquina (`docker compose up -d`, `npx prisma migrate dev`, `npx prisma generate`, `npx tsx src/crud.ts`, `npx tsx src/seed-manual.ts` dos veces)
+- [ ] Repo de referencia `academia-api`: ramas `s1-start`, `s1-checkpoint` y `s1-end` probadas en tu máquina (`docker compose up -d`, `npx prisma migrate dev`, `npx prisma generate`, `npx tsx src/crud.ts`, `npx tsx src/seed-manual.ts` dos veces)
+- [ ] Receta de recuperación probada: de `s1-end` a `s2-start` con `npx prisma migrate reset --force` + `generate` + seed
+- [ ] Plan B probado en tu portátil: `npx prisma dev --name academia --detach` + `npx prisma dev ls` (la primera vez descarga: hazlo con buena wifi)
 - [ ] `docker pull postgres:16` hecho en tu portátil (por si hay que pasar la imagen a alguien)
-- [ ] Mensaje previo enviado: Node ≥ 24, Docker, `docker pull postgres:16`, extensión Prisma
-- [ ] `ia-review/s1-crud.ia.ts` listo para pegar en el canal en §8, y `CLAVE-PROFESOR.md` (S1) a mano
-- [ ] Confirmado con coordinación si los alumnos han visto TypeScript (ajusta §5)
-- [ ] Confirmado con el profesor del bloque Node: MongoDB con driver nativo o con Mongoose (ajusta §1 y §3)
-- [ ] Decidido con coordinación cómo se distribuye el repo (`s2-start`) a los alumnos
-- [ ] Slides/demo en vivo del apartado 4 (setup) preparado para compartir pantalla
-- [ ] Enunciado de la práctica (sección 9) copiable en el canal de la clase
+- [ ] Mensaje previo enviado: Node ≥ 24, Docker, `docker pull postgres:16`, acceso al repo o zip de `s1-start`, extensión Prisma
+- [ ] Decidido con coordinación cómo se distribuye el repo (acceso GitHub o zip por rama en el campus) y la `<URL-del-repo>` de §1
+- [ ] `ia-review/s1-crud.ia.ts` listo para pegar en el canal en §7, y `CLAVE-PROFESOR.md` (S1) a mano
+- [ ] Confirmado con coordinación si los alumnos han visto TypeScript (ajusta §4)
+- [ ] Confirmado con el profesor del bloque Node: MongoDB con driver nativo o con Mongoose (ajusta §1 y §2)
+- [ ] Enunciado de la práctica (sección 8) copiable en el canal de la clase
 - [ ] Solución de la práctica (`src/seed-manual.ts` de `s1-end`) guardada aparte, por si hay que destaparla al final

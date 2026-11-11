@@ -51,13 +51,7 @@
         <p class="meta">Martes 1 de diciembre · Proyecto guía: Academ<span class="brand-ia">IA</span></p>
         <p class="teacher-name">Emilio Carrión</p>
         <aside class="notes">
-          10 min de repaso antes de arrancar: recordar en voz alta (que
-          lo digan ellos) los 3 cabos sueltos de la sesión 4 — por qué
-          register/login devuelven el mismo error, qué es BOLA, y
-          localStorage vs cookie httpOnly. Frase de arranque: "hoy estos
-          tres dejan de ser 'cosas que mencionamos' y pasan a tener nombre,
-          categoría y solución concreta". Última sesión del bloque — cerrar
-          cabos sueltos a propósito.
+          10 min de repaso antes de arrancar: recordar en voz alta (que lo digan ellos) los 3 cabos sueltos de la sesión 4 — login responde igual exista o no el email pero register sí lo delata (409), qué es BOLA, y dónde guardar el token (lo vemos hoy). Frase de arranque: "hoy estos tres dejan de ser 'cosas que mencionamos' y pasan a tener nombre, categoría y solución concreta". Cierra el bloque de ORMs, APIs y seguridad; el 14 de diciembre, Testing pone a prueba todo lo construido.
         </aside>
       </section>
 
@@ -121,63 +115,84 @@
         <ol>
           <li>Ubicar fallos de una API en el OWASP API Top 10</li>
           <li>Corregir BOLA, mass assignment y data exposure</li>
-          <li>Rate limiting, CORS y Helmet, en el orden correcto</li>
           <li>Cuándo Prisma deja de protegerte de inyección SQL</li>
-          <li>Dónde guardar el token: cookie o <code>localStorage</code></li>
-          <li>Checklist de seguridad antes de ir a producción</li>
+          <li>Rate limiting contando por la IP correcta</li>
+          <li>CORS bien entendido y dónde guardar el token</li>
+          <li>Helmet y el orden de los middlewares</li>
         </ol>
         <aside class="notes">Slide obligatoria de EDEM. Al terminar volvemos a esta misma lista.</aside>
       </section>
 
 
-      <!-- ================================================================
-           01 · REPASO: LOS CABOS SUELTOS DE LA SESIÓN 4
-           ================================================================ -->
-      <section class="slide-section">
-        <span class="section-number">01</span>
-        <h2>Los cabos sueltos de la sesión 4</h2>
-        <aside class="notes">
-          10 min (15:30–15:40). Quien vaya atrasado: git checkout s5-start
-          (es exactamente el final de la sesión 4: auth, roles, ownership en
-          cursos y GET /users/:id/enrollments ya construido pero SIN
-          proteger).
-        </aside>
-      </section>
 
+      <!-- ================================================================
+           01 · REPASO Y PUNTO DE PARTIDA
+           ================================================================ -->
       <section>
         <span class="badge badge-concepto">Repaso</span>
-        <h2>Tres cosas que quedaron abiertas el lunes</h2>
+        <h2>Tres cosas que quedaron abiertas ayer</h2>
         <ol>
           <li><strong>User enumeration:</strong> <code>login</code> ya no lo revela; <code>register</code> sí (<code>409</code>)</li>
           <li><strong>BOLA:</strong> <code>GET /users/:id/enrollments</code> sigue abierto</li>
           <li><strong>El token:</strong> ¿<code>localStorage</code> o cookie <code>httpOnly</code>?</li>
         </ol>
+        <p>Antes de seguir: <code>npm run dev</code> y <code>/api/v1/courses</code> respondiendo en el navegador</p>
         <aside class="notes">
-          Lee en voz alta (o pide que lo recuerden) los tres puntos:
-          1) login devuelve el mismo 401 Invalid credentials exista o no el
-          email, y verifica contra un hash ficticio para que el tiempo de
-          respuesta no lo delate. register, en cambio, SÍ lo revela (409
-          Email already registered): trade-off de UX reconocido, que se
-          mitiga con rate limiting o verificando el email por correo.
-          2) GET /users/:id/enrollments sigue abierto a cualquier
-          autenticado. 3) Dónde guarda el token el frontend.
+          10 min (15:30–15:40). Lee en voz alta (o pide que lo recuerden)
+          los tres puntos: 1) login devuelve el mismo 401 Invalid
+          credentials exista o no el email, y verifica contra un hash
+          ficticio para que el tiempo de respuesta no lo delate. register,
+          en cambio, SÍ lo revela (409 Email already registered): trade-off
+          de UX reconocido, que se mitiga con rate limiting (hoy, §4) o
+          verificando el email por correo. 2) GET /users/:id/enrollments
+          sigue abierto: es la práctica de hoy. 3) El token: §5.
           Anúncialo así: "hoy estos tres dejan de ser 'cosas que
           mencionamos' y pasan a tener nombre, categoría y solución
-          concreta".
+          concreta". Últimos 3 min: que todos tengan la API respondiendo;
+          quien no, a s5-start (siguiente slide) ahora.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Tu rama</span>
+        <h2>Puntos de rescate de hoy</h2>
+        <pre><code data-trim class="language-bash">git add -A &amp;&amp; git commit -m "wip"  # guarda lo tuyo ANTES
+git checkout -b mi-s5 s5-start     # o s5-checkpoint
+npm install
+npx prisma migrate reset --force
+npx prisma generate                # Prisma 7: migrate ya NO genera
+npm run seed</code></pre>
+        <ul>
+          <li><code>s5-start</code>: al empezar, si llegas con el proyecto roto</li>
+          <li><code>s5-checkpoint</code>: antes de la práctica, si vas atrasado</li>
+          <li>Minilabs: <strong>commit al acabar cada uno</strong> · Windows: Git Bash</li>
+        </ul>
+        <aside class="notes">
+          s5-start = final de la sesión 4 (auth, roles, ownership en cursos
+          y GET /users/:id/enrollments construido pero SIN proteger).
+          s5-checkpoint = todo lo de clase hasta la práctica (Helmet, CORS,
+          rate limiters, TRUST_PROXY, select del instructor, búsqueda
+          segura); le faltan exactamente BOLA y strictObject, marcados con
+          // Práctica:. Hoy los minilabs se construyen uno sobre otro desde
+          s5-start: si alguien cambia al checkpoint con cambios sin
+          commitear, pierde su trabajo. Por eso: commit tras cada minilab.
+          npm install hace falta en el checkpoint (trae helmet, cors y
+          express-rate-limit). Los curl de hoy funcionan tal cual en Git
+          Bash; los GET también en el navegador.
         </aside>
       </section>
 
       <!-- ================================================================
-           02 · PANORAMA OWASP API TOP 10 (EJERCICIO IA)
+           02 · OWASP API TOP 10 EN ACADEMIA
            ================================================================ -->
       <section class="slide-section">
         <span class="section-number">02</span>
-        <h2>Panorama: OWASP API Security Top 10</h2>
+        <h2>OWASP API Top 10 en Academ<span class="brand-ia">IA</span></h2>
         <aside class="notes">
-          20 min (15:40–16:00). Reparto: 3 min presentar la tabla, 10 min
-          parejas, 5 min puesta en común, 2 min slopsquatting. Ranking
-          específico de APIs, distinto del OWASP Top 10 "web" general. La
-          edición vigente sigue siendo la 2023.
+          50 min (15:40–16:30): ejercicio IA (25) + recuerdo BOLA y API3
+          con el Minilab 1 (25). Ranking específico de APIs, distinto del
+          OWASP Top 10 "web" general. La edición vigente sigue siendo la
+          2023.
         </aside>
       </section>
 
@@ -186,7 +201,7 @@
         <h2>Las diez categorías</h2>
         <ol class="ol-dense">
           <li><strong>BOLA</strong> — datos de otro cambiando un id en la URL</li>
-          <li><strong>Broken Authentication</strong> — login, tokens, sesión</li>
+          <li>Broken Authentication — login, tokens, sesión</li>
           <li><strong>Object Property Level Authz</strong> — exponer o editar campos de más</li>
           <li><strong>Unrestricted Resource Consumption</strong> — sin límites</li>
           <li>Broken Function Level Authz — endpoint de admin abierto</li>
@@ -200,10 +215,10 @@
           3 min, sin leerla entera: la vamos a rellenar con fallos reales.
           No hay que memorizar los 10 con número: lo importante es
           reconocer el patrón en código real. En negrita, las que vemos hoy
-          en profundidad: API1, API2, API3, API4, API8. API5 ya lo
-          cubristeis con requireRole; API6, API7, API9 y API10 quedan fuera
-          del alcance ("son reales, pero necesitan más contexto del que da
-          un curso introductorio").
+          en profundidad: API1, API3, API4, API8. API2 ya lo trabajasteis
+          ayer; API5 lo cubristeis con requireRole; API6, API7, API9 y
+          API10 quedan fuera del alcance ("son reales, pero necesitan más
+          contexto del que da un curso introductorio").
         </aside>
       </section>
 
@@ -250,13 +265,15 @@ app.patch('/api/v1/courses/:id', requireAuth,
       </section>
 
       <section class="slide-question">
-        <span class="badge badge-pregunta">Por parejas · 10 min</span>
+        <span class="badge badge-pregunta">Por parejas · 12 min</span>
         <p class="question-text">
-          Para cada fallo: ¿qué categoría del Top 10 es? Y antes de
-          instalar nada: <code>npm view &lt;paquete&gt;</code>
+          Para cada fallo: ¿qué categoría del Top 10 es? Y ejecutad
+          <code>npm view express-rate-limiter</code> y
+          <code>npm view express-rate-limit</code>: ¿cuál queríais?
         </p>
         <aside class="notes">
-          10 min por parejas y 5 de puesta en común. Solución completa en
+          12 min por parejas y 7 de puesta en común: que la hagan ellos,
+          una pareja por fallo. Solución completa en
           ia-review/CLAVE-PROFESOR.md (S5); resumen en la siguiente slide.
         </aside>
       </section>
@@ -296,10 +313,10 @@ app.patch('/api/v1/courses/:id', requireAuth,
           (instructorId, price: 0). include: { instructor: true } → API3
           excessive data exposure: sale el hash de la contraseña del
           instructor. cors({ origin: '*', credentials: true }) → API8 (y
-          CORS no es autenticación, lo vemos en §6). Sin rate limiting y
+          CORS no es autenticación, lo vemos en §5). Sin rate limiting y
           SELECT * sin LIMIT → API4. $queryRawUnsafe con interpolación →
           inyección SQL: en la edición 2023 no tiene número propio (en la
-          de 2019 era API8), pero sigue siendo real; lo vemos en §4.
+          de 2019 era API8), pero sigue siendo real; lo vemos en §3.
         </aside>
       </section>
 
@@ -318,17 +335,17 @@ app.patch('/api/v1/courses/:id', requireAuth,
         </div>
         <p>Antes de instalar: <code>npm view &lt;paquete&gt;</code> (autor, fecha, repo) y descargas en npmjs.com</p>
         <aside class="notes">
-          2 min. Datos de npm, semana del 4 al 10 nov 2026. Los
-          asistentes inventan o confunden nombres, y un atacante puede
-          registrar el nombre inventado con código malicioso. Ejemplo de
-          nombre plausible que hoy NO existe: express-ratelimit-middleware.
-          1 min más: no pegar .env, JWT_SECRET ni datos de clientes en un
-          chat de IA.
+          2 min, con el npm view que acaban de ejecutar. Datos de npm,
+          semana del 4 al 10 nov 2026. Los asistentes inventan o confunden
+          nombres, y un atacante puede registrar el nombre inventado con
+          código malicioso. Ejemplo de nombre plausible que hoy NO existe:
+          express-ratelimit-middleware. De paso: no pegar .env, JWT_SECRET
+          ni datos de clientes en un chat de IA.
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-concepto">Más allá de la API</span>
+        <span class="badge badge-concepto">Mención · lo que nos llevamos</span>
         <h2>Si vuestra API habla con un LLM</h2>
         <div class="compare-grid compare-2">
           <div class="card">
@@ -340,32 +357,20 @@ app.patch('/api/v1/courses/:id', requireAuth,
             <p>Si la API expone herramientas a un agente</p>
           </div>
         </div>
-        <p><strong>La IA no es el problema; el problema es aceptar código que no sabes revisar.</strong></p>
+        <p><strong>En veinte líneas: cuatro categorías del Top 10, una inyección y el paquete equivocado. Y todo «funciona».</strong></p>
         <aside class="notes">
-          Mención de 30 segundos: desde 2023 OWASP ha publicado estas dos
-          listas; son las que hay que mirar en esos casos (y el bloque de
-          IA Aplicada las trabaja). Cierre del ejercicio: "La IA no es el
-          problema; el problema es aceptar código que no sabes revisar. Hoy
-          habéis revisado."
-        </aside>
-      </section>
-
-      <!-- ================================================================
-           03 · BOLA, BROKEN AUTHENTICATION Y API3
-           ================================================================ -->
-      <section class="slide-section">
-        <span class="section-number">03</span>
-        <h2>BOLA, Broken Authentication y API3</h2>
-        <aside class="notes">
-          30 min (16:00–16:30). Formalización: lo que ya arreglasteis el
-          lunes con ownership hoy tiene nombre y categoría.
+          1 min. Mención: desde 2023 OWASP ha publicado estas dos listas;
+          son las que hay que mirar en esos casos (el bloque de IA Aplicada
+          las trabaja). Cierre del ejercicio: ninguno de esos fallos salta
+          al ejecutar. "El resto de la sesión es convertir cada uno en una
+          línea de vuestro código que lo impide, y comprobarlo."
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-seguridad">API1 · BOLA</span>
-        <h2>El patrón del lunes: <code>getOwnedCourse</code></h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">async function getOwnedCourse(courseId: number, actor: Actor) {
+        <span class="badge badge-seguridad">API1 · Recuerdo</span>
+        <h2>Ayer: <code>getOwnedCourse</code></h2>
+        <pre><code data-trim class="language-typescript">async function getOwnedCourse(courseId: number, actor: Actor) {
   const course = await coursesRepository.findById(courseId);
   if (!course) throw new NotFoundError('Course');
 
@@ -376,64 +381,30 @@ app.patch('/api/v1/courses/:id', requireAuth,
 
   return course;
 }</code></pre>
+        <p>¿Y <code>GET /users/:id/enrollments</code>? ¿Rol u ownership?</p>
         <aside class="notes">
-          De src/services/courses.service.ts, el fix de PATCH/DELETE
-          /courses/:id del lunes. Tres detalles que importan: findUnique +
-          NotFoundError da un 404 limpio (un findUniqueOrThrow sin traducir
-          acabaría en 500); el ADMIN conserva el bypass; y actor.id es un
-          NÚMERO.
-        </aside>
-      </section>
-
-      <section class="slide-question">
-        <span class="badge badge-pregunta">Pregunta</span>
-        <p class="question-text">
-          ¿Cómo protegeríais <code>GET /users/:id/enrollments</code>?
-          ¿Con <code>requireRole</code> o con ownership?
-        </p>
-        <aside class="notes">
-          Hoy cualquier autenticado ve las inscripciones de otro cambiando
-          el :id. Respuesta: ownership, comparar el usuario autenticado con
-          el :id, salvo ADMIN. Recuerda la trampa del lunes: sub viaja como
-          STRING en el JWT y :id lo convierte Zod a NÚMERO;
-          req.user.sub === userId sería siempre false (y bloquearía al
-          propio usuario). Por eso usamos currentUserId(req), que ya hace
-          Number(req.user!.sub). Se resuelve en la práctica (§9).
+          3–4 min, una sola slide: se enseñó ayer. Es la mitigación de BOLA
+          en PATCH/DELETE /courses/:id. Pregunta directa la de abajo:
+          ownership, comparar el usuario autenticado con el :id, salvo
+          ADMIN. No des la pieza: recuerda solo la trampa (sub viaja como
+          STRING en el JWT y :id lo convierte Zod a NÚMERO; currentUserId
+          ya hace Number(req.user!.sub)). API2, también de ayer: Argon2id,
+          login igual exista o no el usuario, JWT de 15 min con
+          algorithms: ['HS256']. Falta el rate limiting en /auth/login (§4).
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-seguridad">API2</span>
-        <h2>Broken Authentication: hecho y pendiente</h2>
-        <ul>
-          <li>✓ <strong>Argon2id</strong> para las contraseñas</li>
-          <li>✓ <code>login</code> responde igual y tarda lo mismo (hash ficticio)</li>
-          <li>✓ JWT de 15 min y <code>algorithms: ['HS256']</code></li>
-          <li>✗ <strong>Falta:</strong> rate limiting en <code>/auth/login</code> → §5</li>
-        </ul>
-        <aside class="notes">
-          Decisiones de la sesión 4 que SON mitigaciones de Broken
-          Authentication. Argon2id: recomendación actual de OWASP (bcrypt
-          queda para sistemas legados), encarece la fuerza bruta offline si
-          se filtra la DB. login igual exista o no el usuario → mitiga user
-          enumeration; register sigue revelándolo con 409, trade-off
-          reconocido. JWT de 15 min y jwt.verify con algorithms: ['HS256']
-          → ventana de abuso corta y sin aceptar tokens firmados con otro
-          algoritmo. Lo que falta: sin rate limiting, un atacante prueba
-          miles de contraseñas por minuto.
-        </aside>
-      </section>
-
-      <section>
-        <span class="badge badge-seguridad">API3 · Data exposure</span>
-        <h2>Devolver solo lo necesario</h2>
+        <span class="badge badge-practica">Minilab 1 · 12 min</span>
+        <h2>API3 en tu proyecto: el instructor del listado</h2>
+        <p>En el <code>include</code> de <code>findMany</code> (<code>courses.repository.ts</code>): primero lo de la IA y mira <code>GET /courses</code>; luego, la buena</p>
         <div class="compare-grid compare-2">
           <div class="callout callout-bad">
-            <p class="callout-label">✗ Sale email y hash del instructor</p>
+            <p class="callout-label">✗ 1. Lo de la IA</p>
             <pre><code data-trim class="language-typescript">include: { instructor: true },</code></pre>
           </div>
           <div class="callout callout-good">
-            <p class="callout-label">✓ select explícito</p>
+            <p class="callout-label">✓ 2. select explícito</p>
             <pre><code data-trim class="language-typescript">include: {
   category: true,
   instructor: {
@@ -444,123 +415,99 @@ app.patch('/api/v1/courses/:id', requireAuth,
 },</code></pre>
           </div>
         </div>
+        <p class="done-criteria">✓ Hecho cuando: <code>instructor</code> trae solo <code>id</code> y <code>name</code>, sin <code>password</code></p>
         <aside class="notes">
-          API3 — Broken Object Property Level Authorization, primera cara:
-          excessive data exposure. Con include: { instructor: true } (lo que
-          hizo la IA) cada curso del listado público lleva el email y el
-          HASH de la contraseña de su instructor. La versión buena está en
-          src/repositories/courses.repository.ts.
+          Excessive data exposure: con instructor: true (lo que hizo la IA)
+          cada curso del listado público lleva el email y el HASH de la
+          contraseña de su instructor. Que lo vean en el navegador antes de
+          arreglarlo. Error típico: tocar findById en vez de findMany (el
+          listado no cambia).
         </aside>
       </section>
 
       <section>
+        <span class="badge badge-practica">Minilab 1 · 2ª parte</span>
+        <h2><code>z.object()</code> y un campo inventado</h2>
+        <pre><code data-trim class="language-bash">API=http://localhost:3000/api/v1
+curl -s -H 'Content-Type: application/json' \
+  -d '{"email":"marta@academia.dev","password":"Passw0rd!"}' \
+  $API/auth/login
+TOKEN=pega-aqui-el-token
+curl -i -X PATCH -H 'Content-Type: application/json' \
+  -H "Authorization: Bearer $TOKEN" \
+  -d '{"price":20,"instructorId":999}' $API/courses/ID</code></pre>
+        <p><code>ID</code>: el primer curso del listado (es de Marta). ¿<code>200</code> o <code>400</code>? ¿Ha cambiado el <code>instructorId</code>?</p>
+        <aside class="notes">
+          Marta es INSTRUCTOR; copian el token de la respuesta del login.
+          Si usan un curso de otro instructor → 403 del ownership de ayer
+          (también vale como repaso). Resultado esperado: 200, el precio
+          cambia y el instructorId sigue siendo el de Marta. Lo comentamos
+          en la siguiente slide. Commit al acabar.
+        </aside>
+      </section>
+
+      <section class="solucion">
         <span class="badge badge-seguridad">API3 · Mass assignment</span>
         <h2>Mito: «<code>z.object()</code> deja pasar campos inventados»</h2>
         <ul>
-          <li><strong>Falso:</strong> <code>z.object()</code> ya descarta en silencio las claves no declaradas</li>
-          <li><code>validateBody</code> sustituye <code>req.body</code> por el resultado validado</li>
+          <li>Lo que habéis visto: <code>200</code> y el <code>instructorId</code> <strong>no cambia</strong></li>
+          <li><code>z.object()</code> descarta en silencio; <code>validateBody</code> sustituye <code>req.body</code></li>
           <li>Peligro real: <code>data: req.body</code> o <code>z.looseObject()</code> (antes <code>.passthrough()</code>)</li>
+          <li>Pendiente: que el rechazo sea <strong>visible</strong> (<code>400</code>) → la práctica</li>
         </ul>
         <aside class="notes">
-          Segunda cara de API3: mass assignment, permitir modificar campos
-          que no deberían ser editables. Hay que ser honestos con un ejemplo
-          típico de los apuntes de seguridad: "z.object() deja pasar campos
-          inventados" es FALSO. El peligro real es saltarse el schema (como
-          la IA con data: req.body) o pedir expresamente que deje pasar todo
-          (z.looseObject(), el antiguo .passthrough()). Lo que añadimos hoy
-          es que el rechazo sea VISIBLE.
-        </aside>
-      </section>
-
-      <section>
-        <span class="badge badge-codigo">Código</span>
-        <h2><code>z.strictObject()</code>: el rechazo, visible</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">export const createCourseSchema = z.strictObject({
-  title: z.string().min(3).max(120),
-  description: z.string().max(2000).optional(),
-  price: z.number().positive(),
-  level: z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED'])
-    .optional(),
-  published: z.boolean().optional(),
-  maxSeats: z.number().int().positive().optional(),
-  categoryId: z.number().int().positive().optional(),
-  // instructorId ya NO viene del body:
-  // es el usuario autenticado (req.user)
-});
-
-export const updateCourseSchema = createCourseSchema.partial();</code></pre>
-        <aside class="notes">
-          src/schemas/course.schema.ts. Comentario del fichero: z.object()
-          ya DESCARTA en silencio los campos no declarados; z.strictObject()
-          los RECHAZA con 400: el cliente se entera de que
-          { instructorId: 999 } no se va a aplicar (mass assignment
-          visible). updateCourseSchema sale de createCourseSchema.partial():
-          hereda la lista blanca completa (incluidos level y categoryId) y
-          también la estrictez.
-        </aside>
-      </section>
-
-      <section class="slide-demo">
-        <span class="badge badge-demo">Demo en vivo</span>
-        <h2><code>PATCH</code> con <code>{"price":20,"instructorId":999}</code> → <code>400</code></h2>
-        <aside class="notes">
-          Body {"price":20,"instructorId":999} y token de un INSTRUCTOR
-          listos. Conecta con la sesión 3: el schema de Zod no es solo
+          4 min de debrief. La afirmación, típica de los apuntes de
+          seguridad, es FALSA. El peligro real es saltarse el schema (como
+          la IA con data: req.body) o pedir expresamente que deje pasar
+          todo. Conecta con la sesión 3: el schema de Zod no es solo
           "validar tipos", es LA LISTA BLANCA de qué puede tocar el
           cliente. Y el instructorId del POST sale de currentUserId(req) en
           el controlador, nunca del body.
         </aside>
       </section>
 
-      <section>
-        <span class="badge badge-codigo">Código</span>
-        <h2>La respuesta real</h2>
-        <pre><code data-trim data-line-numbers class="language-json">{
-  "error": "Validation failed",
-  "details": {
-    "formErrors": ["Unrecognized key: \"instructorId\""],
-    "fieldErrors": {}
-  }
-}</code></pre>
-        <p>La clave desconocida va en <code>formErrors</code> (error del objeto entero), no en <code>fieldErrors</code></p>
-        <aside class="notes">
-          Es la respuesta literal (aquí formateada). Fíjate con ellos en
-          que la clave desconocida aparece en formErrors, no en
-          fieldErrors.
-        </aside>
-      </section>
-
       <!-- ================================================================
-           04 · INJECTION REVISITED
+           03 · INYECCIÓN
            ================================================================ -->
       <section class="slide-section">
-        <span class="section-number">04</span>
-        <h2>Injection revisited: Prisma y <code>$queryRaw</code></h2>
+        <span class="section-number">03</span>
+        <h2>Inyección: Prisma y <code>$queryRaw</code></h2>
         <aside class="notes">
-          20 min (16:45–17:05), después del primer descanso.
+          25 min (16:45–17:10), después del primer descanso: 3 de regla,
+          15 de live coding (lo escriben a la vez), 5 de Minilab 2, 2 de
+          pregunta final.
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-concepto">Concepto</span>
-        <h2>Prisma Client parametriza solo</h2>
+        <span class="badge badge-seguridad">Injection</span>
+        <h2>Prisma Client parametriza solo… salvo que no le dejes</h2>
         <pre><code data-trim class="language-typescript">const user = await prisma.user.findUnique({
   where: { email: input.email },
 });</code></pre>
-        <ul>
-          <li>A salvo aunque el valor venga directo del usuario</li>
-          <li>El riesgo: <strong>SQL crudo construido como string</strong> — con <code>q=' OR '1'='1</code> la condición es siempre cierta</li>
-        </ul>
+        <div class="compare-grid compare-2">
+          <div class="callout callout-good">
+            <p class="callout-label">✓ $queryRaw</p>
+            <p>Template tag: <strong>parametriza</strong></p>
+          </div>
+          <div class="callout callout-bad">
+            <p class="callout-label">✗ $queryRawUnsafe</p>
+            <p>String plano: <strong>NO</strong> parametriza</p>
+          </div>
+        </div>
+        <p><code>Unsafe</code> en el nombre = la librería os dice «aquí la responsabilidad es tuya»</p>
         <aside class="notes">
           De src/services/auth.service.ts: cada método del Prisma Client
-          normal parametriza solo. El segundo punto es justo la búsqueda de
-          la IA con $queryRawUnsafe.
+          normal parametriza solo, aunque el valor venga directo del
+          usuario. El riesgo aparece con SQL crudo construido como string,
+          como la búsqueda de la IA: con q=' OR '1'='1 la condición pasa a
+          ser siempre cierta.
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
-        <h2>La buena: <code>$queryRaw</code> + <code>escapeLike</code></h2>
+        <span class="badge badge-demo">Live coding</span>
+        <h2>Escribimos juntos: <code>search</code> en el repositorio</h2>
         <pre><code data-trim data-line-numbers class="language-typescript">const escapeLike = (s: string) =&gt;
   s.replace(/[\\%_]/g, (c) =&gt; '\\' + c);
 
@@ -574,100 +521,70 @@ search: (q: string) =&gt;
         <p>El template tag envía cada <code>${}</code> como <strong>parámetro</strong>, nunca concatenado</p>
         <aside class="notes">
           GET /api/v1/courses/search?q= en src/repositories/courses.repository.ts.
-          Comentarios del fichero: en LIKE, % y _ son comodines: sin
-          escaparlos, q="%" devolvería todo (no es inyección SQL —el valor
-          va parametrizado—, pero sí un filtro que no filtra). SQL crudo con
-          $queryRaw (template tag): los ${} se envían como parámetros, nunca
-          se concatenan. $queryRawUnsafe con un string construido =
-          inyección SQL.
-        </aside>
-      </section>
-
-      <section class="slide-question">
-        <span class="badge badge-pregunta">Pregunta</span>
-        <p class="question-text">
-          ¿Y si busco <code>%%</code>?
-        </p>
-        <aside class="notes">
-          Sin escapeLike, devuelve todo el catálogo. No es inyección (el
-          valor viaja como parámetro), es que % y _ significan algo dentro
-          de LIKE. Lección: parametrizar evita la inyección, pero no te
-          libra de entender el lenguaje en el que va el parámetro.
+          Lo escriben a la vez que tú. Comentarios del fichero: en LIKE, %
+          y _ son comodines: sin escaparlos, q="%" devolvería todo (no es
+          inyección SQL —el valor va parametrizado—, pero sí un filtro que
+          no filtra). Fijaos en lo que NO hace: columnas explícitas en vez
+          de SELECT *, solo publicados, y LIMIT 20 (API4).
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-concepto">Concepto</span>
-        <h2>Lo que la búsqueda <strong>no</strong> hace</h2>
-        <ul>
-          <li>Columnas explícitas, no <code>SELECT *</code>; solo cursos publicados</li>
-          <li><code>LIMIT 20</code>: también es API4</li>
-          <li>La ruta va <strong>antes</strong> de <code>/:id</code></li>
-        </ul>
-        <pre><code data-trim class="language-typescript">// antes de '/:id'
+        <span class="badge badge-demo">Live coding</span>
+        <h2>Las otras capas, ya conocidas</h2>
+        <pre><code data-trim data-line-numbers class="language-typescript">// schemas/course.schema.ts
+export const searchQuerySchema = z.object({
+  q: z.string().trim().min(2).max(50),
+});
+// services/courses.service.ts
+searchCourses: (q: string) =&gt; coursesRepository.search(q),
+// controllers/courses.controller.ts
+search: async (req: Request, res: Response) =&gt; {
+  const { q } = searchQuerySchema.parse(req.query);
+  res.status(200).json(await coursesService.searchCourses(q));
+},
+// routes/courses.routes.ts: ANTES de '/:id'
 coursesRouter.get('/search', coursesController.search);</code></pre>
         <aside class="notes">
-          El resto de capas, ya conocidas: schema searchQuerySchema =
-          z.object({ q: z.string().trim().min(2).max(50) }), searchCourses
-          en el servicio, search en el controlador, y la ruta antes de /:id
-          (si no, Express interpretaría "search" como un id y daría 400 de
-          validación).
-        </aside>
-      </section>
-
-      <section class="slide-demo">
-        <span class="badge badge-demo">Demo en vivo</span>
-        <h2><code>q=' OR '1'='1</code> → <code>[]</code></h2>
-        <aside class="notes">
-          curl --get --data-urlencode "q=' OR '1'='1"
-          http://localhost:3000/api/v1/courses/search devuelve []: se ha
-          buscado literalmente ese texto en los títulos.
+          Schema, servicio, controlador y ruta, como en la sesión 3. La
+          ruta va antes de /:id: si no, Express interpretaría "search" como
+          un id y daría 400 de validación.
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-seguridad">Injection</span>
-        <h2>La regla</h2>
-        <div class="compare-grid compare-2">
-          <div class="callout callout-good">
-            <p class="callout-label">✓ $queryRaw</p>
-            <p>Template tag: <strong>parametriza</strong></p>
-          </div>
-          <div class="callout callout-bad">
-            <p class="callout-label">✗ $queryRawUnsafe</p>
-            <p>String plano: <strong>NO</strong> parametriza</p>
-          </div>
-        </div>
-        <p><code>Unsafe</code> en el nombre = la librería os dice «aquí la responsabilidad es tuya»</p>
+        <span class="badge badge-practica">Minilab 2 · 5 min</span>
+        <h2>Atacad vuestra búsqueda</h2>
+        <pre><code data-trim class="language-bash">curl -s "$API/courses/search?q=Type"
+curl -s --get --data-urlencode "q=' OR '1'='1" $API/courses/search
+curl -s --get --data-urlencode "q=%%" $API/courses/search</code></pre>
+        <p>Después, quita <code>escapeLike</code> un momento y repite el de <code>%%</code>: ¿qué sale?</p>
+        <p class="done-criteria">✓ Hecho cuando: <code>' OR '1'='1</code> → <code>[]</code> y <code>%%</code> → <code>[]</code> con <code>escapeLike</code></p>
         <aside class="notes">
-          Regla para la clase: si veis Unsafe en un método de una librería,
-          es la librería diciéndoos "aquí la responsabilidad es tuya".
-        </aside>
-      </section>
-
-      <section class="slide-question">
-        <span class="badge badge-pregunta">Pregunta</span>
-        <p class="question-text">
-          ¿Y si necesito ordenar por una columna que elige el usuario?
-        </p>
-        <aside class="notes">
-          Los placeholders solo parametrizan VALORES, no identificadores
-          (nombres de tabla o columna). La respuesta NO es
-          $queryRawUnsafe: es una lista blanca de columnas permitidas en el
-          código y componer el fragmento elegido con Prisma.sql. Y ojo con
-          Prisma.raw(inputDelUsuario): inserta el texto tal cual, es igual
-          de inseguro que $queryRawUnsafe con otro nombre.
+          En el navegador: ?q=Type, ?q=%27%20OR%20%271%27%3D%271 y
+          ?q=%25%25. q=Type devuelve "TypeScript desde cero"; el payload de
+          inyección devuelve []: se ha buscado literalmente ese texto en
+          los títulos. %% sin escapeLike devuelve todo el catálogo
+          publicado. No es inyección (el valor viaja como parámetro), es
+          que % y _ significan algo dentro de LIKE. Lección: parametrizar
+          evita la inyección, pero no te libra de entender el lenguaje en
+          el que va el parámetro. Si sobra un minuto: "¿y si necesito
+          ordenar por una columna que elige el usuario?" Los placeholders
+          solo parametrizan VALORES, no identificadores: lista blanca de
+          columnas y Prisma.sql. Y ojo con Prisma.raw(inputDelUsuario):
+          igual de inseguro que $queryRawUnsafe. Commit al acabar.
         </aside>
       </section>
 
       <!-- ================================================================
-           05 · RATE LIMITING
+           04 · RATE LIMITING
            ================================================================ -->
       <section class="slide-section">
-        <span class="section-number">05</span>
+        <span class="section-number">04</span>
         <h2>Rate limiting</h2>
         <aside class="notes">
-          25 min (17:05–17:30). API4 — Unrestricted Resource Consumption.
+          25 min (17:10–17:35): 2 de instalar, 11 de código y trust proxy,
+          10 de Minilab 3. API4 — Unrestricted Resource Consumption.
         </aside>
       </section>
 
@@ -675,17 +592,19 @@ coursesRouter.get('/search', coursesController.search);</code></pre>
         <span class="badge badge-seguridad">API4</span>
         <h2>Sin límites, una API sufre…</h2>
         <ul>
-          <li>Fuerza bruta sobre <code>/auth/login</code></li>
+          <li>Fuerza bruta sobre <code>/auth/login</code> (el API2 pendiente de ayer)</li>
           <li>Scraping masivo de <code>/courses</code></li>
-          <li>DoS simples, incluso sin malicia: un cliente con un bug que reintenta en bucle</li>
+          <li>DoS sin malicia: un cliente con un bug que reintenta en bucle</li>
         </ul>
-        <pre><code data-trim class="language-bash">npm view express-rate-limit # el oficial, no "express-rate-limiter" (§2)
+        <p>Instalad ya todo lo de hoy:</p>
+        <pre><code data-trim class="language-bash">npm view express-rate-limit # el oficial, no "express-rate-limiter"
 npm install express-rate-limit helmet cors
 npm install -D @types/cors</code></pre>
         <aside class="notes">
           El tercer punto importa: no hace falta un atacante, un bug de
           cliente reintentando basta. npm view antes de instalar, enlazando
-          con el slopsquatting de §2.
+          con el slopsquatting del ejercicio. Instalan ya helmet y cors
+          para no parar después.
         </aside>
       </section>
 
@@ -707,10 +626,13 @@ export const loginRateLimiter = rateLimit({
   skip,
 });</code></pre>
         <aside class="notes">
-          src/middlewares/rate-limit.ts (express-rate-limit 8). Comentario
-          de skip en el fichero: en tests no limitamos, porque Supertest
-          hace todas las peticiones desde la misma IP y el contador en
-          memoria se comparte entre tests.
+          src/middlewares/rate-limit.ts (express-rate-limit 8). limit
+          (antes max, que veréis en tutoriales viejos) y draft-8: el
+          cliente recibe las cabeceras RateLimit-Policy / RateLimit
+          estándar. skipSuccessfulRequests: solo cuentan los fallos. skip
+          en NODE_ENV=test: Supertest hace todas las peticiones desde la
+          misma IP y el contador en memoria se comparte entre tests; sin
+          esto, la suite del 14 dic recibiría 429.
         </aside>
       </section>
 
@@ -755,25 +677,7 @@ authRouter.post('/login', loginRateLimiter,
 app.use('/api/v1', generalRateLimiter);</code></pre>
         <aside class="notes">
           Estricto en login y registro (src/routes/auth.routes.ts), general
-          para toda la API (src/app.ts).
-        </aside>
-      </section>
-
-      <section>
-        <span class="badge badge-concepto">Concepto</span>
-        <h2>Las cuatro decisiones</h2>
-        <ul>
-          <li><code>limit</code> (antes <code>max</code>) y <code>'draft-8'</code> → cabeceras <code>RateLimit-Policy</code> / <code>RateLimit</code></li>
-          <li><code>skipSuccessfulRequests</code>: solo cuentan los fallos</li>
-          <li><code>registerRateLimiter</code>: enumerar con el <code>409</code> deja de salir a cuenta</li>
-          <li><code>skip</code> en <code>NODE_ENV=test</code>: sin <code>429</code> en la suite del 14 dic</li>
-        </ul>
-        <aside class="notes">
-          max es lo que veréis en tutoriales viejos. Con draft-8 el cliente
-          recibe las cabeceras estándar. Un usuario legítimo que entra a la
-          primera no gasta intentos. El 14 de diciembre los tests harán
-          muchos logins seguidos desde la misma IP; sin skip, la suite
-          empezaría a recibir 429.
+          para toda la API (src/app.ts, antes de express.json()).
         </aside>
       </section>
 
@@ -793,8 +697,7 @@ app.set('trust proxy', config.TRUST_PROXY);</code></pre>
           confíe en él, todas las peticiones parecen venir de la IP del
           proxy y el límite bloquearía a todo el mundo a la vez.
           TRUST_PROXY va en config.ts (nº de proxies delante de la API, 0
-          en local) y app.ts lo aplica. Con true, cualquier cliente podría
-          inventarse su IP mandando X-Forwarded-For. La propia librería
+          en local) y app.ts lo aplica antes que nada. La propia librería
           avisa en consola si llega X-Forwarded-For sin trust proxy
           configurado. Mención breve: con varias instancias del servidor
           el contador en memoria no se comparte; haría falta un store
@@ -802,52 +705,47 @@ app.set('trust proxy', config.TRUST_PROXY);</code></pre>
         </aside>
       </section>
 
-      <section class="slide-demo">
-        <span class="badge badge-demo">Demo en vivo</span>
-        <h2>5 logins fallidos → el sexto da <code>429</code></h2>
+      <section>
+        <span class="badge badge-practica">Minilab 3 · 10 min</span>
+        <h2>Provoca el <code>429</code></h2>
+        <p><code>rate-limit.ts</code> · limitadores en <code>auth.routes.ts</code> · <code>TRUST_PROXY</code> y, en <code>app.ts</code>, <code>trust proxy</code> arriba y el general antes de <code>express.json()</code></p>
+        <pre><code data-trim class="language-bash">for i in 1 2 3 4 5 6; do
+  curl -s -o /dev/null -w "%{http_code}\n" \
+    -H 'Content-Type: application/json' \
+    -d '{"email":"marta@academia.dev","password":"mala"}' \
+    $API/auth/login
+done</code></pre>
+        <p class="done-criteria">✓ Hecho cuando: cinco <code>401</code> y un <code>429</code>. Después, <strong>reinicia la API</strong></p>
         <aside class="notes">
-          El bucle de checks/s5.sh:
-          for i in 1 2 3 4 5; do curl -s -o /dev/null "${J[@]}" -d
-          '{"email":"marta@academia.dev","password":"mala"}'
-          "$API/auth/login"; done
-          con J=(-H 'Content-Type: application/json') y
-          API=http://localhost:3000/api/v1. Enseña las cabeceras RateLimit
-          con curl -i. Después REINICIA LA API: el contador vive en memoria
-          y, si no, tu IP queda bloqueada 15 min para login (el resto de la
-          demo depende de él).
+          Haz tú el bucle primero en el proyector (1 min) y deja que lo
+          repitan. Que repitan uno con curl -i para ver RateLimit-Policy y
+          RateLimit. Que alguien pruebe un login CORRECTO con la IP
+          bloqueada: también 429 (skipSuccessfulRequests solo decide qué
+          cuenta). Reiniciar: Ctrl+C y npm run dev; con tsx watch, guardar
+          cualquier fichero de src/ también reinicia. Sin reinicio, su IP
+          no puede hacer login 15 min. Errores típicos: el general después
+          de express.json() (funciona, pero ya ha parseado el body);
+          olvidar skip (no rompe hoy, rompe el 14). Commit al acabar.
         </aside>
       </section>
 
       <!-- ================================================================
-           06 · CORS Y DÓNDE GUARDAR EL TOKEN
+           05 · CORS Y DÓNDE GUARDAR EL TOKEN
            ================================================================ -->
       <section class="slide-section">
-        <span class="section-number">06</span>
+        <span class="section-number">05</span>
         <h2>CORS y dónde guardar el token</h2>
         <aside class="notes">
-          25 min (17:30–17:55). API8 — Security Misconfiguration, y el
-          último cabo suelto del lunes.
+          20 min (17:35–17:55): 7 de CORS, 6 de Minilab 4, 7 del token.
+          API8 — Security Misconfiguration, y el último cabo suelto de
+          ayer.
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-concepto">Concepto</span>
-        <h2>Qué es CORS</h2>
-        <ul>
-          <li>Same-origin policy: el JS de <code>localhost:5173</code> puede <em>enviar</em> a <code>localhost:3000</code>…</li>
-          <li>…pero no <strong>leer la respuesta</strong> salvo que el servidor lo autorice</li>
-          <li>CORS = autorización de <strong>lectura</strong> cross-origin</li>
-        </ul>
-        <aside class="notes">
-          Los navegadores aplican la same-origin policy. CORS es el
-          mecanismo con el que el servidor, mediante cabeceras, autoriza esa
-          lectura cross-origin.
-        </aside>
-      </section>
-
-      <section>
-        <span class="badge badge-seguridad">API8</span>
-        <h2>Tres malentendidos</h2>
+        <span class="badge badge-seguridad">API8 · CORS</span>
+        <h2>CORS autoriza a <em>leer</em>, no a llegar</h2>
+        <p>El JS de <code>localhost:5173</code> puede <em>enviar</em> a <code>localhost:3000</code>, pero no <strong>leer la respuesta</strong> salvo que el servidor lo autorice</p>
         <div class="compare-grid compare-3">
           <div class="card card-accent">
             <h3>✗ «Bloquea la petición»</h3>
@@ -863,56 +761,56 @@ app.set('trust proxy', config.TRUST_PROXY);</code></pre>
           </div>
         </div>
         <aside class="notes">
-          Desmonta los tres, son muy comunes. 1) CORS no impide que la
-          petición llegue al servidor (con preflight, el navegador no manda
-          la petición real si el OPTIONS no lo autoriza, pero las peticiones
-          "simples" sí se envían y se ejecutan). 2) CORS no es
-          autenticación: quién puede hacer qué lo deciden requireAuth,
-          requireRole y el ownership. 3) CORS no es protección anti-CSRF: si
-          la autenticación viaja sola (cookies), la acción se ejecuta aunque
-          el atacante no pueda leer la respuesta.
+          Los navegadores aplican la same-origin policy; CORS es el
+          mecanismo de autorización de lectura cross-origin. Desmonta los
+          tres malentendidos: 1) CORS no impide que la petición llegue al
+          servidor (con preflight, el navegador no manda la petición real
+          si el OPTIONS no lo autoriza, pero las peticiones "simples" sí se
+          envían y se ejecutan). 2) Quién puede hacer qué lo deciden
+          requireAuth, requireRole y el ownership. 3) Si la autenticación
+          viaja sola (cookies), la acción se ejecuta aunque el atacante no
+          pueda leer la respuesta.
         </aside>
       </section>
 
       <section>
         <span class="badge badge-codigo">Código</span>
         <h2>Orígenes desde la configuración</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// Orígenes del frontend autorizados por CORS, separados por comas
+        <pre><code data-trim class="language-typescript">// Orígenes del frontend autorizados por CORS, separados por comas
 CORS_ORIGINS: z.string().default('http://localhost:5173')
   .transform((s) =&gt; s.split(',').map((o) =&gt; o.trim())),
 
 app.use(cors({ origin: config.CORS_ORIGINS }));</code></pre>
+        <ul>
+          <li>Sin <code>credentials: true</code>: Academ<span class="brand-ia">IA</span> no usa cookies, el token va en <code>Authorization</code></li>
+          <li>✗ Lo de la IA, <code>origin: '*'</code> con <code>credentials: true</code>: el navegador lo rechaza</li>
+        </ul>
         <aside class="notes">
-          La lista de orígenes sale de src/config.ts, no del código. La
-          línea de app.use va en src/app.ts.
+          La lista de orígenes sale de src/config.ts, no del código; la
+          línea de app.use va en src/app.ts. Preflight: con Authorization o
+          Content-Type: application/json, el navegador manda antes un
+          OPTIONS preguntando "¿me dejas?"; el middleware cors lo responde
+          solo.
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-seguridad">API8</span>
-        <h2>Lo de la IA vs Academ<span class="brand-ia">IA</span></h2>
-        <div class="compare-grid compare-2">
-          <div class="callout callout-bad">
-            <p class="callout-label">✗ Contradicción</p>
-            <pre><code data-trim class="language-typescript">app.use(cors({
-  origin: '*',
-  credentials: true,
-}));</code></pre>
-          </div>
-          <div class="callout callout-good">
-            <p class="callout-label">✓ Lista, sin credentials</p>
-            <pre><code data-trim class="language-typescript">app.use(cors({
-  origin: config.CORS_ORIGINS,
-}));</code></pre>
-          </div>
-        </div>
+        <span class="badge badge-practica">Minilab 4 · 6 min</span>
+        <h2>CORS en tu API</h2>
+        <pre><code data-trim class="language-bash">curl -s -D - -o /dev/null \
+  -H "Origin: http://localhost:5173" $API/courses
+curl -s -D - -o /dev/null \
+  -H "Origin: https://evil.example" $API/courses
+curl -s -H "Origin: https://evil.example" $API/courses</code></pre>
+        <p>Y el tercero: ¿<code>curl</code> ha recibido los cursos?</p>
+        <p class="done-criteria">✓ Hecho cuando: <code>5173</code> recibe <code>Access-Control-Allow-Origin</code> y <code>evil.example</code> no</p>
         <aside class="notes">
-          El navegador rechaza el comodín cuando hay credenciales. No
-          ponemos credentials: true porque AcademIA no usa cookies: el token
-          va en la cabecera Authorization. Preflight: con Authorization o
-          Content-Type: application/json, el navegador manda antes un
-          OPTIONS preguntando "¿me dejas?"; el middleware cors lo responde
-          solo.
+          Primero CORS_ORIGINS en config.ts y app.use(cors(...)) en app.ts,
+          antes del limitador general. El tercer curl es el momento de la
+          sección: deja que alguien diga en voz alta "pero si me ha
+          devuelto los datos". Es el malentendido 2 en vivo: CORS solo le
+          dice al navegador si el JS de evil.example puede leer la
+          respuesta. Commit al acabar.
         </aside>
       </section>
 
@@ -933,43 +831,31 @@ app.use(cors({ origin: config.CORS_ORIGINS }));</code></pre>
             <p><strong>CORS:</strong> lista <strong>y</strong> <code>credentials: true</code>, nunca <code>*</code></p>
           </div>
         </div>
+        <p>No hay respuesta universal. Academ<span class="brand-ia">IA</span> usa <code>Bearer</code>; con cookies: <code>SameSite</code>, CSRF y <code>credentials: true</code></p>
         <aside class="notes">
-          10 min, el cabo suelto del lunes. Con localStorage un script
-          inyectado puede leer el token y usarlo desde fuera. Con cookie
-          httpOnly no puede leerla, aunque sí hacer peticiones desde la
-          página mientras esté abierta. CSRF: la cookie viaja
-          automáticamente, por eso hace falta SameSite (Lax/Strict) y, para
-          ir sobrados, un token CSRF.
-        </aside>
-      </section>
-
-      <section>
-        <span class="badge badge-concepto">Concepto</span>
-        <h2>No hay respuesta universal</h2>
-        <ul>
-          <li>Cookie → riesgo <strong>CSRF</strong>: <code>SameSite</code> + token CSRF</li>
-          <li><code>localStorage</code> → riesgo <strong>XSS</strong>: no tener XSS (escapado, CSP, dependencias)</li>
-          <li>Academ<span class="brand-ia">IA</span> usa <code>Bearer</code>; con cookies: <code>SameSite</code>, CSRF y <code>credentials: true</code></li>
-        </ul>
-        <aside class="notes">
-          Remarca que con XSS se pierde en ambos casos (el script actúa como
-          el usuario); la cookie httpOnly solo evita que el token SALGA del
-          navegador. Es el cierre honesto del cabo suelto: no es "cookie
-          bueno, localStorage malo", es saber qué ataque abre cada opción y
-          qué cierra cada mitigación.
+          7 min, el cabo suelto de ayer. Esta tabla vive solo aquí (la
+          sesión 4 apunta a ella). Con cookie el riesgo principal es CSRF
+          (SameSite Lax/Strict y, para ir sobrados, un token CSRF); con
+          localStorage el riesgo es XSS y se mitiga no teniendo XSS
+          (escapado, CSP en el frontend, cuidado con dependencias).
+          Remarca que con XSS se pierde en ambos casos (el script actúa
+          como el usuario); la cookie httpOnly solo evita que el token
+          SALGA del navegador. No es "cookie bueno, localStorage malo", es
+          saber qué ataque abre cada opción y qué cierra cada mitigación.
         </aside>
       </section>
 
       <!-- ================================================================
-           07 · HELMET Y EL APP.TS COMPLETO
+           06 · HELMET Y EL APP.TS COMPLETO
            ================================================================ -->
       <section class="slide-section">
-        <span class="section-number">07</span>
-        <h2>Helmet y el <code>app.ts</code> completo</h2>
+        <span class="section-number">06</span>
+        <h2>Helmet y el orden de <code>app.ts</code></h2>
         <aside class="notes">
-          20 min (18:05–18:25), después del segundo descanso. API8 —
-          Security Misconfiguration también incluye la ausencia de
-          cabeceras HTTP de seguridad básicas.
+          20 min (18:05–18:25), después del segundo descanso: 3 de Helmet,
+          8 de Minilab 5, 9 del orden y la pregunta. API8 — Security
+          Misconfiguration también incluye la ausencia de cabeceras HTTP
+          de seguridad básicas.
         </aside>
       </section>
 
@@ -986,24 +872,31 @@ app.use(cors({ origin: config.CORS_ORIGINS }));</code></pre>
             <p>No regalamos el stack a quien escanea buscando versiones vulnerables</p>
           </div>
         </div>
-        <pre><code data-trim class="language-bash">curl -s -D - -o /dev/null http://localhost:3000/api/v1/courses</code></pre>
         <aside class="notes">
-          Son las dos cosas que comprueba checks/s5.sh. Que lo comprueben
-          con el curl en su máquina.
+          Son las dos cosas que comprueba checks/s5.ts. El resto, con
+          matices: Strict-Transport-Security no tiene efecto en
+          http://localhost, solo servido por HTTPS en producción;
+          X-Frame-Options y Content-Security-Policy protegen sobre todo
+          páginas HTML, y la CSP por defecto puede romper Swagger UI si
+          algún día la servís desde la propia API (ajustarla para esa ruta,
+          no quitar Helmet).
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-concepto">Concepto</span>
-        <h2>El resto, con matices</h2>
-        <ul>
-          <li><code>Strict-Transport-Security</code>: sin efecto en <code>http://localhost</code>, solo con HTTPS</li>
-          <li><code>X-Frame-Options</code> y <code>Content-Security-Policy</code>: protegen sobre todo páginas HTML</li>
-          <li>La CSP por defecto puede romper Swagger UI: ajustarla para esa ruta, no quitar Helmet</li>
-        </ul>
+        <span class="badge badge-practica">Minilab 5 · 8 min</span>
+        <h2>Helmet: antes y después</h2>
+        <ol>
+          <li><strong>Antes</strong> de tocar nada: <code>curl -s -D - -o /dev/null $API/courses</code></li>
+          <li><code>app.use(helmet())</code> y <code>app.ts</code> en el orden de la siguiente slide</li>
+          <li>Repite el <code>curl</code> (o DevTools → Network → Headers)</li>
+        </ol>
+        <p class="done-criteria">✓ Hecho cuando: desaparece <code>X-Powered-By</code> y aparece <code>nosniff</code></p>
         <aside class="notes">
-          HSTS (forzar HTTPS) solo cuenta servido por HTTPS en producción.
-          Lo de Swagger UI: solo si algún día la servís desde la propia API.
+          Que apunten las cabeceras de antes: X-Powered-By: Express está
+          ahí. Proyecta la siguiente slide mientras reordenan. Commit al
+          acabar: con esto, quien va al día tiene lo mismo que
+          s5-checkpoint.
         </aside>
       </section>
 
@@ -1045,60 +938,28 @@ app.use(errorHandler); // siempre el último</code></pre>
         <aside class="notes">
           Helmet y CORS primero: sus cabeceras salen también en las
           respuestas de error y en los 429, y el preflight OPTIONS se
-          responde sin pasar por el resto. Una petición rechazada por el
-          limitador no gasta CPU en JSON.parse.
-        </aside>
-      </section>
-
-      <section class="slide-question">
-        <span class="badge badge-pregunta">Pregunta</span>
-        <p class="question-text">
-          ¿Alguna razón para NO poner <code>app.use(helmet())</code> en
-          cualquier API Express?
-        </p>
-        <aside class="notes">
-          Pregunta retórica: prácticamente no. El mensaje: cuesta una línea,
-          no tenerlo es descuido. Pero no lo vendas como magia: en una API
-          JSON local, lo tangible son nosniff y la desaparición de
-          X-Powered-By.
+          responde sin pasar por el resto. Pregunta retórica para cerrar:
+          "¿alguna razón para NO poner app.use(helmet()) en cualquier API
+          Express?" (prácticamente no). Cuesta una línea, no tenerlo es
+          descuido. Pero no lo vendas como magia: en una API JSON local,
+          lo tangible son nosniff y la desaparición de X-Powered-By.
         </aside>
       </section>
 
       <!-- ================================================================
-           08 · SECRETOS Y CHECKLIST PRE-PRODUCCIÓN
+           07 · CHECKLIST Y PRÁCTICA FINAL
            ================================================================ -->
       <section class="slide-section">
-        <span class="section-number">08</span>
-        <h2>Secretos y checklist pre-producción</h2>
+        <span class="section-number">07</span>
+        <h2>Checklist y práctica final</h2>
         <aside class="notes">
-          20 min (18:25–18:45). Repaso y ampliación de la sesión 1, y
-          checklist de todo el bloque.
+          55 min (18:25–19:20): 10 de checklist con autoauditoría, 40 de
+          práctica, 5 de corrección.
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-concepto">Concepto</span>
-        <h2>Gestión de secretos</h2>
-        <ul>
-          <li><code>.env</code> en <code>.gitignore</code> desde el commit inicial</li>
-          <li>Config validada al arrancar: sin <code>JWT_SECRET</code> de ≥ 32 caracteres, no arranca</li>
-          <li>Secretos <strong>distintos por entorno</strong></li>
-          <li>Si se filtra: <strong>rotarlo ya</strong> (los JWT activos dejan de valer)</li>
-          <li>Nunca pegar <code>.env</code>, secretos ni datos de clientes en un chat de IA</li>
-        </ul>
-        <aside class="notes">
-          src/config.ts valida la configuración: mejor no arrancar que
-          firmar tokens con undefined. Nunca reutilizar el JWT_SECRET de
-          desarrollo en producción. En empresa, lo habitual es un gestor de
-          secretos (AWS Secrets Manager, GCP Secret Manager, Vault) con
-          rotación y auditoría — mención, no implementación. Rotar el
-          secreto JWT invalida todos los tokens activos: trade-off a
-          asumir, no razón para no rotar.
-        </aside>
-      </section>
-
-      <section>
-        <span class="badge badge-seguridad">Checklist</span>
+        <span class="badge badge-seguridad">Checklist · autoauditoría</span>
         <h2>Pre-producción (1/2): identidad y datos</h2>
         <ol class="ol-dense">
           <li>Contraseñas con <strong>Argon2id</strong> (bcrypt solo en legados)</li>
@@ -1110,16 +971,17 @@ app.use(errorHandler); // siempre el último</code></pre>
           <li><code>select</code> explícito: nunca sale el hash ni el email ajeno</li>
         </ol>
         <aside class="notes">
-          Proyéctala y repasadla marcando qué tiene ya el proyecto de clase
-          y qué se hace en la práctica de hoy. Nunca contraseñas en texto
-          plano. Campos sensibles (instructorId, role) asignados desde
-          req.user, nunca desde el body (mass assignment).
+          5 min de autoauditoría: con su proyecto abierto, que marquen qué
+          tienen ya. Lo que falta de esta parte (5 y 6) es justo la
+          práctica. Nunca contraseñas en texto plano. Campos sensibles
+          (instructorId, role) asignados desde req.user, nunca desde el
+          body.
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-seguridad">Checklist</span>
-        <h2>Pre-producción (2/2): superficie y operación</h2>
+        <span class="badge badge-seguridad">Checklist · autoauditoría</span>
+        <h2>Pre-producción (2/2): superficie, secretos y operación</h2>
         <ol class="ol-dense" style="counter-reset: bp-ol 7">
           <li>Rate limiting en login y general, con <code>trust proxy</code> correcto</li>
           <li>Límite de tamaño del body y <code>LIMIT</code>/paginación</li>
@@ -1127,94 +989,55 @@ app.use(errorHandler); // siempre el último</code></pre>
           <li>Helmet activado</li>
           <li>Ni <code>$queryRawUnsafe</code> ni <code>Prisma.raw</code> con input de usuario</li>
           <li>Dependencias verificadas con <code>npm view</code> (sobre todo si las sugiere una IA)</li>
-          <li><code>.env</code> fuera de git, secretos distintos por entorno</li>
+          <li><code>.env</code> fuera de git, secretos por entorno; si se filtra, rotarlo ya</li>
+          <li>Nada de <code>.env</code>, secretos ni datos de clientes en un chat de IA</li>
           <li>Errores en producción sin stack traces ni detalles internos</li>
         </ol>
         <aside class="notes">
-          Punto 12 completo: identificadores dinámicos solo por lista
-          blanca. La numeración continúa la de la slide anterior (15 puntos
-          en total).
-        </aside>
-      </section>
-
-      <!-- ================================================================
-           09 · PRÁCTICA GUIADA
-           ================================================================ -->
-      <section class="slide-section">
-        <span class="section-number">09</span>
-        <h2>Práctica guiada: hardening final</h2>
-        <aside class="notes">
-          35 min (18:45–19:20).
+          La gestión de secretos queda en los puntos 14 y 15; no hay slide
+          propia. Si preguntan: src/config.ts ya valida al arrancar (sin
+          JWT_SECRET de ≥ 32 caracteres, no arranca, en vez de firmar con
+          undefined); en empresa, un gestor de secretos (AWS Secrets
+          Manager, GCP Secret Manager, Vault) con rotación y auditoría —
+          mención; rotar el JWT_SECRET invalida los tokens activos:
+          trade-off a asumir, no razón para no rotar. Punto 12 completo:
+          identificadores dinámicos solo por lista blanca.
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-practica">Práctica · 35 min</span>
+        <span class="badge badge-practica">Práctica · 40 min</span>
         <h2>Hardening final de Academ<span class="brand-ia">IA</span></h2>
         <ol>
-          <li><strong>Helmet</strong> en <code>app.ts</code></li>
-          <li><strong>CORS</strong> con <code>CORS_ORIGINS</code> en <code>config.ts</code></li>
-          <li><strong>Rate limiting:</strong> login, registro y general; <code>TRUST_PROXY</code>; orden de §7</li>
-          <li><code>z.strictObject()</code> + <code>select</code> del instructor</li>
-          <li><strong>BOLA</strong> en <code>GET /users/:id/enrollments</code>: el propio usuario o <code>ADMIN</code></li>
+          <li><strong>BOLA</strong> en <code>GET /users/:id/enrollments</code> → <code>403</code></li>
+          <li><code>createCourseSchema</code> → <code>z.strictObject()</code></li>
+          <li><code>npx tsx checks/s5.ts</code>, con la API arrancada</li>
         </ol>
-        <p class="done-criteria">✓ Hecho cuando: <code>bash checks/s5.sh</code> termina en <code>16 ok, 0 fallos</code></p>
+        <p>¿Atrasado? Commit y <code>s5-checkpoint</code>. ¿En tu rama? Tráete el script:</p>
+        <pre><code data-trim class="language-bash">git checkout s5-checkpoint -- checks/s5.ts</code></pre>
+        <p class="done-criteria">✓ Hecho cuando: <code>npx tsx checks/s5.ts</code> termina en <code>16 ok, 0 fallos</code></p>
         <aside class="notes">
-          Partid de vuestro proyecto o de git checkout s5-start, con la
-          búsqueda de §4 ya escrita. 3) src/middlewares/rate-limit.ts con
-          loginRateLimiter en POST /auth/login (5 fallos / 15 min),
-          registerRateLimiter en POST /auth/register y generalRateLimiter en
-          /api/v1. 4) updateCourseSchema sigue siendo su .partial().
-          AVISA antes de que lo lancen: checks/s5.sh se ejecuta UNA vez. El
-          último paso agota los intentos de login de su IP durante 15 min;
-          para repetirlo, reiniciar la API. Si un ✗ sale antes de arreglarlo
-          todo, que lean el mensaje: el script imprime lo que esperaba y lo
-          que llegó. Si van justos: 3 y 5 son los de más carga conceptual;
-          1, 2 y 4 son mecánicos.
-        </aside>
-      </section>
-
-      <section>
-        <span class="badge badge-practica">Práctica</span>
-        <h2>Qué comprueba <code>checks/s5.sh</code></h2>
-        <div class="compare-grid compare-3 grid-dense">
-          <div class="card">
-            <h3>Helmet</h3>
-            <p><code>nosniff</code>, sin <code>X-Powered-By</code></p>
-          </div>
-          <div class="card">
-            <h3>CORS</h3>
-            <p>Origen permitido sí; <code>https://evil.example</code> no</p>
-          </div>
-          <div class="card">
-            <h3>API3</h3>
-            <p><code>instructorId</code> → <code>400</code>, válido → <code>200</code>; listado sin <code>password</code></p>
-          </div>
-          <div class="card">
-            <h3>BOLA</h3>
-            <p>Luis → las suyas <code>200</code>, las de Sara <code>403</code>; ADMIN → <code>200</code></p>
-          </div>
-          <div class="card">
-            <h3>Búsqueda</h3>
-            <p><code>' OR '1'='1</code> → <code>[]</code> y <code>%%</code> → <code>[]</code></p>
-          </div>
-          <div class="card">
-            <h3>Rate limit</h3>
-            <p>El sexto login fallido → <code>429</code></p>
-          </div>
-        </div>
-        <aside class="notes">
-          Errores típicos: /search declarada después de /:id (→ 400 de
-          validación del id); comparar req.user.sub con userId (→ Luis
-          recibe 403 en las suyas); olvidar skip (no rompe hoy, rompe el 14
-          de diciembre).
+          18:35–19:15. 1) Solo el propio usuario o un ADMIN; cualquier
+          otro, 403. 2) updateCourseSchema sigue siendo su .partial():
+          ¿qué da ahora el PATCH del Minilab 1? Desde el checkpoint, antes de tocar nada, el script
+          da 14 ok, 2 fallos: exactamente los dos puntos (marcados con
+          // Práctica:). AVISA: se ejecuta UNA vez; el último bloque agota
+          los intentos de login de su IP 15 min. Para repetirlo, reiniciar
+          la API. Si hicieron el Minilab 3 sin reiniciar, el script no
+          puede hacer login ("No se pudo hacer login con los usuarios del
+          seed"): reiniciar. Si sale un ✗, que lean el mensaje: imprime lo
+          que esperaba y lo que llegó. Errores típicos: comparar
+          req.user.sub con userId (→ Luis recibe 403 en las suyas); olvidar
+          el import de ForbiddenError (../errors/app-error.js). Si alguien
+          acaba pronto: que lea checks/s5.ts y explique cómo comprueba el
+          BOLA, o que repase la checklist en su código.
         </aside>
       </section>
 
       <section class="solucion">
         <span class="badge badge-codigo">Pista · solo tras intentarlo</span>
         <h2>BOLA en <code>enrollments.controller.ts</code></h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">const { id: userId } = idParamSchema.parse(req.params);
+        <pre><code data-trim class="language-typescript">const { id: userId } = idParamSchema.parse(req.params);
 // Ojo: sub viaja como string;
 // comparamos números (currentUserId ya convierte)
 if (currentUserId(req) !== userId &amp;&amp; req.user!.role !== 'ADMIN') {
@@ -1222,22 +1045,44 @@ if (currentUserId(req) !== userId &amp;&amp; req.user!.role !== 'ADMIN') {
 }</code></pre>
         <aside class="notes">
           Esa pieza no la proyectes hasta que lo hayan intentado: es la
-          pregunta de §3. Al terminar, destapa s5-end para que comparen.
+          pregunta de la slide de getOwnedCourse. ForbiddenError se importa
+          de ../errors/app-error.js.
+        </aside>
+      </section>
+
+      <section class="solucion">
+        <span class="badge badge-codigo">Corrección</span>
+        <h2><code>z.strictObject()</code>: el rechazo, visible</h2>
+        <pre><code data-trim data-line-numbers class="language-typescript">export const createCourseSchema = z.strictObject({
+  title: z.string().min(3).max(120),
+  description: z.string().max(2000).optional(),
+  price: z.number().positive(),
+  level: z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED'])
+    .optional(),
+  published: z.boolean().optional(),
+  maxSeats: z.number().int().positive().optional(),
+  categoryId: z.number().int().positive().optional(),
+  // instructorId ya NO viene del body:
+  // es el usuario autenticado (req.user)
+});
+
+export const updateCourseSchema = createCourseSchema.partial();</code></pre>
+        <p>El <code>PATCH</code> del Minilab 1 → <code>400</code>, el error en <code>formErrors</code></p>
+        <aside class="notes">
+          19:15–19:20: destapa s5-end y proyecta las dos piezas.
+          src/schemas/course.schema.ts. z.object() ya DESCARTA en silencio
+          los campos no declarados; z.strictObject() los RECHAZA con 400:
+          el cliente se entera de que { instructorId: 999 } no se va a
+          aplicar. updateCourseSchema hereda la lista blanca completa
+          (incluidos level y categoryId) y también la estrictez. La clave
+          desconocida aparece en formErrors (error del objeto entero), no
+          en fieldErrors.
         </aside>
       </section>
 
       <!-- ================================================================
-           10 · CIERRE Y PUENTE A TESTING
+           CIERRE Y PUENTE A TESTING
            ================================================================ -->
-      <section class="slide-section">
-        <span class="section-number">10</span>
-        <h2>Cierre y puente a Testing</h2>
-        <aside class="notes">
-          10 min (19:20–19:30). Hoy terminamos de construir y asegurar
-          AcademIA.
-        </aside>
-      </section>
-
       <section>
         <span class="badge badge-concepto">Repaso en cadena</span>
         <h2>Cinco sesiones, un hilo</h2>
@@ -1249,29 +1094,30 @@ if (currentUserId(req) !== userId &amp;&amp; req.user!.role !== 'ADMIN') {
           <li>Sesión 5 — dos vulnerabilidades del Top 10 con su mitigación</li>
         </ol>
         <aside class="notes">
-          Repaso en cadena: una persona por sesión, en orden,
-          respondiendo sobre "su" sesión. Funciona mejor que un resumen
-          tuyo: hace explícito que fue una progresión con hilo conductor
-          (AcademIA), no 5 clases sueltas.
+          10 min (19:20–19:30). Repaso en cadena: una persona por sesión,
+          en orden, respondiendo sobre "su" sesión. Funciona mejor que un
+          resumen tuyo: hace explícito que fue una progresión con hilo
+          conductor (AcademIA), no 5 clases sueltas.
         </aside>
       </section>
 
       <section>
         <span class="badge badge-concepto">Siguiente · 14 dic</span>
-        <h2>Puente a Testing Backend</h2>
+        <h2>Continuamos en Testing Backend</h2>
         <ul>
-          <li>Lo de hoy con <code>checks/s5.sh</code> → tests automáticos con Vitest y Supertest</li>
+          <li>Lo de hoy con <code>curl</code> y <code>checks/s5.ts</code> → tests automáticos con Vitest y Supertest</li>
           <li><code>app.ts</code> sin <code>listen()</code> (sesión 3): testear sin levantar servidor</li>
           <li>El <code>skip</code> del rate limiter: los tests no recibirán <code>429</code></li>
         </ul>
         <p>Nada de lo de hoy se tira: es lo que vamos a testear.</p>
         <aside class="notes">
           El 14, CRUD, auth, ownership, BOLA y mass assignment se
-          convierten en tests automáticos. No lo presentes como "fin del
-          bloque": el final real es el 14. Pide que el proyecto llegue
-          funcionando y con checks/s5.sh en verde; quien no lo tenga podrá
-          partir de s6-start. Entre el 1 y el 14 hay casi dos semanas sin
-          clase: programa un recordatorio en el canal unos días antes.
+          convierten en tests que se ejecutan solos cada vez que cambiáis
+          algo. No lo presentes como "fin del bloque": el final real es el
+          14. Sin tarea: quien tenga el proyecto en verde, que lo traiga
+          así; quien no, podrá partir de s6-start. Entre el 1 y el 14 hay
+          casi dos semanas sin clase: programa un recordatorio en el canal
+          unos días antes.
         </aside>
       </section>
 
@@ -1282,10 +1128,10 @@ if (currentUserId(req) !== userId &amp;&amp; req.user!.role !== 'ADMIN') {
         <ol>
           <li>Ubicar fallos de una API en el OWASP API Top 10</li>
           <li>Corregir BOLA, mass assignment y data exposure</li>
-          <li>Rate limiting, CORS y Helmet, en el orden correcto</li>
           <li>Cuándo Prisma deja de protegerte de inyección SQL</li>
-          <li>Dónde guardar el token: cookie o <code>localStorage</code></li>
-          <li>Checklist de seguridad antes de ir a producción</li>
+          <li>Rate limiting contando por la IP correcta</li>
+          <li>CORS bien entendido y dónde guardar el token</li>
+          <li>Helmet y el orden de los middlewares</li>
         </ol>
         <aside class="notes">Slide obligatoria de EDEM: cerrar con los mismos objetivos. Recorrerlos y preguntar cuáles sienten conseguidos.</aside>
       </section>

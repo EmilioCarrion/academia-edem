@@ -169,3 +169,38 @@ los documentos antes de registrarlos.
 | R13 | `ILIKE` sin escapar `%`/`_`: `q=%%` devolvía todo | `escapeLike`; comprobado en `checks/s5.sh` |
 | R14 | P2003 también salta al crear con un id relacionado inexistente; el mensaje decía solo "referenced" | Mensaje genérico de FK |
 | R15 | Al cambiar a una rama `sN-start`, las migraciones tienen otro timestamp que las del alumno → `migrate dev` pide reset | Nota en S1: aceptar el reset y re-ejecutar el seed |
+
+## Revisión pedagógica (11 nov 2026)
+
+Diseño para el **alumno medio** (JS sí, TypeScript poco, Express visto una semana,
+Docker a veces falla). Umbrales por sesión de 4 h: ≥ 45 % con las manos en el
+teclado, ≤ 6 conceptos core (el resto, mención), ningún tramo > 20 min de
+exposición sin actividad, cero deberes obligatorios.
+
+| | Antes: slides · hands-on · core · práctica asignada/estimada | Después: slides · hands-on · core · práctica |
+|---|---|---|---|
+| S1 | 74 · 53 % · 11 · 35 / 45–60 min | 50 · 54 % · 6 · 55 min |
+| S2 | 66 · 51 % · 15 · 30 / 35–50 | 50 · 48 % · 5 · 30 (la carrera pasa a demo guiada) |
+| S3 | 60 · 42 % · 12 · 45 / 60–90 | 50 · 54 % · 5 · 65 (sin los endpoints de inscripciones) |
+| S4 | 74 · 58 % · 13 · 35 / 40–60 | 50 · 64 %* · 5 · 46 |
+| S5 | 65 · **28 %** · 11+10 · 35 / 35–50 | 50 · 56 % · 6 · 40 (5 minilabs) |
+| S6 | 68 · 58 % · 12 · 40 / 25–40 | 50 · 58 % · 6 · 45 |
+
+\* S4 cuenta el live-coding como manos en el teclado (el alumno teclea a la vez).
+
+**Recuperación:** los alumnos trabajan en un clon de `academia-api` en su propia
+rama. Cada sesión tiene `sN-start` (inicio) y `sN-checkpoint` (lo hecho en clase
+justo antes de la práctica; verificado que sus checks fallan **solo** en lo que
+pide la práctica). Plan B sin Docker: `npx prisma dev` (verificado; no sirve para
+la demo de la carrera de S2). Checks multiplataforma: `npx tsx checks/sN.ts`.
+
+**Pendiente de confirmar con coordinación:** si han visto TypeScript; Mongoose vs
+driver nativo en el bloque Node; qué cubrió el bloque Express (S3 asume lo
+básico); si el bloque tiene entregable evaluable; si en IA Aplicada (2–9 dic) ya
+auditan tests generados (S6); cómo se distribuye el repo (GitHub o zip).
+
+| ID | Hallazgo | Cómo se resolvió |
+|---|---|---|
+| R16 | Prisma 7 detecta cuándo lo ejecuta un agente de IA y **se niega** a `migrate reset` sin consentimiento explícito del usuario | Para humanos no cambia nada; buen ejemplo para el hilo de IA (si Copilot en modo agente intenta resetear la DB, Prisma pide confirmación) |
+| R17 | El script `npm run seed` solo existía desde S3 | Añadido en S1 y S2 (ramas reconstruidas) |
+| R18 | `s3-checkpoint` incluía `updateCourseSchema`, que es parte de la práctica | Quitado (con comentario `// Práctica:`) |
