@@ -23,19 +23,19 @@ npm run publicar s3  # después de la clase 3: publica sus soluciones (luego com
 En las slides, el mismo bloque lleva `<code data-copia="S4-07">` y la etiqueta
 `<span class="copy-id">📋 S4·07</span>`.
 
-## Publicación en Cloudflare Pages (una vez)
+## Publicación en Cloudflare
 
-1. Cloudflare → Workers & Pages → Create → Pages → **Connect to Git** → repo `academia-edem`.
-2. Production branch: `publicado` (la web solo cambia cuando haces push a esa rama).
-3. Build settings: Framework preset **Astro** · Root directory **`web`** ·
-   Build command `npm run build` · Output directory `dist`.
-4. Variable de entorno (opcional, `.node-version` ya fija Node 24): `NODE_VERSION=24`.
+Se despliega como Worker con assets estáticos (`wrangler.jsonc`), que es lo que Cloudflare
+recomienda hoy en lugar de Pages:
 
-Publicar cambios: `git push origin research-edem-web-dev:publicado`.
+```bash
+npx wrangler login          # una vez
+npm run build && npx wrangler deploy
+```
 
-Alternativa sin conectar GitHub: `npm run build && npx wrangler pages deploy dist --project-name academia-edem`.
+URL actual: https://academia-edem.japon-2027.workers.dev
 
 ## Ritmo de publicación
 
 - Día 1: web con las 6 sesiones, soluciones ocultas.
-- Al terminar cada clase: `npm run publicar sN` + `herramientas/repo-alumnos.sh sN` + push a `publicado`.
+- Al terminar cada clase: `npm run publicar sN` + `herramientas/repo-alumnos.sh sN` + `npm run build && npx wrangler deploy`.
