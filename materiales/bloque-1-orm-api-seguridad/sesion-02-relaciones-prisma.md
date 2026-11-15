@@ -8,8 +8,8 @@
 > Convención: contenido normal = lo que ve el alumno. Bloques `🧑‍🏫 Profesor` = notas solo para ti (timing, qué remarcar, errores típicos, preguntas para lanzar).
 
 > **Carga de la sesión**
-> - **Conceptos núcleo (5):** N:M explícita con `Enrollment` · `include` / `select` / `_count` · paginación offset vs cursor · la carrera del aforo y `Serializable` · el N+1 medido.
-> - **Manos en el teclado:** 115 de 240 min (**48 %**; 53 % sin contar descansos).
+> - **Conceptos núcleo (5):** N:M explícita con `Enrollment` · `include` / `select` / `_count` · paginación offset vs cursor · transacciones: todo o nada, aislamiento y `Serializable` + reintento · el N+1 medido.
+> - **Manos en el teclado:** 110 de 240 min (**46 %**; 51 % sin contar descansos).
 > - **Práctica final:** 30 min, medir y arreglar el N+1 del código de IA.
 > - **Tarea para casa:** ninguna. La sesión 3 es mañana.
 
@@ -22,7 +22,7 @@ Al terminar, el alumno debe ser capaz de:
 1. Modelar una relación N:M explícita (`Enrollment`) y decidir cuándo una N:M necesita modelo propio.
 2. Leer relaciones con `include`, `select` y `_count`, sabiendo qué datos trae cada uno.
 3. Paginar con offset y con cursor, y elegir cuál usar.
-4. Explicar por qué `$transaction` no evita que se sobrevenda un aforo, y cómo lo arregla `Serializable` + reintento.
+4. Usar una transacción (`$transaction`: todo o nada), explicar por qué no evita que se sobrevenda un aforo y cómo lo arregla `Serializable` + reintento.
 5. Medir un N+1 contando queries y arreglarlo en código generado por IA.
 
 ---
@@ -34,7 +34,7 @@ Trabajas en tu clon de `academia-api`, en **tu propia rama**. **Sigue en tu rama
 El repo trae dos ramas de rescate para hoy:
 
 - **`s2-start`** = final de la sesión 1. Para quien no pasa los checks del inicio, **al empezar**.
-- **`s2-checkpoint`** = todo lo que hacemos en clase hasta la práctica, incluidos los scripts de `src/playground/` y el servicio de inscripciones. Para quien se ha quedado atrás, **antes de la demo del aforo** (§6.3).
+- **`s2-checkpoint`** = todo lo que hacemos en clase hasta la práctica, incluidos los scripts de `src/playground/` y el servicio de inscripciones. Para quien se ha quedado atrás, **antes de la práctica final** (§8). Quien va al día trae de ahí solo unos ficheros.
 
 **Cambiar de rama** (la misma receta en todas las sesiones):
 
@@ -51,9 +51,9 @@ Si vienes de tu propia rama, `migrate dev` **pedirá reset**: es lo esperado (tu
 
 Windows: todo en Git Bash (no PowerShell).
 
-En un clon las ramas del curso solo existen como remotas: por eso `origin/` (sin él, git responde `'s2-start' is not a commit`). Traer un solo fichero: `git checkout origin/s2-checkpoint -- ruta/del/fichero`. Para el checkpoint, en §6.3 tienes el bloque exacto.
+En un clon las ramas del curso solo existen como remotas: por eso `origin/` (sin él, git responde `'s2-start' is not a commit`). Traer un solo fichero: `git checkout origin/s2-checkpoint -- ruta/del/fichero`. Para el checkpoint, en §8 tienes el bloque exacto.
 
-> 🧑‍🏫 **Profesor:** la distribución del repo (GitHub o zip en el campus) está pendiente de cerrar; sea cual sea, las ramas `s2-start` y `s2-checkpoint` tienen que estar dentro. **Plan B** (alumnos sin Docker, con `npx prisma dev`): todo lo de hoy les funciona **excepto la demo del aforo**. PGlite serializa las conexiones: la versión ingenua no sobrevende y la `Serializable` falla con el código `25001`. Que la vean en el proyector; no pierdas tiempo intentando arreglarlo en su máquina.
+> 🧑‍🏫 **Profesor:** la distribución del repo (GitHub o zip en el campus) está pendiente de cerrar; sea cual sea, las ramas `s2-start` y `s2-checkpoint` tienen que estar dentro. **Plan B** (alumnos sin Docker, con `npx prisma dev`): la carrera del aforo es una demo solo en tu proyector (con PGlite no se reproduce: serializa las conexiones, la versión ingenua no sobrevende y la `Serializable` falla con `25001`), así que no les afecta.
 
 ---
 
@@ -70,14 +70,15 @@ En un clon las ramas del curso solo existen como remotas: por eso `origin/` (sin
 | 17:20–17:30 | 10 min | Paginación: offset vs cursor | Exposición |
 | 17:30–17:45 | 15 min | Tu turno: paginar | **Manos en el teclado** |
 | 17:45–17:55 | 10 min | ☕ Descanso | |
-| 17:55–18:05 | 10 min | Código de IA: leerlo y predecir qué falla (parejas) | Actividad |
-| 18:05–18:20 | 15 min | El aforo: por qué la transacción no basta, `Serializable` + reintento | Exposición |
-| 18:20–18:35 | 15 min | Demo guiada: `s2-checkpoint` + `race.ts` en tu portátil | **Manos en el teclado** |
+| 17:55–18:05 | 10 min | Qué es una transacción: todo o nada, `$transaction` y `tx` | Exposición |
+| 18:05–18:15 | 10 min | Tu turno: todo o nada en `queries.ts` | **Manos en el teclado** |
+| 18:15–18:30 | 15 min | El aforo de la IA en papel (parejas) y puesta en común: aislamiento | Actividad |
+| 18:30–18:35 | 5 min | La carrera en el proyector (`race.ts`) y la solución (`Serializable` + reintento) | Demo del profesor |
 | 18:35–18:45 | 10 min | N+1: contar queries | Exposición |
-| 18:45–19:15 | 30 min | Práctica: medir y arreglar el N+1 de la IA | **Manos en el teclado** |
+| 18:45–19:15 | 30 min | Punto de control (`s2-checkpoint`) y práctica: medir y arreglar el N+1 de la IA | **Manos en el teclado** |
 | 19:15–19:30 | 15 min | Puesta en común (4 → 2 → 1), cierre y adelanto sesión 3 | Puesta en común |
 
-Manos en el teclado: 35 + 20 + 15 + 15 + 30 = **115 min = 48 %** de la sesión (53 % de los 215 min de trabajo). Ningún tramo de exposición pasa de 15 min seguidos.
+Manos en el teclado: 35 + 20 + 15 + 10 + 30 = **110 min = 46 %** de la sesión (51 % de los 215 min de trabajo). Ningún tramo de exposición pasa de 15 min seguidos.
 
 ---
 
@@ -373,7 +374,7 @@ En `src/playground/queries.ts`:
 
 **Criterio de "hecho":** el script imprime las cuatro queries y el filtro da `[ 'TypeScript desde cero' ]`; en el paso 2, la ejecución con `create` revienta con `PrismaClientKnownRequestError` **`P2002`** y en `meta` aparece `Enrollment_userId_courseId_key` (el índice que vimos en el SQL). Como el `upsert` ya inscribió a Omar, revienta a la primera (si acabas de ejecutar `npm run seed`, a la segunda).
 
-> 🧑‍🏫 **Profesor:** el `P2002` lo provocan ellos, no tú. Que lean el error entero y localicen el nombre del índice. Por eso el repo usa `upsert`. Guárdate el detalle: aquí el driver adapter **sí** traduce el error de PostgreSQL a un código `P…`; en §6 veremos un caso en que no. Si alguien pregunta: existe `connectOrCreate` (relacionar si existe, crear si no); menciónalo, no hace falta demo.
+> 🧑‍🏫 **Profesor:** el `P2002` lo provocan ellos, no tú. Que lean el error entero y localicen el nombre del índice. Por eso el repo usa `upsert`. Guárdate el detalle: aquí el driver adapter **sí** traduce el error de PostgreSQL a un código `P…`; en §6.4 (notas del profesor) hay un caso en que no. Si alguien pregunta: existe `connectOrCreate` (relacionar si existe, crear si no); menciónalo, no hace falta demo.
 
 ---
 
@@ -431,9 +432,77 @@ En `queries.ts`:
 
 ---
 
-## 6. El aforo: cuando la transacción no basta (40 min)
+## 6. Transacciones y el aforo (40 min)
 
-Esta sección no se expone de entrada: se **descubre** auditando código "generado por un asistente de IA". El profesor comparte `s2-listado-y-aforo.ia.ts` en el canal; cada alumno lo guarda como `src/playground/s2-listado-y-aforo.ia.ts`.
+Tres ideas nuevas en esta sección, y ninguna más: **transacción** (todo o nada), **aislamiento** y **`Serializable` + reintento**. Nadie cambia de rama aquí.
+
+> 🧑‍🏫 **Profesor:** cuatro tramos: 17:55–18:05 qué es una transacción (exposición) · 18:05–18:15 tu turno: todo o nada (manos en el teclado) · 18:15–18:30 el aforo de la IA en papel, por parejas, y puesta en común (aquí entra el aislamiento) · 18:30–18:35 la carrera en tu proyector y la solución, que se lee, no se teclea.
+
+### 6.1 Qué es una transacción (10 min)
+
+Omar se cambia de curso: hay que **dar de baja** su inscripción en "SQL para backend" y **crear** otra en "TypeScript desde cero". Si la baja se guarda y el alta falla, Omar se queda sin ninguno.
+
+Una **transacción** agrupa varias operaciones para que se hagan **todas o ninguna**: si una falla, la base deshace las anteriores. A eso se le llama **atomicidad**. En Prisma:
+
+```ts
+// ejemplo: solo se lee, no hace falta teclearlo
+await prisma.$transaction(async (tx) => {
+  await tx.enrollment.update({
+    where: { userId_courseId: { userId: omar.id, courseId: sql.id } },
+    data: { status: 'CANCELLED' },
+  });
+  await tx.enrollment.create({
+    data: { userId: omar.id, courseId: ts.id },
+  });
+}); // si el create lanza un error, el update se deshace
+```
+
+- Dentro del callback, **`tx`, no `prisma`**: `tx` es la base *dentro de esta transacción* y tiene los mismos modelos (`tx.enrollment`, `tx.category`…). Lo que hagas con `prisma` va por fuera y no se deshace.
+- Si la función termina bien, se guarda todo; si lanza un error, no se guarda nada (y el error te llega a ti).
+
+> 🧑‍🏫 **Profesor:** es la primera vez que sale la palabra: no la des por sabida. Pregunta antes de dar la definición: *"¿qué querríais que pasara con la baja si el alta falla?"*. Si preguntan: existe también `prisma.$transaction([op1, op2])` con un array; hoy solo usamos la forma con función.
+
+### 6.2 Tu turno: todo o nada (10 min)
+
+Añade esto al final de `main()` en `src/playground/queries.ts` (usa el `prisma` que ya importa el fichero; no hay imports nuevos):
+
+```ts
+// añade al final de main() en src/playground/queries.ts
+const fail = true; // paso 2: cámbialo a false
+try {
+  await prisma.$transaction(async (tx) => {
+    await tx.category.create({ data: { name: 'Frontend' } });
+    await tx.category.create({ data: { name: 'DevOps' } });
+    if (fail) throw new Error('falla a mitad');
+  });
+} catch (err) {
+  console.log('tx →', (err as Error).message);
+}
+const names = ['Frontend', 'DevOps'];
+console.log('guardadas →', await prisma.category.count({ where: { name: { in: names } } }));
+await prisma.category.deleteMany({ where: { name: { in: names } } }); // deja la base como estaba
+```
+
+1. Ejecuta `npx tsx src/playground/queries.ts` con `fail = true`.
+2. Cambia a `fail = false` y vuelve a ejecutar.
+3. Extra: con `fail = true`, cambia el primer `tx.category` por `prisma.category`. ¿Cuántas se guardan?
+
+Salida (las dos últimas líneas):
+
+```text
+tx → falla a mitad      ← con fail = true
+guardadas → 0
+
+guardadas → 2           ← con fail = false
+```
+
+**Criterio de "hecho":** con `fail = true` sale `guardadas → 0` (el error deshizo las dos) y con `fail = false`, `guardadas → 2`.
+
+> 🧑‍🏫 **Profesor:** salida comprobada en un clon de `s2-checkpoint`. Extra: con `prisma` en vez de `tx` en el primer `create` sale `guardadas → 1`: `Frontend` se guardó por fuera de la transacción y el error no la deshizo. El `deleteMany` final permite ejecutarlo las veces que quieran; si alguien lo quitó y le sale `P2002` (el `@unique` de `name`), que borre las categorías en Prisma Studio.
+
+### 6.3 El aforo de la IA, en papel (15 min, en parejas)
+
+El profesor comparte `s2-listado-y-aforo.ia.ts` en el canal; cada alumno lo guarda como `src/playground/s2-listado-y-aforo.ia.ts`. Es código "generado por un asistente de IA":
 
 ```ts
 // src/playground/s2-listado-y-aforo.ia.ts
@@ -461,120 +530,38 @@ export async function enrollStudent(userId: number, courseId: number) {
 }
 ```
 
-Compila, funciona con un usuario y parece razonable. La tarea: **demostrar con números qué falla**. `enrollStudent` lo vemos ahora; `listStudents` es la práctica final.
+Compila, funciona con un usuario y parece razonable. `enrollStudent` la analizamos ahora, **en papel** (no se ejecuta); `listStudents` es la práctica final.
 
-### 6.1 Leer y predecir (10 min, en parejas)
+*"Curso con `maxSeats: 1`. Los alumnos A y B se inscriben a la vez. ¿Cuántos quedan inscritos?"* Rellenad una línea de tiempo de dos columnas, intercalando A y B paso a paso:
 
-*"Dos alumnos se inscriben a la vez en un curso con `maxSeats: 1`. ¿Cuántos quedan inscritos?"* Apuntad vuestra predicción y todo lo que creáis que falla en `enrollStudent`.
-
-Puesta en común, los fallos que deben salir:
-
-1. Lectura y escritura separadas → dos peticiones leen "0 de 1" y las dos inscriben. (¿Y si lo metemos en una transacción? Es justo lo que vemos ahora: no lo arregla.)
-2. `count({ where: { courseId } })` cuenta también las `CANCELLED`: una baja nunca libera plaza.
-3. `new Error('Course full')` genérico → en la API de la sesión 3 sería un 500, no un 409.
-
-### 6.2 "Pues lo meto en una transacción" (15 min)
-
-Esta es la versión con `$transaction` interactiva. Viene en `s2-checkpoint`: solo se lee.
-
-```ts
-// src/services/enrollments.service.ts
-// ❌ Versión ingenua: con el aislamiento por defecto de PostgreSQL
-// (READ COMMITTED), dos inscripciones simultáneas leen el mismo conteo,
-// las dos pasan el control de aforo y el curso se sobrevende.
-export async function enrollStudentNaive(userId: number, courseId: number, { latencyMs = 0 }: Options = {}) {
-  return prisma.$transaction(async (tx) => {
-    const course = await tx.course.findUnique({ where: { id: courseId } });
-    if (!course) throw new NotFoundError('Course not found');
-
-    const taken = await tx.enrollment.count({ where: { courseId, status: 'ACTIVE' } });
-    await sleep(latencyMs);
-    if (taken >= course.maxSeats) throw new ConflictError('Curso completo');
-
-    return tx.enrollment.create({ data: { userId, courseId, status: 'ACTIVE' } });
-  });
-}
-```
-
-`sleep(latencyMs)` simula la ventana que en producción abren la latencia de red, la carga y la lógica de negocio entre leer y escribir. En local pasan microsegundos y la carrera casi nunca se ve.
-
-**Por qué la transacción no basta:** `$transaction` da **atomicidad** (todo o nada), no te aísla de lo que hacen otras transacciones a la vez. Con READ COMMITTED, cada transacción ve lo confirmado al ejecutar cada sentencia; ninguna ha confirmado cuando la otra cuenta → las dos ven 0 → las dos inscriben. Aquí `@@unique` no ayuda: son dos alumnos distintos. El fallo es **leer y escribir por separado con READ COMMITTED**, con o sin `$transaction`.
-
-**La solución: `Serializable` + reintento.** PostgreSQL detecta que las dos transacciones se pisan, aborta una (SQLSTATE `40001`) y nosotros la repetimos; al repetirse ya ve la plaza ocupada:
-
-```ts
-export async function enrollStudent(userId: number, courseId: number, { latencyMs = 0 }: Options = {}) {
-  const maxAttempts = 3;
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await prisma.$transaction(
-        async (tx) => {
-          const course = await tx.course.findUnique({ where: { id: courseId } });
-          if (!course) throw new NotFoundError('Course not found');
-
-          // Solo cuentan las activas: una inscripción CANCELLED libera plaza
-          const taken = await tx.enrollment.count({ where: { courseId, status: 'ACTIVE' } });
-          await sleep(latencyMs);
-          if (taken >= course.maxSeats) throw new ConflictError('Curso completo');
-
-          return tx.enrollment.create({ data: { userId, courseId, status: 'ACTIVE' } });
-        },
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-      );
-    } catch (err) {
-      if (isSerializationFailure(err) && attempt < maxAttempts) continue;
-      throw err;
-    }
-  }
-}
-```
-
-Este código **no lo escribís**: viene en `s2-checkpoint`, junto con `src/errors.ts` (`ConflictError` = 409, `NotFoundError` = 404; en la sesión 3 un middleware los traducirá a respuestas HTTP) y `isSerializationFailure`.
-
-**Una trampa, en un minuto.** La documentación de Prisma dice que un conflicto de serialización llega como `P2034`. Con el driver adapter (`@prisma/adapter-pg`, obligatorio en Prisma 7) llega de **dos formas**, según dónde aborte PostgreSQL la transacción:
-
-| PostgreSQL aborta… | Llega como | En nuestras pruebas |
+| | Alumno A | Alumno B |
 |---|---|---|
-| en una sentencia (`count`, `create`) | `PrismaClientKnownRequestError` con `code === 'P2034'` | 1 de 4 |
-| en el `COMMIT` | `DriverAdapterError` con `cause.kind === 'TransactionWriteConflict'` | 3 de 4 |
+| 1 · leer cuántos hay | ? | ? |
+| 2 · comprobar si cabe | ? | ? |
+| 3 · insertar | ? | ? |
 
-Un reintento que solo mire `P2034` falla la mayoría de las veces. Por eso `isSerializationFailure` mira los dos:
+Y después: ¿qué más falla en `enrollStudent`?
 
-```ts
-// src/services/enrollments.service.ts
-// PostgreSQL aborta una de las transacciones serializables que se pisan
-// (SQLSTATE 40001). Si aborta en una sentencia llega como P2034; si aborta
-// en el COMMIT, como DriverAdapterError con cause.kind === 'TransactionWriteConflict'.
-function isSerializationFailure(err: unknown): boolean {
-  if (err instanceof Prisma.PrismaClientKnownRequestError) return err.code === 'P2034';
-  const cause = (err as { cause?: { kind?: string } } | null)?.cause;
-  return cause?.kind === 'TransactionWriteConflict';
-}
-```
+**Puesta en común.** La línea de tiempo que debe salir:
 
-> 🧑‍🏫 **Profesor:** la trampa del `P2034` se cuenta, no se desarrolla: un minuto. El mensaje es "verifica, no te fíes": el asistente (y la documentación) te darán `P2034` con total seguridad; lo que hay que hacer es provocar el error y hacer `console.log(err)`. Medido: en 4 rondas, 1 `P2034` y 3 `DriverAdapterError`; dentro del servicio de `race.ts` salió `DriverAdapterError` las 6 veces. El comentario de `isSerializationFailure` en el repo ("sin adapter, como P2034") se queda corto; vale lo de esta sección. Contraste con §4.5: el `P2002` sí llegaba traducido. Si preguntan por `SELECT … FOR UPDATE`: es otra solución válida (bloqueo pesimista), pero Prisma no la expone sin SQL crudo; no la desarrolles hoy.
+| | Alumno A | Alumno B |
+|---|---|---|
+| 1 · leer cuántos hay | 0 | 0 |
+| 2 · comprobar si cabe | 0 < 1 ✓ | 0 < 1 ✓ |
+| 3 · insertar | inscrito | inscrito → **2 inscritos / 1 plaza** |
 
-### 6.3 Demo guiada: la carrera en tu portátil (15 min)
+Las dos leen antes de que ninguna inserte. Además:
 
-Todos con el código de `s2-checkpoint`. **Si vas al día, sigue en tu rama** y trae solo los ficheros que no has escrito tú (bloque de abajo). **Si vas tarde**, la receta "Cambiar de rama" con `origin/s2-checkpoint` (la rama se llama `mi-s2-cp` porque `mi-s2` puede existir ya):
+- `count({ where: { courseId } })` cuenta también las `CANCELLED`: una baja nunca libera plaza.
+- `new Error('Course full')` genérico → en la API de la sesión 3 sería un 500, no un 409.
 
-```bash
-git add -A && git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
-git fetch origin
-git switch -c mi-s2-cp origin/s2-checkpoint     # mi-s2 ya existe: otro nombre
-npm install
-npx prisma generate
-npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma migrate reset y npm run seed
-```
+**¿Y si lo meto en `$transaction`? No basta.** La transacción da **atomicidad** (todo o nada), y aquí nada falla: las dos inserciones terminan bien. Lo que falta es **aislamiento**: *qué ve una transacción de lo que hace otra que aún no ha terminado*. Con el nivel por defecto de Postgres (READ COMMITTED), A no ve el alta de B hasta que B termina: las dos leen 0, aunque cada una vaya en su propia transacción. Y `@@unique` tampoco ayuda: son dos alumnos distintos.
 
-Si vienes de tu propia rama, `migrate dev` **pedirá reset**: es lo esperado (tus migraciones tienen otro timestamp que las del repo). Después, `npm run seed`.
+> 🧑‍🏫 **Profesor:** 18:15–18:25 parejas, 18:25–18:30 puesta en común. Que apunten su predicción antes de la demo. Pregunta a la sala *"¿y si lo metemos en una transacción?"* y deja que alguien diga que sí antes de explicar el aislamiento. READ COMMITTED se nombra una vez y ya está ("cada sentencia ve lo que ya estaba confirmado cuando empezó"). Conecta con la pregunta abierta del code-along (`@@unique`): aquí no hay constraint que nos salve.
 
-Si vas al día, sigue en tu rama y trae solo los ficheros que no has escrito tú (no toca tu `queries.ts` ni tu seed):
+### 6.4 La carrera, en el proyector, y la solución (5 min)
 
-```bash
-git fetch origin
-git checkout origin/s2-checkpoint -- src/services src/errors.ts src/playground/race.ts src/playground/n-plus-one.ts
-```
+El profesor lo ejecuta en su máquina; tú solo miras (no hace falta cambiar de rama):
 
 ```bash
 npx tsx src/playground/race.ts
@@ -585,23 +572,34 @@ Ingenua     : inscrito | inscrito → 2 inscritos / 1 plaza
 Serializable: inscrito | rechazado (Curso completo) → 1 inscritos / 1 plaza
 ```
 
-(El orden de `inscrito`/`rechazado` en la segunda línea puede variar.)
+(El orden de `inscrito`/`rechazado` en la segunda línea puede variar.) "Ingenua" es la de la IA metida en `$transaction` (y contando solo las `ACTIVE`): sobrevende igual. La segunda es la solución, que vive en `src/services/enrollments.service.ts` y **se lee, no se teclea**:
 
-1. Ejecútalo y comprueba las dos líneas.
-2. Abre `src/services/enrollments.service.ts` y localiza las dos diferencias entre `enrollStudentNaive` y `enrollStudent`: el `isolationLevel` y el bucle de reintento.
-3. En `race.ts`, cambia los dos `latencyMs: 100` por `latencyMs: 0` y ejecuta varias veces. ¿Sigue sobrevendiendo la ingenua?
+```ts
+// src/services/enrollments.service.ts · enrollStudent (resumida)
+for (let attempt = 1; ; attempt++) {
+  try {
+    return await prisma.$transaction(async (tx) => { /* leer, comprobar, insertar */ },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  } catch (err) {
+    if (isSerializationFailure(err) && attempt < 3) continue; // otra vez
+    throw err;
+  }
+}
+```
 
-**Con `latencyMs: 0`… ¿la transacción ayuda? No.** Lo medido:
+- Con `Serializable`, Postgres detecta que las dos transacciones se pisan y **aborta una**.
+- La repetimos: al repetirse ya ve la plaza ocupada → "Curso completo".
+- El error llega de dos formas; `isSerializationFailure` mira las dos.
 
-| Versión | Sin latencia | Con 100 ms |
-|---|---|---|
-| ✗ La de la IA, sin transacción | sobrevende **9 de 10** veces (medido aparte: `race.ts` no la trae) | — (no tiene `latencyMs`) |
-| ✗ Ingenua, con `$transaction` | suele dar 1/1 (12 de 12) | 2/1 |
-| ✓ `Serializable` + reintento | 1/1 | 1/1 |
+El servicio completo (con `enrollStudentNaive`, `isSerializationFailure` y `src/errors.ts`: `ConflictError` = 409, `NotFoundError` = 404) llega a tu rama en el punto de control de §8, porque la sesión 3 lo usa.
 
-La transacción no lo arregla: solo cambia los tiempos y la ventana se ve menos. El fallo sigue ahí: **leer y escribir por separado con READ COMMITTED**. Lo cierra `Serializable`. Que no lo veas en local no significa que no exista: en producción la ventana se abre sola.
-
-> 🧑‍🏫 **Profesor:** con `latencyMs: 0` muchos verán `1 inscritos` en la ingenua y concluirán que funciona (o que "la transacción ayuda": el `BEGIN` y la conexión propia de cada transacción cambian los tiempos y separan las dos peticiones por casualidad, no las aíslan). Es la lección: que no lo veas en local no significa que no exista; en producción la ventana se abre sola. Vuelve a poner el 100 antes de seguir. **Plan B** (`npx prisma dev`): aquí no les funciona — PGlite serializa las conexiones, la ingenua no sobrevende y la `Serializable` falla con `25001`. Que miren tu pantalla.
+> 🧑‍🏫 **Profesor (detalle que no va en las slides visibles; úsalo si preguntan):**
+>
+> - **Montaje de la demo:** en tu máquina, el código de `s2-checkpoint` (`src/services/enrollments.service.ts`, `src/errors.ts`, `src/playground/race.ts`) y la base con el seed de hoy. `race.ts` trae `latencyMs: 100` en las dos llamadas: déjalo así. `sleep(latencyMs)` entre leer y escribir simula la ventana que en producción abren la red y la carga. Ten preparada una captura de respaldo.
+> - **"El error llega de dos formas":** PostgreSQL aborta con SQLSTATE `40001`. La documentación de Prisma dice `P2034`, pero con `@prisma/adapter-pg` llega según dónde aborte: en una sentencia (`count`, `create`) → `PrismaClientKnownRequestError` con `code === 'P2034'` (en nuestras pruebas, 1 de 4); en el `COMMIT` → `DriverAdapterError` con `cause.kind === 'TransactionWriteConflict'` (3 de 4; dentro del servicio de `race.ts`, las 6 veces). Un reintento que solo mire `P2034` falla la mayoría de las veces. Mensaje: verifica, no te fíes; provoca el error y haz `console.log(err)`. El comentario de `isSerializationFailure` en el repo ("sin adapter, como P2034") se queda corto. Contraste con §4.5: el `P2002` sí llegaba traducido.
+> - **¿Y sin latencia?** Con `latencyMs: 0` la ingenua suele dar 1/1 (12 de 12 en nuestras pruebas): el `BEGIN` y la conexión propia de cada transacción separan las dos peticiones por casualidad, no las aíslan. La de la IA, sin transacción y sin latencia, sobrevende **9 de 10** veces (medido aparte con `Promise.allSettled`; `race.ts` no la trae). Que no lo veas en local no significa que no exista: en producción la ventana se abre sola.
+> - **`SELECT … FOR UPDATE`:** otra solución válida (bloqueo pesimista), pero Prisma no la expone sin SQL crudo; no la desarrolles hoy.
+> - **Plan B** (`npx prisma dev`): la demo no se reproduce con PGlite (serializa las conexiones: la ingenua no sobrevende y la `Serializable` falla con `25001`). Como es solo en tu proyector, no les afecta.
 
 ---
 
@@ -634,9 +632,33 @@ Desde `src/playground` el cliente generado está dos niveles arriba (`../../gene
 
 ## 8. Práctica: medir y arreglar el N+1 de la IA (30 min)
 
-**Enunciado para el alumno:**
+### 8.1 Punto de control: `s2-checkpoint`
 
-Sobre tu rama, con el seed de hoy cargado. Si te has quedado atrás: `s2-checkpoint` (ver [Tu rama y los puntos de recuperación](#tu-rama-y-los-puntos-de-recuperación)).
+**¿Vas al día? Sigue en tu rama** y trae solo los ficheros que no has escrito tú (no toca tu `queries.ts` ni tu seed). `n-plus-one.ts` es la ayuda de esta práctica; el servicio de inscripciones y `src/errors.ts` los usa la sesión 3; `race.ts` es la demo del proyector, por si quieres repetirla en casa:
+
+```bash
+git fetch origin
+git checkout origin/s2-checkpoint -- src/services src/errors.ts src/playground/race.ts src/playground/n-plus-one.ts
+```
+
+**¿Vas tarde?** La receta "Cambiar de rama" con `origin/s2-checkpoint` (la rama se llama `mi-s2-cp` porque `mi-s2` puede existir ya):
+
+```bash
+git add -A && git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
+git fetch origin
+git switch -c mi-s2-cp origin/s2-checkpoint     # mi-s2 ya existe: otro nombre
+npm install
+npx prisma generate
+npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma migrate reset y npm run seed
+```
+
+Si vienes de tu propia rama, `migrate dev` **pedirá reset**: es lo esperado (tus migraciones tienen otro timestamp que las del repo). Después, `npm run seed`.
+
+> 🧑‍🏫 **Profesor:** se hace en los primeros minutos de la práctica (18:45). `n-plus-one.ts` del checkpoint solo trae el contador y la versión N+1 (4 queries): no destripa la práctica.
+
+### 8.2 Enunciado para el alumno
+
+Sobre tu rama, con el seed de hoy cargado.
 
 1. Crea `src/playground/list-students.ts` con el cliente que cuenta queries de §7 y esta función para medir:
 
@@ -656,7 +678,7 @@ Sobre tu rama, con el seed de hoy cargado. Si te has quedado atrás: `s2-checkpo
 
    Ejecuta con `npx tsx src/playground/list-students.ts`.
 
-2. Copia dentro `listStudents` de la IA (el bloque de §6 o el canal; si pasaste a `mi-s2-cp`, el fichero `s2-listado-y-aforo.ia.ts` se quedó en tu rama `mi-s2`), usando **este** `prisma`, y mídela.
+2. Copia dentro `listStudents` de la IA (el bloque de §6.3 o el canal; si pasaste a `mi-s2-cp`, el fichero `s2-listado-y-aforo.ia.ts` se quedó en tu rama `mi-s2`), usando **este** `prisma`, y mídela.
 3. Escribe una versión con `include` que devuelva lo mismo (`{ name, enrollments }`) y mídela.
 4. Escribe una versión con `_count` que devuelva lo mismo y mídela.
 5. Extra: crea un cuarto alumno (con Prisma Studio o un `upsert`), vuelve a medir las tres y **bórralo al terminar**: el seed solo resetea los cursos de Marta, así que el alumno extra sobrevive a `npm run seed` y desde ahí todo daría 5/2/1.
@@ -745,7 +767,7 @@ Exponemos todo esto como una **API REST** con Express — endpoints, capas (cont
 
 - [ ] Repo `academia-api` distribuido (GitHub o zip en el campus) con las ramas `s2-start`, `s2-checkpoint`, `s2-end` y `s3-start` (`s2-end` = `s3-start` trae la solución `src/playground/list-students.ts`; el checkpoint no)
 - [ ] Comprobada en un clon limpio la receta "Cambiar de rama" con `origin/s2-start` y `origin/s2-checkpoint`, y `npm run seed` dos veces (idempotente: `Seed OK: 3 cursos, 3 inscripciones`)
-- [ ] `npx tsx src/playground/race.ts` probado (2 inscritos / 1 plaza → Curso completo, 1/1), con captura de respaldo para el Plan B
+- [ ] En tu máquina, con el código de `s2-checkpoint`: `npx tsx src/playground/race.ts` probado (`latencyMs: 100`; 2 inscritos / 1 plaza → Curso completo, 1/1), con captura de respaldo (es demo solo del proyector)
 - [ ] `npx tsx src/playground/n-plus-one.ts` del checkpoint probado (`❌ N+1 (query por alumno): 4 queries`) y `list-students.ts` de `s2-end` (4 / 2 / 1, mismo array)
 - [ ] `src/seed-manual.ts` de `origin/s2-checkpoint` listo para pegar en el canal (§3.4)
 - [ ] `ia-review/s2-listado-y-aforo.ia.ts` listo para pegar en el canal
