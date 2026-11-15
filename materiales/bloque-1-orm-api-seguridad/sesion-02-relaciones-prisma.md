@@ -112,9 +112,13 @@ De pasada, las otras dos formas que existen:
 - **N:M implícita:** pones `Course[]` en `User` y `User[]` en `Course`, y Prisma gestiona una tabla intermedia que no ves. Válida solo si la relación **no necesita datos propios**.
 - **N:M explícita:** defines tú la tabla intermedia como modelo (`Enrollment`). Es la que vamos a usar.
 
-**Pregunta para lanzar a clase:** *"¿Cuándo NO nos sirve la forma implícita para inscripciones?"*
+**Para pensar:** *"¿Cuándo NO nos sirve la forma implícita para inscripciones?"*
 
-Respuesta esperada: en cuanto queremos guardar algo sobre *la inscripción en sí* — fecha, estado (activa/completada/cancelada), nota — necesitamos una tabla con campos propios. Eso obliga a la forma explícita.
+<!-- solucion -->
+
+En cuanto queremos guardar algo sobre *la inscripción en sí* — fecha, estado (activa/completada/cancelada), nota — necesitamos una tabla con campos propios. Eso obliga a la forma explícita.
+
+<!-- /solucion -->
 
 > 🧑‍🏫 **Profesor:** este es el punto pedagógico central del bloque de relaciones. Asegúrate de que entienden el criterio (¿la relación necesita datos propios? → explícita), porque es transferible a Sequelize, TypeORM o cualquier ORM. La 1:1 y la implícita son una línea cada una, dibujadas en la pizarra; no hace falta código.
 

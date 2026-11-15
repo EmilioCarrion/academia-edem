@@ -1021,7 +1021,7 @@ coursesRouter.post('/:id/enrollments', validateBody(createEnrollmentSchema), enr
 
 ## 9. Cierre y adelanto de la sesión 4 (12 min)
 
-Resumen pedido a los alumnos:
+Resumen (lo contáis vosotros):
 
 - Por qué las URLs son sustantivos y qué código devuelve cada caso (y por qué un `500` ante un input malo es un bug).
 - Qué gana el proyecto al separar controller / service / repository.

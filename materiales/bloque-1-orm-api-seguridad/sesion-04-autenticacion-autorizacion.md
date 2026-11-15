@@ -987,7 +987,7 @@ export const coursesService = {
 
 <!-- /solucion -->
 
-Resumen pedido a los alumnos:
+Resumen (lo contáis vosotros):
 
 - Por qué Argon2id (o bcrypt en legado) y no SHA-256 a secas para contraseñas, y qué aporta el salt.
 - Por qué el payload de un JWT no es un lugar seguro para datos sensibles, y por qué se fija el algoritmo.

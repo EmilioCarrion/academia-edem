@@ -22,6 +22,8 @@ export default defineConfig({
         './src/styles/blueprint.css',
       ],
       lastUpdated: false,
+      // el botón de copiar de los bloques de terminal NO quita los comentarios (avisos como "terminal 2" o "en .env.example")
+      expressiveCode: { frames: { removeCommentsWhenCopyingTerminalFrames: false } },
       pagination: true,
       sidebar: [
         { label: 'Cómo empezar', slug: 'como-empezar' },

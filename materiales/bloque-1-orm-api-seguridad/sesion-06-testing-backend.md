@@ -206,7 +206,9 @@ Copiad la URL entera: si falta `academia:academia@`, la guarda la deja pasar (te
 <!-- copia S6-06: comprobar que git ignora .env.test (terminal) -->
 
 ```bash
-git check-ignore -v .env.test   # .gitignore:3:.env.test   .env.test
+# si git aún no lo ignora (tu .gitignore de la S1 no lo tenía), lo añade
+git check-ignore -q .env.test || echo ".env.test" >> .gitignore
+git check-ignore -v .env.test   # → .gitignore:N:.env.test   .env.test
 ```
 
 La solución del repo: una función que carga `.env.test` **por encima** de lo que haya y se niega a seguir si la URL no acaba en `_test`. Leedla con calma: la condición del `if` es la guarda.
@@ -842,7 +844,7 @@ describe('coursesService.updateCourse', () => {
 
 El 1 de diciembre cerramos el bloque de **ORMs, APIs REST y Seguridad**. Hoy cerramos toda la parte de backend del curso: **ORMs → APIs REST → Autenticación/Autorización → Seguridad → Testing**. Cada sesión añadió una capa sobre la misma base de código (AcademIA), y hoy esa base queda verificada automáticamente — incluidas las protecciones de seguridad, que ahora tienen un test que avisa si alguien las rompe.
 
-Preguntas de cierre para lanzar a la clase (no las respondas tú, que las respondan entre ellos):
+Preguntas de cierre (las respondéis entre vosotros):
 
 - ¿Por qué un test unitario que mockea el repositorio no habría detectado un `@@unique` roto?
 - ¿Por qué un test de integración sí lo detecta?

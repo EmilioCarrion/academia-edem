@@ -49,6 +49,12 @@ function procesar(id, md) {
   text = text.replace(/<!--\s*solucion\s*-->([\s\S]*?)<!--\s*\/solucion\s*-->/g, (_m, dentro) =>
     sol ? dentro : '\n:::note[Solución]\nSe publica al terminar la clase.\n:::\n');
   let lines = quitarProfesor(text.split('\n'));
+  // los tiempos de clase de los títulos son cosa del profesor: "## 5. Login (35 min, code-along)" → "## 5. Login"
+  let enCodigo = false;
+  lines = lines.map((l) => {
+    if (/^\s*```/.test(l)) enCodigo = !enCodigo;
+    return !enCodigo && /^#{2,4} /.test(l) ? l.replace(/\s*\([^)]*\bmin\b[^)]*\)\s*$/, '') : l;
+  });
   // título: el primer "# " pasa al frontmatter
   const h1 = lines.findIndex((l) => /^# /.test(l));
   const titulo = h1 >= 0 ? lines[h1].replace(/^# /, '').trim() : id.toUpperCase();

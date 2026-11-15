@@ -153,7 +153,13 @@ En lugar de escribir SQL, describes tus datos como **modelos** y el ORM genera l
 
 > 🧑‍🏫 **Profesor:** aquí es el momento de matar el mito de "el ORM es siempre mejor". Menciona explícitamente el **problema N+1** aunque lo profundicéis en la sesión 2 — solo plantar la semilla: *"Si iteras una lista de usuarios y por cada uno haces una query para sus cursos, son N+1 queries en vez de 1. Los ORMs no te libran de pensar en esto."*
 
-**Pregunta para lanzar a clase:** *"¿Un ORM os protege de inyección SQL al 100%?"* → Respuesta: no del todo, si usas queries raw dentro del ORM (`$queryRawUnsafe` en Prisma) el riesgo vuelve. Se retoma en la sesión 5 (seguridad).
+**Para pensar:** *"¿Un ORM os protege de inyección SQL al 100%?"*
+
+<!-- solucion -->
+
+No del todo: si usas queries raw dentro del ORM (`$queryRawUnsafe` en Prisma) el riesgo vuelve. Se retoma en la sesión 5 (seguridad).
+
+<!-- /solucion -->
 
 ### Mención: panorama de ORMs/query builders en Node
 
