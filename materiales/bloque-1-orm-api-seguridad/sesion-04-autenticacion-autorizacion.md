@@ -635,7 +635,20 @@ Con solo RBAC, **cualquier** `INSTRUCTOR` podría editar o borrar el curso de **
 
 Y hay un agujero previo: si `instructorId` sigue viniendo en el body, cualquier instructor crea cursos a nombre de otro. **Quién eres lo dice el token, nunca el body.** Lo mismo con las inscripciones: el alumno que se inscribe es el autenticado, no un `userId` que mande el cliente.
 
-El controlador pasa al servicio un `Actor` (lo justo para decidir permisos):
+**¿Quién hace la petición? El `Actor`.** El servicio necesita saber quién actúa para decidir el ownership, pero la identidad vive en `req.user`, que es cosa de Express:
+
+```text
+token → requireAuth → req.user → actorOf(req) → servicio(…, actor)
+```
+
+- El `Actor` es quién hace la acción, con lo justo para decidir permisos: `{ id, role }`.
+- El **controlador** traduce HTTP a dominio: arma el `Actor` a partir del token.
+- El **servicio** no recibe `req`: no sabe de Express ni de tokens. Por eso se puede llamar desde un test o un script, construyendo el `Actor` a mano: `updateCourse(1, { id: 2, role: 'INSTRUCTOR' }, datos)`. Es justo lo que harán los tests unitarios de la sesión 6.
+- Con él, el servicio decide: `isOwner = course.instructorId === actor.id` e `isAdmin = actor.role === 'ADMIN'`.
+
+¿Por qué no pasar el `AuthPayload` entero o el usuario de la base? Solo hacen falta `id` y `role`. Con menos datos hay menos acoplamiento, y no hay que ir a la base en cada petición.
+
+El código:
 
 ```ts
 // src/services/courses.service.ts: añade arriba

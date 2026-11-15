@@ -1032,6 +1032,31 @@ curl -X POST $API/courses \
       </section>
 
       <section>
+        <span class="badge badge-concepto">Concepto</span>
+        <h2>¿Quién hace la petición? El <code>Actor</code></h2>
+        <pre><code data-trim class="language-text">token → requireAuth → req.user → actorOf(req) → servicio(…, actor)</code></pre>
+        <ul>
+          <li><strong>Actor</strong> = quién hace la acción, con lo justo para decidir permisos: <code>{ id, role }</code></li>
+          <li>El <strong>controlador</strong> traduce HTTP a dominio: arma el Actor a partir del token</li>
+          <li>El <strong>servicio</strong> no recibe <code>req</code>: no sabe de Express ni de tokens. Se puede llamar desde un test o un script: <code>updateCourse(1, { id: 2, role: 'INSTRUCTOR' }, datos)</code> (lo haréis en la S6)</li>
+          <li>Con él decide: <code>isOwner = course.instructorId === actor.id</code> · <code>isAdmin = actor.role === 'ADMIN'</code></li>
+        </ul>
+        <aside class="notes">
+          El hueco que tapa esta slide: hasta ahora la identidad vive en
+          req.user, que es cosa de Express. El servicio necesita saber quién
+          actúa para decidir el ownership, pero no queremos pasarle req
+          (lo ataría a HTTP y no se podría probar sin levantar una
+          petición). Por eso el controlador lo reduce a un objeto de dominio
+          mínimo: id (número, vía currentUserId) y rol. Pregunta a la sala:
+          "¿por qué no le paso el AuthPayload entero o el usuario de la
+          base?" → solo necesitamos id y rol; menos datos, menos
+          acoplamiento y nada de ir a la base en cada petición. En la S6 los
+          tests unitarios del servicio construyen el Actor a mano: ese es
+          el beneficio, visible.
+        </aside>
+      </section>
+
+      <section>
         <span class="badge badge-codigo">Código</span>
         <h2>El controlador pasa un <code>Actor</code></h2>
         <pre><code data-trim data-line-numbers class="language-typescript">// src/services/courses.service.ts: añade arriba
