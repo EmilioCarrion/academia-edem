@@ -385,8 +385,8 @@ curl -s "$API/courses?pageSize=1"
           400 "Too big: expected number to be &lt;=50" (el tope de la
           sesión 3 ya era defensa API4 sin saberlo); un body de 50 MB no
           llega a parsearse porque express.json() trae 100 kB por defecto
-          (responde con el 500 genérico del errorHandler; en §6 lo
-          dejamos explícito en app.ts). El contador vive en memoria: con
+          (hoy responde con el 500 genérico del errorHandler; en §6 lo
+          dejamos explícito en app.ts y el errorHandler responde 413). El contador vive en memoria: con
           varias instancias haría falta un store compartido (Redis), lo
           mencionamos en §4. La ventana se reinicia sola: pasado el
           tiempo, el contador vuelve a cero.
@@ -1152,7 +1152,7 @@ app.use(errorHandler); // siempre el último</code></pre>
           <li><code>trust proxy</code> antes que nada: el limitador necesita la IP correcta</li>
           <li>Helmet y CORS primero: cabeceras también en errores y <code>429</code></li>
           <li>Limitador <strong>antes</strong> del body: lo rechazado no gasta <code>JSON.parse</code></li>
-          <li><code>limit: '100kb'</code>: también API4, 50 MB no llegan a parsearse</li>
+          <li><code>limit: '100kb'</code>: también API4, 50 MB no llegan a parsearse → <code>413</code> (en el <code>errorHandler</code>: <code>type === 'entity.too.large'</code>)</li>
           <li><code>errorHandler</code> siempre el último</li>
         </ul>
         <aside class="notes">

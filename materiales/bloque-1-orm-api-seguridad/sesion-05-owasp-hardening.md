@@ -240,7 +240,7 @@ Sin login: el email y el **hash de la contraseña** de cada instructor. **Defens
 
 **Cómo funciona un rate limiter:** una **ventana de tiempo** y un **contador por IP** (o por otra clave, como el usuario). Cada petición suma; al pasar el límite dentro de la ventana, la API responde `429 Too Many Requests` con cabeceras `RateLimit` (cuánto queda y cuándo se reinicia). Pasada la ventana, el contador vuelve a cero.
 
-> 🧑‍🏫 **Profesor:** 3 min. Lo de `pageSize` es para que vean que la sesión 3 ya les dio una defensa API4 sin llamarla así. Sobre el body de 50 MB: hoy la API responde con el `500` genérico del `errorHandler` (el error `entity.too.large` no tiene caso propio), pero no lo parsea.
+> 🧑‍🏫 **Profesor:** 3 min. Lo de `pageSize` es para que vean que la sesión 3 ya les dio una defensa API4 sin llamarla así. Sobre el body de 50 MB: hoy la API responde con el `500` genérico del `errorHandler` (el error `entity.too.large` no tiene caso propio), pero no lo parsea. En §6 se le da su caso y pasa a responder `413`.
 
 ### 2.5 API8 · Security Misconfiguration
 
@@ -678,7 +678,14 @@ app.use(errorHandler); // siempre el último
 - `trust proxy` antes que nada: el limitador necesita la IP correcta.
 - Helmet y CORS primero: sus cabeceras salen también en las respuestas de error y en los `429`, y el preflight `OPTIONS` se responde sin pasar por el resto.
 - El limitador **antes** de parsear el body: una petición rechazada no gasta CPU en `JSON.parse`.
-- `express.json({ limit: '100kb' })`: también es API4, un body de 50 MB no llega a parsearse.
+- `express.json({ limit: '100kb' })`: también es API4, un body de 50 MB no llega a parsearse. Para que responda `413` y no un `500` genérico, el `errorHandler` añade su caso, junto al de JSON mal formado:
+
+  ```ts
+  // src/middlewares/error-handler.ts
+  if ((err as { type?: string }).type === 'entity.too.large') {
+    return res.status(413).json({ error: 'Payload too large' });
+  }
+  ```
 - `errorHandler` siempre el último.
 
 > 🧑‍🏫 **Profesor:** pregunta retórica: *"¿alguna razón para NO poner `app.use(helmet())` en cualquier API Express?"* (prácticamente no). El mensaje: cuesta una línea, no tenerlo es descuido. Pero no lo vendas como magia: en una API JSON local, lo tangible son `nosniff` y la desaparición de `X-Powered-By`. Commit al acabar: con esto, quien va al día tiene lo mismo que `origin/s5-checkpoint`.
