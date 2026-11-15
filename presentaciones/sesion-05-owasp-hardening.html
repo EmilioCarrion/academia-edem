@@ -163,9 +163,9 @@ npm install
 npx prisma generate
 npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed</code></pre>
         <ul>
-          <li><code>origin/s5-start</code>: al empezar, si llegas roto · <code>origin/s5-checkpoint</code>: antes de la práctica</li>
+          <li><code>origin/s5-start</code>: si llegas roto · <code>origin/s5-checkpoint</code>: antes de la práctica</li>
           <li>Traer un solo fichero: <code>git checkout origin/s5-checkpoint -- ruta/del/fichero</code></li>
-          <li>Minilabs: <strong>commit al acabar cada uno</strong> · Windows: Git Bash</li>
+          <li><strong>Commit tras cada minilab</strong> · Windows: todo en Git Bash (no PowerShell)</li>
         </ul>
         <aside class="notes">
           En un clon las ramas solo existen como remotas: por eso origin/
@@ -186,25 +186,21 @@ npx prisma migrate dev                          # si pide reset: npx prisma migr
       <section>
         <span class="badge badge-codigo">Tu terminal</span>
         <h2>Una variable <code>API</code> para toda la sesión</h2>
-        <p>Defínela <strong>una vez</strong>, en la terminal donde lanzas los <code>curl</code>:</p>
-        <pre><code data-trim class="language-bash"># Git Bash / macOS / Linux
-export API=http://localhost:3000/api/v1
-# PowerShell
-$env:API = "http://localhost:3000/api/v1"; $API = $env:API</code></pre>
+        <p>Defínela <strong>una vez</strong>, en la terminal (Git Bash en Windows) donde lanzas los <code>curl</code>:</p>
+        <pre><code data-trim class="language-bash" style="font-size:0.62em; white-space:pre-wrap">PORT=3001 npm run dev                         # solo si el 3000 está ocupado
+export API=http://localhost:3001/api/v1       # export: si no, los checks no la ven</code></pre>
         <ul>
           <li>Todos los <code>curl</code> de hoy usan <code>$API</code>, y <code>npx tsx checks/s5.ts</code> lee esa misma <code>API</code></li>
-          <li>¿El 3000 ocupado? <code>PORT=3001 npm run dev</code> y pon <code>3001</code> en <code>API</code></li>
+          <li>Con la API en el 3000 (lo normal): <code>export API=http://localhost:3000/api/v1</code></li>
           <li>Flags de <code>curl</code> (<code>-s</code>, <code>-i</code>, <code>-D -</code>, <code>-o</code>, <code>-w</code>): <strong>chuleta de la sesión 3</strong></li>
         </ul>
         <aside class="notes">
           2 min, antes de que hagan falta los curl. Sin export, la variable
           existe en la shell pero npx tsx checks/s5.ts no la ve (y el
-          script cae al 3000 por defecto). En PowerShell, $env:API la ven
-          los procesos hijos y $API la usa la propia shell; los curl
-          multilínea de hoy están escritos para Git Bash (en PowerShell,
-          curl.exe y las diferencias de la chuleta de la S3). Si abren otra
-          terminal, hay que volver a definirla. En PowerShell el puerto se
-          cambia con $env:PORT = "3001"; npm run dev.
+          script cae al 3000 por defecto). PORT=3001 solo si el 3000 está
+          ocupado; si no, export con 3000. En Windows, todo en Git Bash: los
+          curl multilínea, TOKEN=… y el for de hoy son de bash. Si abren
+          otra terminal, hay que volver a definirla.
         </aside>
       </section>
 
@@ -427,7 +423,10 @@ app.patch('/api/v1/courses/:id', requireAuth,
         <div class="compare-grid compare-2">
           <div class="callout callout-bad">
             <p class="callout-label">✗ 1. Lo de la IA</p>
-            <pre><code data-trim class="language-typescript">include: { instructor: true },</code></pre>
+            <pre><code data-trim class="language-typescript">include: {
+  category: true,
+  instructor: true,
+},</code></pre>
           </div>
           <div class="callout callout-good">
             <p class="callout-label">✓ 2. select explícito</p>
@@ -751,7 +750,7 @@ app.use('/api/v1', generalRateLimiter); // antes de express.json()</code></pre>
       <section>
         <span class="badge badge-practica">Minilab 3 · 10 min</span>
         <h2>Provoca el <code>429</code></h2>
-        <p>Con lo de las tres slides anteriores hecho · <code>for … done</code> repite el <code>curl</code> 6 veces · <code>-o /dev/null -w …</code>: solo el código (chuleta S3)</p>
+        <p>Con <code>rate-limit.ts</code>, <code>auth.routes.ts</code> y <code>app.ts</code> ya cambiados · <code>for … done</code> repite el <code>curl</code> 6 veces · <code>-o /dev/null -w …</code>: solo el código (chuleta S3)</p>
         <pre><code data-trim class="language-bash">for i in 1 2 3 4 5 6; do
   curl -s -o /dev/null -w "%{http_code}\n" \
     -H 'Content-Type: application/json' \
@@ -1073,11 +1072,11 @@ app.use(errorHandler); // siempre el último</code></pre>
         <span class="badge badge-practica">Práctica · 40 min</span>
         <h2>Hardening final de Academ<span class="brand-ia">IA</span></h2>
         <ol>
-          <li><strong>BOLA</strong> en <code>GET /users/:id/enrollments</code> (<code>src/controllers/enrollments.controller.ts</code>): solo el propio usuario o un <code>ADMIN</code>; cualquier otro → <code>403</code></li>
+          <li><strong>BOLA</strong> en <code>GET /users/:id/enrollments</code> (<code>enrollments.controller.ts</code>): solo el propio usuario o un <code>ADMIN</code>; cualquier otro → <code>403</code>. <code>ForbiddenError</code> está en <code>src/errors/app-error.ts</code>: impórtalo</li>
           <li><code>createCourseSchema</code> (<code>src/schemas/course.schema.ts</code>) → <code>z.strictObject()</code></li>
           <li><code>npx tsx checks/s5.ts</code>, con la API arrancada (siguiente slide)</li>
         </ol>
-        <p>¿Atrasado? Receta «Cambiar de rama» con <code>origin/s5-checkpoint</code> (si <code>mi-s5</code> ya existe, otro nombre: <code>mi-s5-cp</code>). Solo le faltan estas dos piezas, marcadas con <code>// Práctica:</code></p>
+        <p>¿Atrasado? Receta «Cambiar de rama» con <code>git switch -c mi-s5-cp origin/s5-checkpoint</code>: le faltan solo estas dos piezas (<code>// Práctica:</code>)</p>
         <aside class="notes">
           18:35–19:15. 1) Solo el propio usuario o un ADMIN; cualquier
           otro, 403. 2) updateCourseSchema sigue siendo su .partial():
@@ -1109,8 +1108,7 @@ npx tsx checks/s5.ts   # lee la misma API que tus curl</code></pre>
           mensaje del 429: reiniciar. Si lo lanzan al principio para ver el
           rojo, reiniciar antes del segundo intento. Si sale un ✗, que lean
           el mensaje: imprime lo que esperaba y lo que llegó. Si su API no
-          está en el 3000, el script usa la variable API (export en Git
-          Bash, $env:API en PowerShell).
+          está en el 3000, el script usa la variable API (con export).
         </aside>      </section>
 
       <section class="solucion">

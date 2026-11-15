@@ -36,25 +36,20 @@ Hoy formalizamos los cabos que dejamos sueltos a propósito ayer (user enumerati
 git add -A && git commit -m "S5 minilab N"
 ```
 
-En Windows, los `curl` de hoy funcionan tal cual en **Git Bash** (viene con Git). Las comprobaciones con `GET` también se pueden hacer pegando la URL en el navegador.
+**Windows: todo en Git Bash (no PowerShell).** Viene con Git y es la única terminal que usamos en el bloque: los `curl` multilínea, `TOKEN=…` y el bucle `for` de hoy son de bash. Las comprobaciones con `GET` también se pueden hacer pegando la URL en el navegador.
 
 ### Tu terminal: una variable `API` para toda la sesión
 
-Todos los `curl` de hoy usan `$API`, y el script de comprobación (`npx tsx checks/s5.ts`) lee **esa misma** variable `API` (si no existe, usa `http://localhost:3000/api/v1`). Defínela una vez, en la terminal donde lanzas los `curl`:
+Todos los `curl` de hoy usan `$API`, y el script de comprobación (`npx tsx checks/s5.ts`) lee **esa misma** variable `API` (si no existe, usa `http://localhost:3000/api/v1`). Defínela una vez, en la terminal (Git Bash en Windows) donde lanzas los `curl`:
 
 ```bash
-# Git Bash / macOS / Linux
-export API=http://localhost:3000/api/v1
+PORT=3001 npm run dev                         # solo si el 3000 está ocupado
+export API=http://localhost:3001/api/v1       # export: si no, los checks no la ven
 ```
 
-```powershell
-# PowerShell
-$env:API = "http://localhost:3000/api/v1"; $API = $env:API
-```
-
-- Con `export` (o `$env:` en PowerShell) la ven también los procesos que lances, como `npx tsx checks/s5.ts`. Sin él, solo la ve la shell. Si abres otra terminal, defínela otra vez.
-- ¿Tienes el 3000 ocupado? Arranca con `PORT=3001 npm run dev` (PowerShell: `$env:PORT = "3001"; npm run dev`) y pon `3001` en `API`.
-- Las flags de `curl` que se repiten hoy (`-s`, `-i`, `-H`, `-d`, `-X`, `-D -`, `-o /dev/null`, `-w`) están en la **chuleta de curl y shell de la sesión 3**. Las que solo salen hoy (`--get --data-urlencode` y el bucle `for`) se explican donde aparecen (§3.2 y §4.3). Los `curl` multilínea están escritos para Git Bash; en PowerShell, `curl.exe` y las diferencias de la chuleta.
+- Con la API en el 3000 (lo normal), basta `export API=http://localhost:3000/api/v1`.
+- Con `export` la ven también los procesos que lances, como `npx tsx checks/s5.ts`. Sin él, solo la ve la shell. Si abres otra terminal, defínela otra vez.
+- Las flags de `curl` que se repiten hoy (`-s`, `-i`, `-H`, `-d`, `-X`, `-D -`, `-o /dev/null`, `-w`) están en la **chuleta de curl y shell de la sesión 3**. Las que solo salen hoy (`--get --data-urlencode` y el bucle `for`) se explican donde aparecen (§3.2 y §4.3).
 
 ---
 
@@ -76,7 +71,7 @@ npx prisma generate
 npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed
 ```
 
-Si el commit dice `nothing to commit`, no pasa nada: sigue. `npm install` hace falta en el checkpoint (trae `helmet`, `cors` y `express-rate-limit`). Hoy no hay migraciones nuevas: la base de la sesión 4 sirve tal cual. Si ya tienes una rama `mi-s5`, ponle otro nombre a la nueva (`mi-s5-cp`).
+Si el commit dice `nothing to commit`, no pasa nada: sigue. `npm install` hace falta en el checkpoint (trae `helmet`, `cors` y `express-rate-limit`). Hoy no hay migraciones nuevas: la base de la sesión 4 sirve tal cual. El checkpoint va siempre en su propia rama, `mi-s5-cp`: `git switch -c mi-s5-cp origin/s5-checkpoint`.
 
 Traer un solo fichero sin cambiar de rama: `git checkout origin/s5-checkpoint -- ruta/del/fichero`.
 
@@ -617,7 +612,13 @@ La checklist de todo el bloque, incluida la gestión de secretos. **Autoauditor�
 
 ### 7.2 Práctica guiada: hardening final de AcademIA (40 min)
 
-**Punto de partida:** tu rama con los cinco minilabs. Si te has quedado atrás, receta «Cambiar de rama» con `origin/s5-checkpoint` ([comandos arriba](#tu-rama-y-los-puntos-de-recuperación)): tiene todo lo de hoy menos las dos piezas de la práctica, marcadas con `// Práctica:`. Si sigues en tu rama (o vienes de `origin/s5-start`), el script de comprobación aún no está: tráetelo:
+**Punto de partida:** tu rama con los cinco minilabs. Si te has quedado atrás, receta «Cambiar de rama» ([comandos arriba](#tu-rama-y-los-puntos-de-recuperación)) con esta línea en lugar de la de `origin/s5-start`:
+
+```bash
+git switch -c mi-s5-cp origin/s5-checkpoint
+```
+
+El checkpoint tiene todo lo de hoy menos las dos piezas de la práctica, marcadas con `// Práctica:`. Si sigues en tu rama (o vienes de `origin/s5-start`), el script de comprobación aún no está: tráetelo:
 
 ```bash
 git checkout origin/s5-checkpoint -- checks/s5.ts
@@ -625,7 +626,7 @@ git checkout origin/s5-checkpoint -- checks/s5.ts
 
 **Enunciado:**
 
-1. **BOLA** en `GET /api/v1/users/:id/enrollments` (`src/controllers/enrollments.controller.ts`): solo el propio usuario o un `ADMIN`; cualquier otro, `403`. Es la pregunta de §2.3.
+1. **BOLA** en `GET /api/v1/users/:id/enrollments` (`src/controllers/enrollments.controller.ts`): solo el propio usuario o un `ADMIN`; cualquier otro, `403`. Es la pregunta de §2.3. `ForbiddenError` está en `src/errors/app-error.ts`; el controlador aún no lo importa: `import { ForbiddenError } from '../errors/app-error.js';`.
 2. **Mass assignment visible:** `createCourseSchema` (`src/schemas/course.schema.ts`) pasa de `z.object()` a `z.strictObject()`. `updateCourseSchema` sigue siendo su `.partial()`: ¿qué responde ahora el `PATCH` del Minilab 1?
 3. **Comprobación completa**, con la API arrancada y el seed ejecutado (lee la misma variable `API` que tus `curl`):
 

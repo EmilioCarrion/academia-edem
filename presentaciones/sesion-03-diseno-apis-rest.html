@@ -153,7 +153,8 @@
       <section>
         <span class="badge badge-codigo">Código</span>
         <h2>¿Llegas con el proyecto roto? Cambiar de rama</h2>
-        <pre><code data-trim class="language-bash" style="font-size:0.62em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
+        <pre><code data-trim class="language-bash" style="font-size:0.62em; white-space:pre-wrap"># Windows: todo en Git Bash (no PowerShell)
+git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
 git fetch origin
 git switch -c mi-s3 origin/s3-start   # checkpoint: mi-s3-cp origin/s3-checkpoint
 npm install
@@ -163,9 +164,10 @@ npx prisma migrate dev                          # si pide reset: npx prisma migr
         <aside class="notes">
           Receta única "Cambiar de rama", la misma en todas las sesiones.
           Quien llega bien de la S2 sigue en su rama y no necesita nada. El
-          seed es npm run seed (existe desde la S1). Windows PowerShell 5.1:
-          no tiene &&; que separen el primer comando en dos líneas (ver la
-          chuleta de curl y terminal antes de la primera demo).
+          seed es npm run seed (existe desde la S1). En Windows, Git Bash es
+          la única terminal del bloque: ahí funcionan tal cual el &&, los curl
+          y el export de la chuleta. Si alguien abre PowerShell, que la cierre
+          y abra Git Bash.
         </aside>
       </section>
 
@@ -606,42 +608,46 @@ coursesRouter.get('/', coursesController.list);</code></pre>
 
       <section>
         <span class="badge badge-codigo">Chuleta 1/2</span>
-        <h2>curl en macOS, Linux y Git Bash</h2>
-        <pre><code data-trim class="language-bash">API=http://localhost:3000/api/v1          # guarda un valor; $API lo usa
+        <h2>curl en la terminal (macOS, Linux y Git Bash)</h2>
+        <pre><code data-trim class="language-bash">export API=http://localhost:3000/api/v1   # guarda la URL; $API la usa
 curl -i "$API/courses?page=abc"           # -i: status y cabeceras
-curl -X POST "$API/courses/1/enrollments" \
+curl -X POST "$API/courses/4/enrollments" \
   -H "Content-Type: application/json" \
   -d '{"userId":1}'                       # -X método, -H cabecera, -d body
 curl -s -o /dev/null -w "%{http_code}\n" "$API/courses"   # solo el código
 curl -s -D - -o /dev/null "$API/courses"  # solo las cabeceras</code></pre>
         <ol class="ol-dense">
           <li><code>-s</code> sin barra de progreso · <code>-o</code> manda el body a un fichero (<code>/dev/null</code>: tirarlo) · <code>-w</code> imprime algo al acabar · <code>-D -</code> vuelca las cabeceras a la pantalla</li>
-          <li>Los ids de curso cambian con cada seed: míralos en <code>GET /courses</code></li>
+          <li>El POST es solo de ejemplo: esa ruta llega con el punto de control, y los ids de curso cambian con cada seed (míralos en <code>GET /courses</code>)</li>
+          <li>¿PowerShell? No: abre Git Bash</li>
         </ol>
         <aside class="notes">
-          Un minuto, antes de la primera demo. Quien esté en Windows puede
-          usar Git Bash y copiar esto tal cual; si no, la slide siguiente.
-          El 1 del ejemplo es orientativo.
+          Un minuto, antes de la primera demo. Es la referencia de curl para
+          las sesiones 4 y 5: que hagan foto. En Windows, todo en Git Bash: se
+          copia tal cual. El POST de inscripción no funciona todavía (la ruta
+          llega con s3-checkpoint) y el 4 es orientativo: tras el seed los
+          cursos no empiezan en 1.
         </aside>
       </section>
 
       <section>
         <span class="badge badge-codigo">Chuleta 2/2</span>
-        <h2>curl en Windows PowerShell + los checks</h2>
-        <pre><code data-trim class="language-powershell">$API = "http://localhost:3000/api/v1"
-curl.exe -i "$API/courses?page=abc"
-curl.exe -X POST "$API/courses/1/enrollments" `
-  -H "Content-Type: application/json" -d '{\"userId\":1}'
-curl.exe -s -o NUL -w "%{http_code}`n" "$API/courses"</code></pre>
+        <h2>Otro puerto, la variable <code>API</code> y los checks</h2>
+        <pre><code data-trim class="language-bash">PORT=3001 npm run dev                   # solo si el 3000 está ocupado
+export API=http://localhost:3001/api/v1 # export: si no, los checks no la ven
+curl "$API/courses"                     # todos los curl, con $API
+npx tsx checks/s3.ts                    # lee API (por defecto, el 3000)</code></pre>
         <ol class="ol-dense">
-          <li><code>curl.exe</code>, no <code>curl</code> (en PowerShell 5.1 es <code>Invoke-WebRequest</code>) · el JSON con <code>\"</code> (en PowerShell 7 vale <code>'{"userId":1}'</code>) · sin <code>&amp;&amp;</code>: usa <code>;</code> o dos líneas</li>
-          <li>Los checks leen la variable <code>API</code> (por defecto el 3000). Otro puerto: <code>API=http://localhost:3001/api/v1 npx tsx checks/s3.ts</code> · PowerShell: <code>$env:API="http://localhost:3001/api/v1"; npx tsx checks/s3.ts</code></li>
+          <li><code>PORT=3001</code> delante del comando vale solo para ese comando: el servidor lee <code>process.env.PORT</code> (<code>src/server.ts</code>)</li>
+          <li>Sin <code>export</code>, <code>API=…</code> es una variable del shell: tus curl la ven, <code>npx tsx</code> no, y el check dice <em>No hay API en http://localhost:3000…</em></li>
+          <li>Cada terminal nueva empieza sin <code>API</code>: repite el <code>export</code> en la terminal donde lanzas curl y checks</li>
         </ol>
         <aside class="notes">
-          En PowerShell 5.1, curl es un alias de Invoke-WebRequest: con un
-          400 o 404 lanza una excepción en vez de enseñar el JSON. Sin el
-          escape \", PowerShell 5.1 quita las comillas y la API responde
-          400 "Malformed JSON".
+          Casi todos estarán en el 3000 y les basta el export de la slide
+          anterior. Quien tenga el 3000 ocupado (otro proyecto, Docker):
+          PORT=3001 npm run dev en la terminal del servidor y export API con
+          el 3001 en la otra. El fallo típico es poner API= sin export: curl
+          funciona, pero el check va al 3000 y dice que no hay API.
         </aside>
       </section>
 
@@ -649,11 +655,13 @@ curl.exe -s -o NUL -w "%{http_code}`n" "$API/courses"</code></pre>
         <span class="badge badge-demo">Demo en vivo</span>
         <h2>npm run dev + curl, y luego <code>?page=abc</code> → 500</h2>
         <pre><code data-trim class="language-bash">npm run dev                     # terminal 1: déjala abierta
-# terminal 2 (en PowerShell, curl.exe)
-curl "http://localhost:3000/api/v1/courses?page=1&amp;pageSize=5"
-curl -i "http://localhost:3000/api/v1/courses?page=abc"   # → 500</code></pre>
+# terminal 2 (Windows: Git Bash)
+export API=http://localhost:3000/api/v1   # tu puerto, si no es el 3000
+curl "$API/courses?page=1&amp;pageSize=5"
+curl -i "$API/courses?page=abc"           # → 500</code></pre>
         <aside class="notes">
-          curl "http://localhost:3000/api/v1/courses?page=1&amp;pageSize=5".
+          curl "$API/courses?page=1&amp;pageSize=5", con el export de la
+          chuleta hecho en la terminal 2.
           Que todo el mundo vea la respuesta JSON en su terminal antes del
           descanso: es el primer "funciona de verdad" del día. Dos cosas:
           solo salen cursos published (pregunta "¿por qué no sale 'SQL para
@@ -847,7 +855,7 @@ export const create = async (req: Request, res: Response) => {
       <section>
         <span class="badge badge-codigo">Código</span>
         <h2>Clases de error de dominio</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript" style="font-size:0.7em">// src/errors/app-error.ts
+        <pre><code data-trim data-line-numbers="8-11" class="language-typescript" style="font-size:0.62em">// src/errors/app-error.ts (antes src/errors.ts)
 export class AppError extends Error {
   constructor(public readonly statusCode: number, message: string) {
     super(message);
@@ -855,14 +863,16 @@ export class AppError extends Error {
   }
 }
 export class NotFoundError extends AppError {
+  // CAMBIA: antes (message = 'Not found'); ahora recibe el recurso
   constructor(resource: string) { super(404, `${resource} not found`); }
 }
 export class ConflictError extends AppError {
   constructor(message: string) { super(409, message); }
-}</code></pre>
+}
+// … UnauthorizedError y ForbiddenError: déjalas como estaban (sesión 4)</code></pre>
         <ol class="ol-dense">
-          <li>Es tu <code>src/errors.ts</code> de la S2, movido: <code>mkdir src/errors</code> y <code>git mv src/errors.ts src/errors/app-error.ts</code></li>
-          <li>En <code>enrollments.service.ts</code>: import de <code>'../errors/app-error.js'</code> y <code>new NotFoundError('Course')</code></li>
+          <li>Es tu <code>src/errors.ts</code> de la S2, movido <strong>y con un cambio</strong> (líneas 8-11): <code>mkdir src/errors</code> y <code>git mv src/errors.ts src/errors/app-error.ts</code></li>
+          <li>En <code>enrollments.service.ts</code>: import de <code>'../errors/app-error.js'</code> y <code>new NotFoundError('Course')</code> (sin el cambio, el error diría solo <code>"Course"</code>)</li>
         </ol>
         <aside class="notes">
           Errores de dominio con su código HTTP; el errorHandler los traduce
@@ -985,10 +995,10 @@ export function errorHandler(
 import { errorHandler } from './middlewares/error-handler.js';
 // …y al final del fichero, después de todas las rutas
 app.use(errorHandler); // siempre el último</code></pre>
-        <pre><code data-trim class="language-bash">curl -i "http://localhost:3000/api/v1/courses?page=abc"       # → 400
-curl -i "http://localhost:3000/api/v1/courses?pageSize=500"   # → 400</code></pre>
+        <pre><code data-trim class="language-bash">curl -i "$API/courses?page=abc"       # → 400
+curl -i "$API/courses?pageSize=500"   # → 400</code></pre>
         <aside class="notes">
-          Que lo prueben ellos: curl "http://localhost:3000/api/v1/courses?page=abc"
+          Que lo prueben ellos: curl -i "$API/courses?page=abc"
           → 400 con el detalle del campo; ?pageSize=500 → 400 también. El
           mismo código del controlador, sin tocarlo: solo hemos añadido quien
           traduce el error. El P2002 → 409 lo provocamos tras el descanso, con
@@ -1073,7 +1083,7 @@ create: async (req: Request, res: Response) => {
         <span class="badge badge-practica">Práctica · Parte A</span>
         <h2>Auditoría (10 min, por parejas)</h2>
         <ul>
-          <li>Antes de nada, con la API arrancada (<code>npm run dev</code>) en otra terminal: <code>npx tsx checks/s3.ts</code> → <strong>8 ok, 9 fallos</strong></li>
+          <li>Antes de nada, con la API arrancada (<code>npm run dev</code>) en otra terminal: <code>npx tsx checks/s3.ts</code> (¿otro puerto? el <code>export API</code> de la chuleta) → <strong>8 ok, 9 fallos</strong></li>
           <li>Leed <code>s3-repo-servicio.ia.ts</code> como si fuera la PR de un compañero</li>
           <li>Hay <strong>al menos 5 fallos</strong></li>
           <li>Para cada uno: ¿qué verá el cliente? ¿Qué código de estado, qué datos?</li>
@@ -1260,7 +1270,7 @@ getCourse: async (id: number) => {
           <li>Body en middleware; query y params con <code>parse</code> (Express 5)</li>
           <li><code>P2002</code> / <code>P2025</code> / <code>P2003</code> → 409 / 404 / 409</li>
           <li>Y para el lunes: ¿qué pasaría si publico esta API en internet tal cual?</li>
-          <li>¿No has terminado? Receta «Cambiar de rama» con <code>origin/s3-end</code> (= <code>s4-start</code>)</li>
+          <li>¿No has terminado? Receta «Cambiar de rama» con <code>git switch -c fin-s3 origin/s3-end</code> (= <code>s4-start</code>)</li>
         </ul>
         <aside class="notes">
           12 min. Pide que lo digan ellos, no lo des tú. Si no has terminado:

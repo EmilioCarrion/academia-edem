@@ -52,7 +52,7 @@ Han pasado casi dos semanas desde la sesión 5. Hoy no se añade funcionalidad n
 
 ## 1. Arranque común y por qué testear (15 min)
 
-**Punto de partida (todos igual, hayáis tocado o no el proyecto en estas dos semanas)**, en vuestro clon de `academia-api`. Primero la base de datos: `docker compose up -d` (PostgreSQL 16 · plan B sin Docker: `npx prisma dev`). Después, receta **Cambiar de rama** (en un clon las ramas solo existen como remotas, `origin/…`):
+**Punto de partida (todos igual, hayáis tocado o no el proyecto en estas dos semanas)**, en vuestro clon de `academia-api`. Primero la base de datos: `docker compose up -d` (PostgreSQL 16 · plan B sin Docker: `npx prisma dev`). Después, receta **Cambiar de rama** (en un clon las ramas solo existen como remotas, `origin/…`). **Windows: todo en Git Bash (no PowerShell)**, hoy y en todo el bloque:
 
 ```bash
 git add -A && git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
@@ -65,11 +65,17 @@ npx prisma migrate dev                          # si pide reset: npx prisma migr
 
 Si el commit dice `nothing to commit`, no pasa nada: sigue. Sin él, quien trae cambios sin guardar de la sesión 5 (por ejemplo en `enrollments.controller.ts`) ve *"Your local changes … would be overwritten by checkout"* y git no cambia de rama. `npx prisma generate` no es opcional: la carpeta `generated/prisma` está en `.gitignore`, así que tras cambiar de rama o en un clon nuevo no existe, y cualquier cosa que importe `src/db.ts` (la app, y en un rato los tests) falla con *"Cannot find module '../generated/prisma/client.js'"*.
 
-**Si vais tarde o venís de `s6-checkpoint`** (la suite de hoy ya resuelta, ver §8): la misma receta con `origin/s6-checkpoint` (si ya tenéis una rama `mi-s6`, llamad a la nueva `mi-s6-check`) y después:
+**Si vais tarde o venís de `s6-checkpoint`** (la suite de hoy ya resuelta, ver §8): la misma receta con la rama del checkpoint, y después preparad la DB de test:
 
 ```bash
-cp .env.test.example .env.test   # DB de test separada: academia_test
-npm test                         # 3 ficheros, 14 tests en verde
+git add -A && git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
+git fetch origin
+git switch -c mi-s6-cp origin/s6-checkpoint
+npm install
+npx prisma generate
+npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed
+cp .env.test.example .env.test                  # DB de test separada: academia_test
+npm test                                        # 3 ficheros, 14 tests en verde
 ```
 
 `npm install` es imprescindible aquí: `s6-checkpoint` trae `vitest` y `supertest` nuevos; sin él, *"vitest: command not found"*.
@@ -116,7 +122,7 @@ Concepto nuevo de hoy que no ha salido nunca: el **mock** (§4).
 | **Integration** | Varias capas juntas (rutas → controller → service → repo → DB real) | Media (decenas-cientos de ms) | Alta: prueba el comportamiento real del sistema | Sí — con Supertest |
 | **E2E** | Todo el sistema desplegado, desde fuera | Lenta (segundos) | Muy alta, pero frágil y cara de mantener | No hoy |
 
-**Regla práctica:** muchos tests unitarios rápidos en la base de la pirámide, menos tests de integración cubriendo los flujos críticos, y E2E solo para los caminos más importantes de todo el sistema. (En backend, E2E no exige navegador: peticiones HTTP contra una API **desplegada** también lo son. Supertest llama a la app en memoria, así que hoy nos quedamos en integración.)
+**Regla práctica:** muchos tests unitarios rápidos en la base de la pirámide, menos tests de integración cubriendo los flujos críticos, y E2E solo para los caminos más importantes de todo el sistema. (En backend, E2E no exige navegador: peticiones HTTP contra una API **desplegada** también lo son. Supertest arranca la app en local, en un puerto efímero y sin desplegar nada, así que hoy nos quedamos en integración.)
 
 > 🧑‍🏫 **Profesor:** pregunta con intención: *"¿por qué no hacer solo tests de integración, si dan más confianza?"* → porque son más lentos y más difíciles de aislar (si falla uno, cuesta más saber cuál de las 4 capas involucradas es la culpable). La combinación de ambos tipos es lo que da velocidad + confianza a la vez. Ningún tipo sustituye al otro.
 
@@ -241,7 +247,7 @@ export default defineConfig({
     globalSetup: './test/global-setup.ts', // crea y migra la DB de test una vez
     setupFiles: ['./test/setup-env.ts'],   // carga .env.test en cada fichero
     fileParallelism: false,              // todos los ficheros comparten la misma DB de test
-    coverage: { provider: 'v8', include: ['src/**'], exclude: ['src/playground/**', 'src/seed-manual.ts', 'src/server.ts'] },
+    coverage: { provider: 'v8', include: ['src/**'], exclude: ['src/playground/**', 'src/seed-manual.ts', 'src/server.ts', 'src/crud.ts'] },
   },
 });
 ```
@@ -372,7 +378,7 @@ Tres detalles que importan:
 En cuanto tengáis escrito el primer `it` (el del 403), lanzad `npm test`:
 
 - La primera vez veréis a `migrate deploy` encontrar las 2 migraciones y aplicarlas a `academia_test` — el `globalSetup` ha creado la base de datos de test por vosotros. Y el test, en verde.
-- Ahora **romped la guarda a propósito**: en `.env.test`, cambiad `academia_test` por `academia` y lanzad `npm test` → aborta con *"DATABASE_URL de test no termina en _test"*, sin tocar la DB de desarrollo. Restaurad el fichero.
+- Ahora **romped la guarda a propósito**: en `.env.test`, cambiad `academia_test` por `academia` y lanzad `npm test` → aborta con *"DATABASE_URL de test no termina en _test"*, sin tocar la DB de desarrollo. Arriba del error veréis también *"No test files found, exiting with code 1"*: ignoradlo, el que cuenta es el de la guarda (ningún test se ha borrado). Restaurad el fichero.
 
 La protección no es "acordarse de tener bien el `.env.test`": el código se niega a hacer daño. Es la idea de la sesión 4 (`config.ts` que falla al arrancar) aplicada al testing.
 
@@ -398,9 +404,9 @@ por `!isOwner || !isAdmin` y lanzad `npm test` → fallan 2 tests (el del dueño
 
 Los tests de integración prueban la pila completa: ruta → middleware → controller → service → repository → **Prisma real** contra `academia_test`.
 
-### 5.1 Por qué funciona sin levantar un puerto
+### 5.1 Por qué funciona sin `app.listen()`
 
-Recordad la sesión 3: `app.ts` exporta la app de Express **sin** `app.listen()` (eso lo hace `server.ts`). Supertest envuelve esa app y simula requests HTTP en memoria, sin abrir ningún puerto.
+Recordad la sesión 3: `app.ts` exporta la app de Express **sin** `app.listen()` (eso lo hace `server.ts`). Supertest recibe esa app y, como no está escuchando, la arranca él mismo en un puerto efímero (`listen(0)`) y le hace peticiones HTTP reales por loopback. Vosotros no llamáis a `listen()` ni elegís puerto, así que no choca con una API que tengáis arrancada en el 3000.
 
 ### 5.2 Helpers: usuarios reales y tokens
 
@@ -442,7 +448,7 @@ import { app } from '../src/app.js';
 import { prisma } from '../src/db.js';
 import { bearer, createUser, resetDb } from './helpers.js';
 
-// Supertest llama a la app directamente: no hace falta app.listen() ni puerto.
+// Supertest arranca la app en un puerto efímero: vosotros no llamáis a app.listen() ni elegís puerto.
 beforeEach(resetDb);
 
 describe('GET /api/v1/courses', () => {
@@ -598,7 +604,7 @@ npm test   # otra vez: mismo resultado (nada residual entre ejecuciones)
 
 ```bash
 npm run test:coverage            # informe en coverage/
-echo "coverage" >> .gitignore      # que no acabe en git
+echo "coverage" >> .gitignore      # que no acabe en git (en Windows, desde Git Bash)
 ```
 
 La cobertura dice **qué líneas se ejecutaron** durante los tests, no si la lógica es correcta — un test sin ningún `expect` útil puede dar 100% de cobertura y no comprobar nada. Es una métrica de guía, no un objetivo en sí mismo. (La práctica de ahora lo demuestra.) La configuración es el bloque `coverage` de `vitest.config.ts` (§3.4).
@@ -609,7 +615,11 @@ La cobertura dice **qué líneas se ejecutaron** durante los tests, no si la ló
 
 ## 8. Práctica final: auditar una suite generada por IA (45 min)
 
-**Punto de control:** quien no tenga la suite en verde, receta «Cambiar de rama» de §1 con `origin/s6-checkpoint` — trae los 3 ficheros de test resueltos — y después `cp .env.test.example .env.test` y `npm test`.
+**Punto de control:** quien no tenga la suite en verde, receta «Cambiar de rama» de §1 con esta línea en lugar del `git switch` (trae los 3 ficheros de test resueltos), y después `cp .env.test.example .env.test` y `npm test`:
+
+```bash
+git switch -c mi-s6-cp origin/s6-checkpoint
+```
 
 **El fichero de la IA**, `s6-tests.ia.test.ts`, no está en ninguna rama del repo: lo tenéis en el canal de la clase.
 
@@ -648,7 +658,7 @@ Preguntas de cierre para lanzar a la clase (no las respondas tú, que las respon
 
 - [ ] Repo `academia-api` con `s6-start` (= S5 resuelta), `s6-checkpoint` (= `s6-end`, para la práctica) y `s6-end` publicados; `s6-end` solo se destapa al cierre
 - [ ] Decidido y comunicado cómo se reparte el repo (GitHub o zip)
-- [ ] `npm test` probado en tu máquina desde un clon limpio: `git switch -c mi-s6 origin/s6-checkpoint` → `npm install` → `cp .env.test.example .env.test` → `docker compose up -d` → `npx prisma generate` → `npm test`: 3 ficheros, 14 tests en verde, dos ejecuciones seguidas, DB de desarrollo intacta
+- [ ] `npm test` probado en tu máquina desde un clon limpio: `git switch -c mi-s6-cp origin/s6-checkpoint` → `npm install` → `cp .env.test.example .env.test` → `docker compose up -d` → `npx prisma generate` → `npm test`: 3 ficheros, 14 tests en verde, dos ejecuciones seguidas, DB de desarrollo intacta
 - [ ] Plan B probado: lo mismo con `npx prisma dev` en vez de Docker
 - [ ] `.env.test.example` en el repo (con `JWT_SECRET` y `NODE_ENV="test"` propios de test, nunca los de desarrollo)
 - [ ] Guarda comprobada con un fichero de test presente: `.env.test` apuntando a `academia` → aborta con "DATABASE_URL de test no termina en _test" (sin tests, Vitest sale antes con "No test files found")

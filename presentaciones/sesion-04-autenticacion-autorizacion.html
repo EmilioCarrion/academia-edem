@@ -158,6 +158,7 @@ npm install
 npx prisma generate
 npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed</code></pre>
         <p>Cada uno en su clon y su rama · red de seguridad: <code>origin/s4-checkpoint</code></p>
+        <p><strong>Windows: todo en Git Bash (no PowerShell)</strong></p>
         <aside class="notes">
           Todos en s4-start con la base de datos levantada. En un clon las
           ramas s4-* solo existen como origin/s4-*: por eso la receta usa
@@ -375,8 +376,8 @@ await upsertUser('admin@academia.dev', 'Admin', 'ADMIN');</code></pre>
         <span class="section-number">02</span>
         <h2>JWT, registro y login</h2>
         <aside class="notes">
-          16:35, tras el descanso. 15 min de JWT (demo jwt.io + pregunta)
-          y 30 min de code-along: config.ts, registro y login.
+          16:35, tras el descanso. 10 min de JWT (demo jwt.io + pregunta)
+          y 35 min de code-along: config.ts, registro y login.
         </aside>
       </section>
 
@@ -446,7 +447,7 @@ await upsertUser('admin@academia.dev', 'Admin', 'ADMIN');</code></pre>
           nuestro caso, el mismo servicio emite y verifica. RS256 es
           asimétrica: la privada firma, la pública verifica; tiene sentido
           con microservicios que verifican tokens sin poder emitirlos.
-          16:50: arranca el code-along.
+          16:45: arranca el code-along.
         </aside>
       </section>
 
@@ -670,12 +671,12 @@ app.use('/api/v1/auth', authRouter);   // antes de app.use(errorHandler)</code><
       <section class="slide-demo">
         <span class="badge badge-demo">Demo en vivo</span>
         <h2>curl: login con Marta</h2>
-        <pre><code data-trim class="language-bash">curl -X POST http://localhost:3000/api/v1/auth/login \
+        <pre><code data-trim class="language-bash">export API=http://localhost:3000/api/v1   # como en S3 (con PORT=3001: 3001)
+curl -X POST $API/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"marta@academia.dev","password":"Passw0rd!"}'
 # → {"token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."}</code></pre>
-        <p>Sin <code>-H "Content-Type: application/json"</code> el body no se parsea y la respuesta es <code>400</code></p>
-        <p>En Windows, lanza los <code>curl</code> de hoy desde <strong>Git Bash</strong>: PowerShell y cmd no entienden <code>\</code> ni las comillas simples</p>
+        <p>Sin <code>-H "Content-Type: application/json"</code> → <code>400</code> · Windows: <strong>Git Bash</strong> (no PowerShell) · <code>API</code> vive solo en esa terminal</p>
         <aside class="notes">
           Que lo lancen ellos también. Sin -H "Content-Type:
           application/json", express.json() no parsea el body y la
@@ -692,17 +693,15 @@ TOKEN_LUIS=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 echo $TOKEN_LUIS
 
 # o directamente desde el login (bash / zsh / Git Bash)
-TOKEN_LUIS=$(curl -s -X POST http://localhost:3000/api/v1/auth/login \
+TOKEN_LUIS=$(curl -s -X POST $API/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"luis@academia.dev","password":"Passw0rd!"}' \
-  | node -pe "JSON.parse(require('fs').readFileSync(0)).token")
-
-# PowerShell
-$TOKEN_LUIS = (Invoke-RestMethod -Method Post -ContentType 'application/json' -Uri http://localhost:3000/api/v1/auth/login -Body '{"email":"luis@academia.dev","password":"Passw0rd!"}').token</code></pre>
-        <p>Úsala como <code>-H "Authorization: Bearer $TOKEN_LUIS"</code> · la variable vive solo en esa terminal</p>
+  | node -pe "JSON.parse(require('fs').readFileSync(0)).token")</code></pre>
+        <p>Úsala como <code>-H "Authorization: Bearer $TOKEN_LUIS"</code> · la variable (como <code>API</code>) vive solo en esa terminal</p>
         <aside class="notes">
           Error típico: copiar el token con las comillas del JSON, o
-          perder la variable al abrir otra terminal. El token caduca a los
+          perder la variable (o API) al abrir otra terminal. En Windows,
+          todo en Git Bash: no hay variante de PowerShell. El token caduca a los
           15 min: si de pronto da 401 "Invalid or expired token", repetir
           el login.
         </aside>
@@ -794,7 +793,8 @@ declare global {          // amplía los tipos de Express en toda la app:
   }
 }
 export function requireAuth(req: Request, _res: Response, next: NextFunction) {
-  /* vuestra versión corregida: verify, algoritmo fijado, 401 si algo falla */
+  /* vuestra versión: verify, algoritmo fijado, 401 si algo falla, y
+     valida el payload con Zod: un cast deja pasar cualquier cosa */
 }
 // ! = "aquí req.user existe": solo se usa en rutas detrás de requireAuth
 export const currentUserId = (req: Request) => Number(req.user!.sub);</code></pre>
@@ -977,12 +977,12 @@ coursesRouter.post('/:id/enrollments', requireAuth,
         <span class="badge badge-demo">Demo en vivo</span>
         <h2>curl: 401 sin token, 403 como STUDENT</h2>
         <pre><code data-trim class="language-bash"># Sin token → 401
-curl -X POST http://localhost:3000/api/v1/courses \
+curl -X POST $API/courses \
   -H "Content-Type: application/json" \
   -d '{"title":"Sin token","price":10}'
 
 # Con token de un STUDENT (luis@, en $TOKEN_LUIS) → 403
-curl -X POST http://localhost:3000/api/v1/courses \
+curl -X POST $API/courses \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $TOKEN_LUIS" \
   -d '{"title":"Alumno","price":10}'</code></pre>
@@ -1102,7 +1102,7 @@ npx prisma generate
 npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed
 npm run seed &amp;&amp; npm run dev                     # deja la API arrancada
 npx tsx checks/s4.ts       # en otra terminal → 12 ok, 7 fallos = la práctica</code></pre>
-        <p>¿Sigues en tu rama y te funciona? Tráete solo el script: <code>git checkout origin/s4-checkpoint -- checks</code> · necesitas <code>JWT_SECRET</code> de ≥ 32 caracteres en <code>.env</code></p>
+        <p>¿Te funciona tu rama? Solo el script: <code>git checkout origin/s4-checkpoint -- checks</code> · <code>.env</code> con <code>JWT_SECRET</code> ≥ 32 caracteres · ¿otro puerto? <code>export API=http://localhost:3001/api/v1</code> antes del check</p>
         <aside class="notes">
           18:32. s4-checkpoint = todo lo hecho en clase: config, seed con
           hashes, register/login, requireAuth, requireRole y rutas de
@@ -1114,7 +1114,10 @@ npx tsx checks/s4.ts       # en otra terminal → 12 ok, 7 fallos = la práctica
           traiga solo el script: git checkout origin/s4-checkpoint -- checks
           (sin origin/ falla en un clon). Hoy no hay migraciones nuevas:
           basta seed, no hace falta reset.
-          checks/s4.ts es TypeScript: funciona igual en Windows.
+          checks/s4.ts es TypeScript: funciona igual en Windows (Git
+          Bash). Lee la variable API: quien use otro puerto tiene que
+          exportarla en la terminal del check; si no, el script dice "No
+          hay API en http://localhost:3000/api/v1".
         </aside>
       </section>
 
@@ -1122,22 +1125,25 @@ npx tsx checks/s4.ts       # en otra terminal → 12 ok, 7 fallos = la práctica
         <span class="badge badge-practica">Práctica</span>
         <h2>Cerrar la API de Academ<span class="brand-ia">IA</span></h2>
         <ol class="ol-dense">
-          <li><code>instructorId</code> sale del body: <code>currentUserId(req)</code> en <code>create</code></li>
+          <li><code>instructorId</code> sale del body: quítalo de <code>createCourseSchema</code> (y el <code>.omit()</code> de <code>updateCourseSchema</code>) · <code>currentUserId(req)</code> en <code>create</code></li>
           <li>Ownership en <code>updateCourse</code> y <code>deleteCourse</code> (404 / 403)</li>
           <li>Tipo: <code>CreateCourseInput = z.infer&lt;typeof createCourseSchema&gt; &amp; { instructorId: number }</code></li>
-          <li>Inscripciones: <code>currentUserId(req)</code>, no <code>req.body.userId</code></li>
+          <li>Inscripciones: <code>currentUserId(req)</code>, no <code>req.body.userId</code> · quita <code>validateBody(createEnrollmentSchema)</code> de la ruta y borra <code>enrollment.schema.ts</code></li>
           <li><code>GET /users/:id/enrollments</code>: solo <code>requireAuth</code></li>
           <li>Con <code>npm run dev</code> y el seed recién ejecutado: <code>npx tsx checks/s4.ts</code> y <code>npm run typecheck</code></li>
         </ol>
         <p class="done-criteria">✓ Hecho cuando: checks/s4.ts → 19 ok, 0 fallos y typecheck sin errores</p>
         <aside class="notes">
-          46 min. Paso 1: quitar instructorId de createCourseSchema (el
-          .omit() de updateCourseSchema ya no hace falta);
+          46 min. Paso 1: quitar instructorId de createCourseSchema y el
+          .omit({ instructorId: true }) de updateCourseSchema (si se queda,
+          typecheck da un TS2353 críptico en course.schema.ts);
           CreateCourseInput pasa a ser el del schema &amp; { instructorId:
           number }. Paso 2: pista, una función privada getOwnedCourse que
           cargue el curso y compruebe permisos, reutilizada por las dos; el
-          actor llega con actorOf(req). Paso 3: borrar enrollment.schema.ts
-          y su validateBody. Paso 4: NO comprobar aún que el :id sea el
+          actor llega con actorOf(req). Paso 4 (inscripciones): borrar
+          enrollment.schema.ts y su validateBody en la ruta; si se queda el
+          validateBody, inscribirse da 400 "expected object, received
+          undefined" (18/1). Paso 5: NO comprobar aún que el :id sea el
           tuyo (se deja abierto a propósito para la sesión 5, con un
           comentario); el script no lo mira, que lo prueben sin token
           (401). Los 7 fallos caen en cascada del POST como INSTRUCTOR, que

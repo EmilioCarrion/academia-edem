@@ -1028,26 +1028,32 @@ git add . && git commit -m "Cliente Prisma y CRUD"</code></pre>
       <section>
         <span class="badge badge-practica">Práctica · 55 min</span>
         <h2>Receta única: cambiar de rama</h2>
-        <pre><code data-trim class="language-bash" style="font-size:0.62em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
+        <pre><code data-trim class="language-bash" style="font-size:0.58em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
 git fetch origin
-git switch -c mi-s1 origin/s1-start   # checkpoint: mi-s1-cp origin/s1-checkpoint
+git switch -c mi-s1-cp origin/s1-checkpoint
 npm install
 npx prisma generate
 npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed</code></pre>
-        <p>¿Atascado en el setup? Usadla ya con <code>origin/s1-checkpoint</code>: setup, <code>User</code> + <code>Course</code>, migración <code>init</code>, <code>db.ts</code>, <code>crud.ts</code> (aún sin seed)</p>
-        <p>Traer un solo fichero: <code>git checkout origin/s1-checkpoint -- ruta/del/fichero</code> · Con zip: descomprimid <code>s1-checkpoint</code> en otra carpeta, copiad vuestro <code>.env</code> y seguid desde <code>npm install</code></p>
+        <ul style="font-size:0.72em">
+          <li>¿Atascado en el setup? Usadla ya: <code>s1-checkpoint</code> trae setup, <code>User</code> + <code>Course</code>, migración <code>init</code>, <code>db.ts</code>, <code>crud.ts</code></li>
+          <li><strong>Hoy</strong> el reset es esperado y aún no hay <code>npm run seed</code> (lo escribís en la práctica)</li>
+          <li>Windows: todo en Git Bash (no PowerShell) · Los scripts <code>db:*</code> de la rama son atajos opcionales: no los usamos</li>
+          <li>Traer un solo fichero: <code>git checkout origin/s1-checkpoint -- ruta/del/fichero</code> · Zip: descomprimid <code>s1-checkpoint</code> en otra carpeta, copiad vuestro <code>.env</code> y seguid desde <code>npm install</code></li>
+        </ul>
         <aside class="notes">
           55 min (18:25–19:20), tras el descanso. Los 5 primeros, para quien
           se atascó en el setup: que entre desde s1-checkpoint ya, no a
           mitad de práctica. Esta receta es la misma en las seis sesiones:
           que la reconozcan. s1-checkpoint no tiene published, ni Category,
           ni seed: es justo el punto de partida del enunciado (por eso el
-          "npm run seed" de la receta no aplica hoy). Las migraciones de la
+          "npm run seed" de la receta no aplica hoy, y la slide lo dice). Las migraciones de la
           rama llevan otro timestamp que las suyas: migrate dev pedirá
           reset, es esperado. Su .env no está en git y se conserva; si no lo
-          tienen, cp .env.example .env. El package.json de la rama trae
-          atajos (db:up, db:migrate, db:generate, db:studio): opcionales, no
-          los usamos. Ten el enunciado copiable en el canal.
+          tienen, cp .env.example .env. Los atajos db:* (db:up, db:migrate,
+          db:generate, db:studio) son opcionales: no los usamos. Hoy la
+          línea ejecutable ya apunta al checkpoint (mi-s1-cp); la forma
+          genérica con sN-start se ve en el cierre. Ten el enunciado
+          copiable en el canal.
         </aside>
       </section>
 
@@ -1202,7 +1208,7 @@ main().finally(() => prisma.$disconnect());</code></pre>
           <li>Una relación 1:N se escribe por los dos lados</li>
           <li>CRUD con Prisma Client, y por qué hay que revisar lo que genera la IA</li>
         </ul>
-        <p>¿Te quedaste atrás? El miércoles: la receta de cambiar de rama con <code>origin/s2-start</code></p>
+        <p>¿Te quedaste atrás? El miércoles, la misma receta con <code>git switch -c mi-s2 origin/s2-start</code> (desde ahí ya existe <code>npm run seed</code>)</p>
         <p>Siguiente · miércoles 25 nov: relaciones 1:N y N:M, include/select, paginación, transacciones y N+1</p>
         <aside class="notes">
           10 min (19:20–19:30). Pedir que lo digan ellos, no darlo tú.

@@ -40,6 +40,7 @@ Trabajáis en vuestro clon de `academia-api`, **en vuestra propia rama**. Hay do
 **¿Llegas con el proyecto roto de la sesión 2?** Al principio de la clase, la receta única **"Cambiar de rama"** (la misma en todas las sesiones). En vuestro clon las ramas del curso solo existen como `origin/…`, por eso el `fetch`:
 
 ```bash
+# Windows: todo en Git Bash (no PowerShell)
 git add -A && git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
 git fetch origin
 git switch -c mi-s3 origin/s3-start   # checkpoint: mi-s3-cp origin/s3-checkpoint
@@ -48,7 +49,7 @@ npx prisma generate
 npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed
 ```
 
-Traer un solo fichero: `git checkout origin/s3-checkpoint -- ruta/del/fichero`. El seed es `npm run seed` (existe desde la sesión 1). En Windows PowerShell 5.1 no hay `&&`: separa el primer comando en dos líneas (ver la chuleta de §4.5).
+Traer un solo fichero: `git checkout origin/s3-checkpoint -- ruta/del/fichero`. El seed es `npm run seed` (existe desde la sesión 1). **Windows: todo en Git Bash (no PowerShell)**; ahí funcionan tal cual el `&&`, los `curl` y el `export` de la chuleta de §4.5.
 
 **Antes de la práctica, todos al punto de control.** `s3-checkpoint` es exactamente lo que vamos a escribir juntos hasta las 18:05, más dos cosas que os damos hechas: los endpoints de inscripción y el script de comprobación `checks/s3.ts`. Guardad lo vuestro y pasad a él:
 
@@ -350,12 +351,12 @@ coursesRouter.get('/', coursesController.list);
 
 ### 4.5 Chuleta: curl y la terminal
 
-**macOS, Linux y Git Bash:**
+Es la referencia de `curl` para las sesiones 3, 4 y 5. Vale tal cual en macOS, Linux y Git Bash. ¿PowerShell? No: abre Git Bash.
 
 ```bash
-API=http://localhost:3000/api/v1          # guarda un valor; $API lo usa
+export API=http://localhost:3000/api/v1   # guarda la URL; $API la usa
 curl -i "$API/courses?page=abc"           # -i: status y cabeceras
-curl -X POST "$API/courses/1/enrollments" \
+curl -X POST "$API/courses/4/enrollments" \
   -H "Content-Type: application/json" \
   -d '{"userId":1}'                       # -X método, -H cabecera, -d body
 curl -s -o /dev/null -w "%{http_code}\n" "$API/courses"   # solo el código
@@ -363,31 +364,29 @@ curl -s -D - -o /dev/null "$API/courses"  # solo las cabeceras
 ```
 
 - `-s` sin barra de progreso · `-o` manda el body a un fichero (`/dev/null`: tirarlo) · `-w` imprime algo al acabar · `-D -` vuelca las cabeceras a la pantalla.
-- Los ids de curso cambian con cada seed: míralos en `GET /courses` (el `1` del ejemplo es orientativo).
+- El POST es solo de ejemplo: la ruta de inscripciones llega con el punto de control (§7), y los ids de curso cambian con cada seed: míralos en `GET /courses` (el `4` del ejemplo es orientativo).
 
-**Windows PowerShell:**
+**Otro puerto, la variable `API` y los checks:**
 
-```powershell
-$API = "http://localhost:3000/api/v1"
-curl.exe -i "$API/courses?page=abc"
-curl.exe -X POST "$API/courses/1/enrollments" `
-  -H "Content-Type: application/json" -d '{\"userId\":1}'
-curl.exe -s -o NUL -w "%{http_code}`n" "$API/courses"
+```bash
+PORT=3001 npm run dev                   # solo si el 3000 está ocupado
+export API=http://localhost:3001/api/v1 # export: si no, los checks no la ven
+curl "$API/courses"                     # todos los curl, con $API
+npx tsx checks/s3.ts                    # lee API (por defecto, el 3000)
 ```
 
-- `curl.exe`, no `curl`: en PowerShell 5.1 `curl` es un alias de `Invoke-WebRequest` (con un `400`/`404` lanza una excepción en vez de enseñar el JSON).
-- Las comillas del JSON van escapadas (`\"`) en PowerShell 5.1; en PowerShell 7 vale `'{"userId":1}'`.
-- PowerShell 5.1 no tiene `&&`: usa `;` o pon cada comando en su línea. (O usa Git Bash y copia la versión de arriba.)
-
-**Los checks leen la variable `API`** (por defecto `http://localhost:3000/api/v1`). Si tu API está en otro puerto: `API=http://localhost:3001/api/v1 npx tsx checks/s3.ts`; en PowerShell, `$env:API="http://localhost:3001/api/v1"; npx tsx checks/s3.ts`.
+- `PORT=3001` delante del comando vale solo para ese comando: el servidor lee `process.env.PORT` (`src/server.ts`).
+- Sin `export`, `API=…` es una variable del shell: tus `curl` la ven, pero `npx tsx` no, y el check dice `No hay API en http://localhost:3000/api/v1…` aunque tu API esté arrancada en otro puerto.
+- Cada terminal nueva empieza sin `API`: repite el `export` en la terminal donde lanzas los `curl` y los checks.
 
 ### 4.6 ¡Funciona!
 
 ```bash
 npm run dev                     # terminal 1: déjala abierta
-# terminal 2 (en PowerShell, curl.exe)
-curl "http://localhost:3000/api/v1/courses?page=1&pageSize=5"
-curl -i "http://localhost:3000/api/v1/courses?page=abc"   # → 500
+# terminal 2 (Windows: Git Bash)
+export API=http://localhost:3000/api/v1   # tu puerto, si no es el 3000
+curl "$API/courses?page=1&pageSize=5"
+curl -i "$API/courses?page=abc"           # → 500
 ```
 
 Dos cosas de la respuesta: solo salen cursos con `published: true` (los borradores no se exponen), y `"price": "49.99"` llega como **string** (`Decimal` se serializa así para no perder precisión).
@@ -504,7 +503,7 @@ En Express 5, si un handler `async` lanza (o su promesa se rechaza), Express lla
 
 ### 6.3 Clases de error de dominio
 
-Movemos `src/errors.ts` (sesión 2) a `src/errors/app-error.ts`, y `NotFoundError` pasa a recibir el recurso (`new NotFoundError('Course')` → `"Course not found"`):
+Movemos `src/errors.ts` (sesión 2) a `src/errors/app-error.ts` **y con un cambio**: `NotFoundError` pasa a recibir el recurso (`new NotFoundError('Course')` → `"Course not found"`). Si solo mueves el fichero y no cambias el constructor, la respuesta diría `{"error":"Course"}`; los checks no lo detectan porque solo miran el status.
 
 ```ts
 // src/errors/app-error.ts
@@ -517,12 +516,15 @@ export class AppError extends Error {
 }
 
 export class NotFoundError extends AppError {
+  // CAMBIA: antes (message = 'Not found'); ahora recibe el recurso
   constructor(resource: string) { super(404, `${resource} not found`); }
 }
 
 export class ConflictError extends AppError {
   constructor(message: string) { super(409, message); }
 }
+
+// … UnauthorizedError y ForbiddenError: déjalas como estaban (sesión 4)
 ```
 
 Para moverlo: `mkdir src/errors` y `git mv src/errors.ts src/errors/app-error.ts` (`git mv` necesita que la carpeta exista). `UnauthorizedError` y `ForbiddenError`, que ya tenías, se quedan para la sesión 4. En `enrollments.service.ts`: actualizad el import (`'../errors/app-error.js'`) y cambiad `new NotFoundError('Course not found')` por `new NotFoundError('Course')`; si no, `Cannot find module '../errors.js'`.
@@ -590,8 +592,8 @@ app.use(errorHandler); // siempre el último
 Probad otra vez (sin el `app.use(errorHandler)` seguiréis viendo `500`):
 
 ```bash
-curl -i "http://localhost:3000/api/v1/courses?page=abc"       # → 400 con el detalle del campo
-curl -i "http://localhost:3000/api/v1/courses?pageSize=500"   # → 400
+curl -i "$API/courses?page=abc"       # → 400 con el detalle del campo
+curl -i "$API/courses?pageSize=500"   # → 400
 ```
 
 > 🧑‍🏫 **Profesor:** el errorHandler tiene 33 líneas: quien vaya justo, que lo copie del documento y se centre en entenderlo — lo que importa es el orden de los `if` y que `errorHandler` es el último `app.use()` (Express lo reconoce como middleware de error por tener 4 parámetros: por eso `_next` está aunque no se use). El `P2002` → `409` lo provocamos en vivo en §7, con las inscripciones.

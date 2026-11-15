@@ -47,6 +47,8 @@ npx prisma migrate dev                          # si pide reset: npx prisma migr
 
 Y al final, siempre: `npm run seed` (el script `tsx src/seed-manual.ts` que creaste en la sesión 1; en `s2-start` ya existe).
 
+Windows: todo en Git Bash (no PowerShell).
+
 En un clon las ramas del curso solo existen como remotas: por eso `origin/` (sin él, git responde `'s2-start' is not a commit`). Traer un solo fichero: `git checkout origin/s2-checkpoint -- ruta/del/fichero`. Para el checkpoint, en §6.3 tienes el bloque exacto.
 
 > 🧑‍🏫 **Profesor:** la distribución del repo (GitHub o zip en el campus) está pendiente de cerrar; sea cual sea, las ramas `s2-start` y `s2-checkpoint` tienen que estar dentro. **Plan B** (alumnos sin Docker, con `npx prisma dev`): todo lo de hoy les funciona **excepto la demo del aforo**. PGlite serializa las conexiones: la versión ingenua no sobrevende y la `Serializable` falla con el código `25001`. Que la vean en el proyector; no pierdas tiempo intentando arreglarlo en su máquina.
@@ -59,7 +61,7 @@ En un clon las ramas del curso solo existen como remotas: por eso `origin/` (sin
 |---|---|---|---|
 | 15:30–15:40 | 10 min | Repaso sesión 1 y punto de partida (`s2-start`) | Preguntas a clase |
 | 15:40–15:55 | 15 min | Relaciones: cuándo una N:M necesita modelo propio | Exposición + pregunta |
-| 15:55–16:30 | 35 min | Code-along: `Category`, `Enrollment`, migración y seed idempotente | **Manos en el teclado** |
+| 15:55–16:30 | 35 min | Code-along: `Category`, `Enrollment`, migración (tecleados) y seed idempotente (pegado del canal) | **Manos en el teclado** |
 | 16:30–16:45 | 15 min | ☕ Descanso | |
 | 16:45–17:00 | 15 min | Queries con relaciones: `include`, `select`, `_count` | Exposición |
 | 17:00–17:20 | 20 min | Tu turno: `queries.ts` y el `P2002` | **Manos en el teclado** |
@@ -103,7 +105,9 @@ Respuesta esperada: en cuanto queremos guardar algo sobre *la inscripción en s�
 
 ## 3. Code-along: `Category`, `Enrollment`, migración y seed (35 min)
 
-Todo lo de esta sección lo escribís vosotros a la vez que yo, en vuestra rama.
+El schema (§3.1–§3.2) lo escribís vosotros a la vez que yo, en vuestra rama. El seed (§3.4) no se teclea: lo pego en el canal de la clase, lo copiáis entero en `src/seed-manual.ts` y lo leemos juntos.
+
+> 🧑‍🏫 **Profesor:** el seed son ~50 líneas; teclearlas desde la proyección lleva 35–45 min y se come el descanso. Al llegar a §3.4 (slide "seed 1/4"), pega en el canal `src/seed-manual.ts` de `origin/s2-checkpoint` (mismo código que el bloque de §3.4) y recorre las cuatro slides explicándolo mientras lo leen en su editor. Los 35 min del bloque se mantienen.
 
 ### 3.1 `Category` → `Course` (1:N)
 
@@ -205,10 +209,10 @@ Tres cosas que leer en voz alta:
 
 ### 3.4 El seed, ahora idempotente
 
-`src/seed-manual.ts` se puede ejecutar tantas veces como quieras: usuarios y categorías con `upsert` (si existe no lo toca, si no lo crea), y los cursos de Marta se resetean (primero sus inscripciones, por el `RESTRICT`). **Sustituye entero** el de la sesión 1 por este:
+`src/seed-manual.ts` se puede ejecutar tantas veces como quieras: usuarios y categorías con `upsert` (si existe no lo toca, si no lo crea), y los cursos de Marta se resetean (primero sus inscripciones, por el `RESTRICT`). **Cópialo del canal** (lo pega el profesor) y **sustituye entero** el de la sesión 1; es este:
 
 ```ts
-// src/seed-manual.ts — sustituye entero el de la sesión 1
+// src/seed-manual.ts — pega el del canal: sustituye entero el de la S1
 import { prisma } from './db.js';
 
 const PLACEHOLDER = 'hashed-password-placeholder'; // sesión 4: Argon2id
@@ -589,7 +593,7 @@ Serializable: inscrito | rechazado (Curso completo) → 1 inscritos / 1 plaza
 
 | Versión | Sin latencia | Con 100 ms |
 |---|---|---|
-| ✗ La de la IA, sin transacción | sobrevende **9 de 10** veces | — (no tiene `latencyMs`) |
+| ✗ La de la IA, sin transacción | sobrevende **9 de 10** veces (medido aparte: `race.ts` no la trae) | — (no tiene `latencyMs`) |
 | ✗ Ingenua, con `$transaction` | suele dar 1/1 (12 de 12) | 2/1 |
 | ✓ `Serializable` + reintento | 1/1 | 1/1 |
 
@@ -641,18 +645,25 @@ Sobre tu rama, con el seed de hoy cargado. Si te has quedado atrás: `s2-checkpo
      const result = await fn();
      console.log(`${label}: ${queries} queries`, JSON.stringify(result));
    }
+   // al final del fichero, como en queries.ts
+   async function main() {
+     await measure('IA (bucle)', listStudents); // + una por versión tuya
+   }
+   main().finally(() => prisma.$disconnect());
    ```
 
-2. Copia dentro `listStudents` de `s2-listado-y-aforo.ia.ts` (usando **este** `prisma`) y mídela.
+   Ejecuta con `npx tsx src/playground/list-students.ts`.
+
+2. Copia dentro `listStudents` de la IA (el bloque de §6 o el canal; si pasaste a `mi-s2-cp`, el fichero `s2-listado-y-aforo.ia.ts` se quedó en tu rama `mi-s2`), usando **este** `prisma`, y mídela.
 3. Escribe una versión con `include` que devuelva lo mismo (`{ name, enrollments }`) y mídela.
 4. Escribe una versión con `_count` que devuelva lo mismo y mídela.
 5. Extra: crea un cuarto alumno (con Prisma Studio o un `upsert`), vuelve a medir las tres y **bórralo al terminar**: el seed solo resetea los cursos de Marta, así que el alumno extra sobrevive a `npm run seed` y desde ahí todo daría 5/2/1.
 
-Pista: si los arrays salen en distinto orden, ¿qué le falta a `findMany`? ¿Atascado montando el contador? `n-plus-one.ts` del checkpoint lo tiene.
+Pista: si los arrays salen en distinto orden, ¿qué le falta a `findMany`? ¿Atascado montando el contador? El cliente de `n-plus-one.ts` del checkpoint te vale; su `measure` no (es `() => Promise<void>` y no imprime el resultado): usa el de arriba.
 
 **Criterio de "hecho":** `npx tsx src/playground/list-students.ts` imprime **4 → 2 → 1** queries, y las tres versiones devuelven el mismo array. En el extra, la de la IA pasa a 5 y las tuyas no se mueven.
 
-> 🧑‍🏫 **Profesor:** circula por la sala. Bloqueos típicos: (a) medir con el `prisma` de `db.js` → siempre 0 queries; (b) imports sin `.js` → `ERR_MODULE_NOT_FOUND`; (c) olvidar `npx prisma generate` tras la migración (`prisma.enrollment` "no existe"); (d) la versión con `include` devuelve el array de inscripciones en vez del número — no "devuelve lo mismo"; (e) sin `orderBy`, cada versión puede devolver los alumnos en otro orden (la de `_count` suele salir distinta) y "el mismo array" falla: `orderBy: { id: 'asc' }` en las tres. Si alguien se atasca montando el contador, `n-plus-one.ts` del checkpoint lo tiene (solo con la versión N+1); su trabajo es medir *la función de la IA* y reescribirla.
+> 🧑‍🏫 **Profesor:** circula por la sala. Bloqueos típicos: (a) medir con el `prisma` de `db.js` → siempre 0 queries; (b) imports sin `.js` → `ERR_MODULE_NOT_FOUND`; (c) olvidar `npx prisma generate` tras la migración (`prisma.enrollment` "no existe"); (d) la versión con `include` devuelve el array de inscripciones en vez del número — no "devuelve lo mismo"; (e) sin `orderBy`, cada versión puede devolver los alumnos en otro orden (la de `_count` suele salir distinta) y "el mismo array" falla: `orderBy: { id: 'asc' }` en las tres. Si alguien se atasca montando el contador, `n-plus-one.ts` del checkpoint tiene el cliente (solo con la versión N+1; su `measure` no imprime el resultado, que usen el del enunciado). Quien pasó a `mi-s2-cp` ya no tiene el fichero de la IA en el árbol: que copie `listStudents` de la slide o del canal. Su trabajo es medir *la función de la IA* y reescribirla.
 
 ---
 
@@ -734,5 +745,6 @@ Exponemos todo esto como una **API REST** con Express — endpoints, capas (cont
 - [ ] Comprobada en un clon limpio la receta "Cambiar de rama" con `origin/s2-start` y `origin/s2-checkpoint`, y `npm run seed` dos veces (idempotente: `Seed OK: 3 cursos, 3 inscripciones`)
 - [ ] `npx tsx src/playground/race.ts` probado (2 inscritos / 1 plaza → Curso completo, 1/1), con captura de respaldo para el Plan B
 - [ ] `npx tsx src/playground/n-plus-one.ts` del checkpoint probado (`❌ N+1 (query por alumno): 4 queries`) y `list-students.ts` de `s2-end` (4 / 2 / 1, mismo array)
+- [ ] `src/seed-manual.ts` de `origin/s2-checkpoint` listo para pegar en el canal (§3.4)
 - [ ] `ia-review/s2-listado-y-aforo.ia.ts` listo para pegar en el canal
 - [ ] Enunciado de la práctica (sección 8) copiable en el canal de la clase

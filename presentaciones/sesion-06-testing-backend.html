@@ -141,8 +141,8 @@ git switch -c mi-s6 origin/s6-start   # checkpoint: mi-s6-cp origin/s6-checkpoin
 npm install
 npx prisma generate
 npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed</code></pre>
-        <p>Antes: <code>docker compose up -d</code> (plan B sin Docker: <code>npx prisma dev</code>). Hoy no hay funcionalidad nueva: se testea todo lo que ya existe.</p>
-        <p class="done-criteria">✓ Si vais tarde: la misma receta con <code>origin/s6-checkpoint</code> (rama <code>mi-s6-check</code>) y después <code>cp .env.test.example .env.test</code> + <code>npm test</code> → 3 ficheros, 14 tests en verde</p>
+        <p>Antes: <code>docker compose up -d</code> (plan B sin Docker: <code>npx prisma dev</code>). <strong>Windows: todo en Git Bash (no PowerShell)</strong>.</p>
+        <p class="done-criteria">✓ Si vais tarde: la misma receta cambiando la línea 3 por <code>git switch -c mi-s6-cp origin/s6-checkpoint</code>; después <code>cp .env.test.example .env.test</code> + <code>npm test</code> → 3 ficheros, 14 tests en verde</p>
         <aside class="notes">
           15 min (10 de manos a la obra). Empieza recuperando literalmente la
           promesa del 26 de noviembre: "dijimos que la arquitectura en capas y
@@ -248,8 +248,8 @@ npx prisma migrate dev                          # si pide reset: npx prisma migr
           Integration: prueba el comportamiento real del sistema. E2E: muy alta
           confianza, pero frágil y cara de mantener. Una línea, sin más: en
           backend E2E no exige navegador — peticiones HTTP contra una API
-          desplegada (staging) también lo son; Supertest llama a la app en
-          memoria, así que hoy nos quedamos en integración.
+          desplegada (staging) también lo son; Supertest arranca la app en local
+          (puerto efímero, sin desplegar), así que hoy nos quedamos en integración.
         </aside>
       </section>
 
@@ -420,7 +420,7 @@ export default defineConfig({
     fileParallelism: false, // una sola DB de test → en serie
     coverage: { provider: 'v8', include: ['src/**'],
       exclude: ['src/playground/**', 'src/seed-manual.ts',
-        'src/server.ts'] },
+        'src/server.ts', 'src/crud.ts'] },
   },
 });</code></pre>
         <aside class="notes">
@@ -579,7 +579,7 @@ describe('coursesService.updateCourse', () => {
         <ol>
           <li><code>npm test</code> → <code>migrate deploy</code> aplica las 2 migraciones a <code>academia_test</code>; el test del 403, en verde</li>
           <li>En <code>.env.test</code>, cambiad <code>academia_test</code> por <code>academia</code> y lanzad <code>npm test</code></li>
-          <li>Aborta: «DATABASE_URL de test no termina en _test». Restaurad el fichero</li>
+          <li>Aborta: «DATABASE_URL de test no termina en _test». Arriba sale también «No test files found»: ignoradlo, el error que cuenta es el de la guarda. Restaurad el fichero</li>
           <li>Seguid con 404, dueño y ADMIN (siguientes slides)</li>
         </ol>
         <p class="done-criteria">✓ Hecho cuando: la guarda os ha parado una vez y el 403 está en verde</p>
@@ -777,7 +777,7 @@ export async function createUser(role: AuthPayload['role'],
 
       <section>
         <span class="badge badge-codigo">Código</span>
-        <h2>Sin levantar un puerto</h2>
+        <h2>Sin app.listen() ni puerto fijo</h2>
         <pre><code data-trim data-line-numbers class="language-typescript">// test/courses.routes.test.ts
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -785,12 +785,12 @@ import { app } from '../src/app.js';
 import { prisma } from '../src/db.js';
 import { bearer, createUser, resetDb } from './helpers.js';
 
-// Supertest llama a la app directamente:
-// no hace falta app.listen() ni puerto.
+// Supertest arranca la app en un puerto efímero:
+// vosotros no llamáis a app.listen() ni elegís puerto.
 beforeEach(resetDb);</code></pre>
         <ul>
           <li>Sesión 3: <code>app.ts</code> exporta la app <strong>sin</strong> <code>app.listen()</code> (eso es <code>server.ts</code>)</li>
-          <li>Supertest simula requests HTTP en memoria, hasta <strong>Prisma real</strong></li>
+          <li>Supertest abre él solo un puerto efímero y hace HTTP real por loopback, hasta <strong>Prisma real</strong></li>
         </ul>
         <aside class="notes">
           Aquí se ve por qué separar app.ts de server.ts no era un capricho.
@@ -801,7 +801,8 @@ beforeEach(resetDb);</code></pre>
       <section>
         <span class="badge badge-codigo">Código</span>
         <h2>Primer test de integración</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">describe('GET /api/v1/courses', () => {
+        <pre><code data-trim data-line-numbers class="language-typescript">// test/courses.routes.test.ts (sigue, tras el beforeEach)
+describe('GET /api/v1/courses', () => {
   it('devuelve solo los cursos publicados', async () => {
     const { user } = await createUser('INSTRUCTOR');
     await prisma.course.createMany({ data: [
@@ -827,19 +828,21 @@ beforeEach(resetDb);</code></pre>
       <section>
         <span class="badge badge-seguridad">Seguridad</span>
         <h2>No expone datos · 404 y no 500</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">it('no expone el email ni el hash del instructor', async () => {
-  const { user } = await createUser('INSTRUCTOR');
-  await prisma.course.create({ data: { title: 'Curso', price: 10,
-    published: true, instructorId: user.id } });
-  const res = await request(app).get('/api/v1/courses');
-  expect(res.body[0].instructor)
-    .toEqual({ id: user.id, name: user.name });
-});
+        <pre><code data-trim data-line-numbers class="language-typescript">  // sigue dentro del describe GET
+  it('no expone el email ni el hash del instructor', async () => {
+    const { user } = await createUser('INSTRUCTOR');
+    await prisma.course.create({ data: { title: 'Curso', price: 10,
+      published: true, instructorId: user.id } });
+    const res = await request(app).get('/api/v1/courses');
+    expect(res.body[0].instructor)
+      .toEqual({ id: user.id, name: user.name });
+  });
 
-it('responde 404 (no 500) a un curso inexistente', async () => {
-  const res = await request(app).get('/api/v1/courses/99999');
-  expect(res.status).toBe(404);
-});</code></pre>
+  it('responde 404 (no 500) a un curso inexistente', async () => {
+    const res = await request(app).get('/api/v1/courses/99999');
+    expect(res.status).toBe(404);
+  });
+}); // cierra el describe GET</code></pre>
         <p class="done-criteria">✓ <code>npm test</code> → 2 ficheros, 7 tests en verde</p>
         <aside class="notes">
           El primero es un test de seguridad (sesión 5, exposición excesiva de
@@ -1036,7 +1039,7 @@ echo "coverage" &gt;&gt; .gitignore      # que no acabe en git</code></pre>
           5 min, mención. Métrica de guía, no un objetivo en sí mismo: la
           práctica de ahora lo demuestra. La configuración es el bloque
           coverage de vitest.config.ts (provider v8, include src/**, excluye
-          playground, seed-manual y server.ts), así que el informe no mide
+          playground, seed-manual, server.ts y crud.ts, el script de la S1), así que el informe no mide
           test/. La carpeta coverage/ se genera en la raíz: a .gitignore. CI: GitHub
           Actions u otro; el globalSetup con migrate deploy está pensado justo
           para eso: arranca contra una DB vacía sin intervención manual. Se
@@ -1050,13 +1053,14 @@ echo "coverage" &gt;&gt; .gitignore      # que no acabe en git</code></pre>
       <section class="slide-section">
         <span class="section-number">06</span>
         <h2>Práctica final: auditar una suite generada por IA</h2>
+        <p>¿Suite en rojo? Receta de la slide 5 con <code>git switch -c mi-s6-cp origin/s6-checkpoint</code>, luego <code>cp .env.test.example .env.test</code> y <code>npm test</code></p>
         <aside class="notes">
           45 min (≈35 de trabajo + 10 de puesta en común). Comparte ahora en
           el canal de la clase el fichero ia-review/s6-tests.ia.test.ts
           (no está en ninguna rama del repo) y el enunciado. Punto de
           control: quien no tenga la suite en verde, receta "Cambiar de rama"
-          de la slide 5 con origin/s6-checkpoint (= s6-end), luego cp
-          .env.test.example .env.test y npm test. Le pedimos a un asistente de IA
+          de la slide 5 con git switch -c mi-s6-cp origin/s6-checkpoint
+          (= s6-end), luego cp .env.test.example .env.test y npm test. Le pedimos a un asistente de IA
           "Escribe tests para coursesService.updateCourse" y nos dio
           s6-tests.ia.test.ts. Pasa en verde. La pregunta es otra: ¿protege de
           algo? Antes de la sesión: del 2 al 9 de diciembre el bloque de IA

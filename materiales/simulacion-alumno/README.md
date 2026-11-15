@@ -79,3 +79,34 @@ cada pieza. El alumno que solo ve la versión de alumnos se queda sin informaci�
 
 - Plan B (`npx prisma dev`): dos instancias dieron P3005 porque `template1` tenía tablas.
   Probablemente son restos de esta máquina; hay que probarlo en una limpia.
+
+---
+
+## Segunda pasada — 15 nov 2026 (`segunda-pasada/`)
+
+Tras corregir el material, otros seis alumnos simulados repitieron el curso con la
+**versión de alumnos**. Siguieron las recetas al pie de la letra y escribieron el código
+desde las slides. En la S4, `requireAuth` se escribió solo a partir del contrato; en la
+S5, los minilabs se escribieron sin copiarlos de `s5-end`.
+
+| Sesión | 1.ª pasada resueltos / parciales | Nuevos (bloq. / conf. / men.) |
+|---|---|---|
+| S1 | 11 / 3 | 0 / 2 / 0 |
+| S2 | 15 / 0 | 0 / 1 / 3 |
+| S3 | 12 / 1 (+1 en el repo) | 0 / 2 / 3 |
+| S4 | 14 / 2 | 0 / 1 / 3 |
+| S5 | 11 / 0 | 0 / 0 / 4 |
+| S6 | 10 / 0 | 0 / 1 / 5 |
+
+Se han corregido todos los hallazgos nuevos. Decisiones comunes que se aplicaron:
+- **Windows:** Git Bash como única terminal.
+- **Puerto de la API:** `PORT=… npm run dev` y `export API=…`, y todos los curl usan `$API`.
+- **Punto de control:** se entra siempre con la rama `mi-sN-cp`.
+- **S2:** el seed se pega desde el canal.
+
+Pendiente fuera del material:
+- `<URL-del-repo>`, que depende de coordinación.
+- Probar el plan B (`npx prisma dev`) en una máquina limpia.
+- Probar Windows / Git Bash en una máquina real.
+- Un recorrido continuo de un mismo alumno por las seis sesiones con su propio código.
+  En las dos pasadas, cada sesión empezó desde su rama `sN-start`.

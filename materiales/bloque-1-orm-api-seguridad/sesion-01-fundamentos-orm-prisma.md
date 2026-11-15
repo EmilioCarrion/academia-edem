@@ -713,12 +713,12 @@ git add . && git commit -m "Cliente Prisma y CRUD"
 
 ## 8. Práctica: extender el schema + seed idempotente (55 min)
 
-**¿Te atascaste en el setup?** Engánchate aquí desde el punto de control `origin/s1-checkpoint` (setup + `User` y `Course` + migración `init` + `db.ts` + `crud.ts`, aún sin seed) con la receta única **"Cambiar de rama"**, la misma en todas las sesiones (en la tercera línea, `origin/s1-checkpoint`):
+**¿Te atascaste en el setup?** Engánchate aquí desde el punto de control `origin/s1-checkpoint` (setup + `User` y `Course` + migración `init` + `db.ts` + `crud.ts`, aún sin seed) con la receta única **"Cambiar de rama"**, la misma en todas las sesiones. Hoy la tercera línea ya apunta al checkpoint:
 
 ```bash
 git add -A && git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
 git fetch origin
-git switch -c mi-s1 origin/s1-start   # checkpoint: mi-s1-cp origin/s1-checkpoint
+git switch -c mi-s1-cp origin/s1-checkpoint
 npm install
 npx prisma generate
 npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed
@@ -726,10 +726,12 @@ npx prisma migrate dev                          # si pide reset: npx prisma migr
 
 Traer un solo fichero: `git checkout origin/s1-checkpoint -- ruta/del/fichero`.
 
+- **Hoy el reset es esperado y aún no hay `npm run seed`** (lo escribís en la práctica): `migrate dev` os pedirá reset porque vuestras migraciones tienen otro timestamp que las de la rama, y `s1-checkpoint` todavía no tiene seed, así que hoy el `npm run seed` del comentario no aplica.
+- Windows: todo en Git Bash (no PowerShell).
 - En un clon, las ramas del curso solo existen como `origin/…`: por eso el `fetch` y el `origin/` delante.
-- `migrate dev` os pedirá reset porque vuestras migraciones tienen otro timestamp que las de la rama: es esperado. En `s1-checkpoint` todavía no hay seed (lo escribís en esta práctica), así que hoy el `npm run seed` no aplica.
 - Con el zip del campus: descomprimid el zip de `s1-checkpoint` en una carpeta nueva, copiad vuestro `.env` y seguid desde `npm install`.
-- El `package.json` de la rama trae atajos (`db:up`, `db:migrate`, `db:generate`, `db:studio`): opcionales, no los usamos en clase.
+- Los scripts `db:*` del `package.json` de la rama (`db:up`, `db:migrate`, `db:generate`, `db:studio`) son atajos opcionales: no los usamos en clase.
+- La forma genérica de la receta (`git switch -c mi-sN origin/sN-start`, o `mi-sN-cp origin/sN-checkpoint`) está en "Si te quedas atrás", al final.
 
 **Enunciado para el alumno:**
 
@@ -839,7 +841,7 @@ El repo de referencia tiene, por sesión, `sN-start` (punto de partida), `sN-che
 ```bash
 git add -A && git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
 git fetch origin
-git switch -c mi-s2 origin/s2-start   # checkpoint: mi-s2-cp origin/s2-checkpoint
+git switch -c mi-s2 origin/s2-start   # o: git switch -c mi-s2-cp origin/s2-checkpoint
 npm install
 npx prisma generate
 npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed
@@ -847,6 +849,7 @@ npx prisma migrate dev                          # si pide reset: npx prisma migr
 
 Traer un solo fichero: `git checkout origin/s2-checkpoint -- ruta/del/fichero`.
 
+- Windows: todo en Git Bash (no PowerShell).
 - En un clon, las ramas del curso solo existen como `origin/…`: `git checkout s2-start` a secas falla.
 - Tu `.env` no está en git, así que se conserva al cambiar de rama. Si no lo tienes: `cp .env.example .env` (con el plan B, pon tu URL `postgres://` de `npx prisma dev --detach`).
 - Las carpetas de migración de la rama llevan el timestamp de quien las generó, no el tuyo: por eso `migrate dev` pide reset. Es esperado; solo se pierden datos de prueba.

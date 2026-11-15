@@ -41,8 +41,9 @@ instalada; tú sí*. Conecta con "leed el changelog".
 ## S2 · `s2-listado-y-aforo.ia.ts` — N+1 y aforo (sustituye la exposición de §7)
 
 **Dinámica:** (1) copiar `listStudents` a un script con `log: [{ emit: 'event',
-level: 'query' }]` y contar → (2) atacar `enrollStudent` con `Promise.all` sobre
-un curso con `maxSeats: 1`.
+level: 'query' }]` y contar → (2) predecir qué hace `enrollStudent` con dos
+inscripciones a la vez y comprobarlo con la demo `src/playground/race.ts`
+(`Promise.all` sobre un curso con `maxSeats: 1`).
 
 | # | Fallo | Comprobado |
 |---|---|---|

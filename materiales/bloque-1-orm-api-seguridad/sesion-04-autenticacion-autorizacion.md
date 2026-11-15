@@ -11,7 +11,7 @@
 > **Carga de la sesión**
 > - **Conceptos core (5):** autenticación vs autorización (`401`/`403`) · hashing con Argon2id + salt · JWT con algoritmo fijado y qué va en el payload · `requireAuth` *fail-closed* (auditado de código de IA) · RBAC + ownership.
 > - **Solo mención:** bcrypt (legado), HS256 vs RS256, user enumeration y `DUMMY_HASH`, refresh tokens, OAuth2.
-> - **Manos en el teclado (estimación honesta):** unos 114 de 215 min lectivos (**≈ 53 %**). Los 62 min de *code-along* no son todos de teclear: hay explicación, demo y curl entre medias (≈ 43 min reales: 15 de `password.ts` + seed, 20 de config + auth, 8 de `requireRole` + rutas). A eso se suman 25 min del ejercicio por parejas (los 5 de puesta en común son de mirar) y los 46 min de práctica.
+> - **Manos en el teclado (estimación honesta):** unos 117 de 215 min lectivos (**≈ 54 %**). Los 67 min de *code-along* no son todos de teclear: hay explicación, demo y curl entre medias (≈ 46 min reales: 15 de `password.ts` + seed, 23 de config + auth, 8 de `requireRole` + rutas). A eso se suman 25 min del ejercicio por parejas (los 5 de puesta en común son de mirar) y los 46 min de práctica.
 > - **`requireAuth` no es un *code-along*:** cada pareja escribe su versión corregida. Lo que necesita el resto de la sesión es el **contrato** (§6.1), que está visible en el deck. Quien no llegue se lo trae con `git checkout origin/s4-checkpoint -- src/middlewares/require-auth.ts`.
 > - **Práctica final:** 46 min, con red de seguridad en `s4-checkpoint`. Sin deberes: la sesión 5 es mañana.
 
@@ -40,8 +40,8 @@ El jueves dejamos la API de AcademIA completamente abierta. Hoy la cerramos: sol
 | 15:50–16:00 | 10 min | Por qué Argon2id y qué aporta el salt | Exposición |
 | 16:00–16:20 | 20 min | `password.ts` + seed con hashes reales | **Code-along** |
 | 16:20–16:35 | 15 min | ☕ Descanso | |
-| 16:35–16:50 | 15 min | JWT: estructura, payload y algoritmo fijado | Demo jwt.io + pregunta |
-| 16:50–17:20 | 30 min | `config.ts` + `JWT_SECRET`, registro y login | **Code-along** |
+| 16:35–16:45 | 10 min | JWT: estructura, payload y algoritmo fijado | Demo jwt.io + pregunta |
+| 16:45–17:20 | 35 min | `config.ts` + `JWT_SECRET`, registro y login | **Code-along** |
 | 17:20–17:50 | 30 min | Auditar un `requireAuth` generado por IA | **Ejercicio por parejas** |
 | 17:50–18:00 | 10 min | ☕ Descanso | |
 | 18:00–18:12 | 12 min | RBAC: `requireRole` + rutas de `/courses` protegidas | **Code-along** |
@@ -50,7 +50,7 @@ El jueves dejamos la API de AcademIA completamente abierta. Hoy la cerramos: sol
 | 18:32–19:18 | 46 min | Práctica: ownership + inscripciones (desde `s4-checkpoint` si hace falta) | **Práctica** |
 | 19:18–19:30 | 12 min | Cierre: `getOwnedCourse` de referencia, resumen y adelanto sesión 5 | |
 
-**% práctico:** 62 (code-along) + 30 (parejas) + 46 (práctica) = 138 min de 215 lectivos (240 − 25 de descanso) en formato práctico. Con las manos en el teclado de verdad son unos 114 min (**≈ 53 %**, ver "Carga de la sesión"). Ningún tramo de exposición pasa de 20 min seguidos (15:40–16:00 y 18:12–18:32).
+**% práctico:** 67 (code-along) + 30 (parejas) + 46 (práctica) = 143 min de 215 lectivos (240 − 25 de descanso) en formato práctico. Con las manos en el teclado de verdad son unos 117 min (**≈ 54 %**, ver "Carga de la sesión"). Ningún tramo de exposición pasa de 20 min seguidos (15:40–16:00 y 18:12–18:32).
 
 > 🧑‍🏫 **Profesor:** *code-along* significa que los alumnos teclean a la vez que tú, no que miran. Es la parte frágil de la sesión: es una cadena (`config` → seed → login → `requireAuth` → `requireRole`) y si un eslabón se rompe, no funciona nada de lo siguiente. No pares la clase por un alumno atascado: la red de seguridad es `s4-checkpoint`, justo antes de la práctica (§9). Si vas justo de tiempo, recorta los 10 min de refresh tokens/OAuth antes que la práctica.
 
@@ -72,6 +72,8 @@ npx prisma migrate dev                          # si pide reset: npx prisma migr
 ```
 
 Hoy no hay migraciones nuevas, así que `migrate dev` no debería pedir reset.
+
+**Windows: todo en Git Bash (no PowerShell).** Los comandos y `curl` de hoy dan por hecho una terminal bash.
 
 **Traer un solo fichero** de otra rama, sin cambiar de rama: `git checkout origin/s4-checkpoint -- ruta/del/fichero`.
 
@@ -200,7 +202,7 @@ npm run seed
 
 ---
 
-## 4. JWT: estructura, payload y algoritmo (15 min)
+## 4. JWT: estructura, payload y algoritmo (10 min)
 
 Un **JWT (JSON Web Token)** tiene 3 partes separadas por puntos, cada una en Base64URL:
 
@@ -238,7 +240,7 @@ Lo verás en `checks/s4.ts`, en la práctica: prueba un token `alg: none`.
 
 ---
 
-## 5. Secreto, registro y login (30 min, code-along)
+## 5. Secreto, registro y login (35 min, code-along)
 
 ### 5.1 La clave secreta va en variables de entorno, y se valida al arrancar
 
@@ -415,16 +417,18 @@ app.use('/api/v1/users', usersRouter);
 app.use(errorHandler); // siempre el último
 ```
 
-Probar:
+Probar (como en la sesión 3, la URL base va en la variable `API`; si arrancaste con `PORT=3001 npm run dev`, pon `3001`):
 
 ```bash
-curl -X POST http://localhost:3000/api/v1/auth/login \
+export API=http://localhost:3000/api/v1   # export: si no, los checks no la ven
+
+curl -X POST $API/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"marta@academia.dev","password":"Passw0rd!"}'
 # → {"token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."}
 ```
 
-Sin `-H "Content-Type: application/json"` el body no se parsea y la respuesta es `400`. **En Windows**, lanza los `curl` de hoy desde **Git Bash**: PowerShell y cmd no entienden `\` ni las comillas simples.
+Sin `-H "Content-Type: application/json"` el body no se parsea y la respuesta es `400`. **En Windows**, los `curl` de hoy van en **Git Bash** (no PowerShell). `API`, como cualquier variable, vive solo en la terminal donde la exportas.
 
 **Guardar un token en una variable** (la usamos en §7.1):
 
@@ -434,15 +438,10 @@ TOKEN_LUIS=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 echo $TOKEN_LUIS
 
 # o directamente desde el login (bash / zsh / Git Bash)
-TOKEN_LUIS=$(curl -s -X POST http://localhost:3000/api/v1/auth/login \
+TOKEN_LUIS=$(curl -s -X POST $API/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"luis@academia.dev","password":"Passw0rd!"}' \
   | node -pe "JSON.parse(require('fs').readFileSync(0)).token")
-```
-
-```powershell
-# PowerShell
-$TOKEN_LUIS = (Invoke-RestMethod -Method Post -ContentType 'application/json' -Uri http://localhost:3000/api/v1/auth/login -Body '{"email":"luis@academia.dev","password":"Passw0rd!"}').token
 ```
 
 Úsala como `-H "Authorization: Bearer $TOKEN_LUIS"`. La variable vive solo en esa terminal, y el token caduca a los 15 min: si de pronto da `401 Invalid or expired token`, repite el login.
@@ -497,7 +496,8 @@ declare global {          // amplía los tipos de Express en toda la app:
   }
 }
 export function requireAuth(req: Request, _res: Response, next: NextFunction) {
-  /* vuestra versión corregida: verify, algoritmo fijado, 401 si algo falla */
+  /* vuestra versión: verify, algoritmo fijado, 401 si algo falla, y
+     valida el payload con Zod: un cast deja pasar cualquier cosa */
 }
 // ! = "aquí req.user existe": solo se usa en rutas detrás de requireAuth
 export const currentUserId = (req: Request) => Number(req.user!.sub);
@@ -505,7 +505,7 @@ export const currentUserId = (req: Request) => Number(req.user!.sub);
 
 - **`declare global { namespace Express { … } }`** amplía la interfaz `Request` de Express para todo el proyecto (*declaration merging*). Así `req.user` existe y está tipado, sin `as any`.
 - **El `!`** (*non-null assertion*) le dice a TypeScript que `req.user` no es `undefined`. No comprueba nada en tiempo de ejecución: por eso solo es seguro en rutas que pasan antes por `requireAuth`.
-- En la referencia, `AuthPayload` sale de `z.infer<typeof authPayloadSchema>`. Es el mismo tipo.
+- **Valida el payload con Zod** (`sub` string, `role` del enum). Un cast (`as AuthPayload`) no comprueba nada en runtime y deja pasar cualquier cosa; `checks/s4.ts` no lo detecta, así que es cosa tuya. En la referencia, `AuthPayload` sale de `z.infer<typeof authPayloadSchema>`: es el mismo tipo.
 
 **¿No lo tienes igual al acabar el ejercicio?** Tráete la referencia sin cambiar de rama:
 
@@ -614,12 +614,12 @@ Nota el orden de los middlewares: `requireAuth` **antes** que `requireRole` — 
 
 ```bash
 # Sin token → 401
-curl -X POST http://localhost:3000/api/v1/courses \
+curl -X POST $API/courses \
   -H "Content-Type: application/json" \
   -d '{"title":"Sin token","price":10}'
 
 # Con token de un STUDENT (luis@, en $TOKEN_LUIS: ver §5.2) → 403
-curl -X POST http://localhost:3000/api/v1/courses \
+curl -X POST $API/courses \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $TOKEN_LUIS" \
   -d '{"title":"Alumno","price":10}'
@@ -697,7 +697,7 @@ npx prisma generate
 npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed
 npm run seed && npm run dev                     # deja la API arrancada
 
-# en otra terminal
+# en otra terminal (otro puerto: export API=http://localhost:3001/api/v1)
 npx tsx checks/s4.ts         # → 12 ok, 7 fallos
 ```
 
@@ -711,9 +711,9 @@ Si has seguido en tu propia rama y te funciona todo, quédate en ella y tráete 
 
 **Enunciado:**
 
-1. **`instructorId` sale del body.** Quítalo de `createCourseSchema` (y el `.omit()` de `updateCourseSchema` ya no hace falta). En `coursesController.create`, ponlo desde el usuario autenticado con `currentUserId(req)`. El tipo `CreateCourseInput` pasa a ser `z.infer<typeof createCourseSchema> & { instructorId: number }`. Sin este cambio, los checks dan verde igual (tsx no comprueba tipos), pero `npm run typecheck` falla en `courses.repository.ts`.
+1. **`instructorId` sale del body.** Quítalo de `createCourseSchema` y quita también el `.omit({ instructorId: true })` de `updateCourseSchema` (si lo dejas, `typecheck` da un `TS2353 … 'instructorId' does not exist` en `course.schema.ts`). En `coursesController.create`, ponlo desde el usuario autenticado con `currentUserId(req)`. El tipo `CreateCourseInput` pasa a ser `z.infer<typeof createCourseSchema> & { instructorId: number }`. Sin este cambio, los checks dan verde igual (tsx no comprueba tipos), pero `npm run typecheck` falla en `courses.repository.ts`.
 2. **Ownership en el servicio.** `updateCourse(courseId, actor, data)` y `deleteCourse(courseId, actor)` solo permiten al instructor dueño o a un `ADMIN` (`404` si no existe, `403` si no es tuyo). Pista: una función privada `getOwnedCourse(courseId, actor)` que cargue el curso y compruebe permisos (los 3 pasos de §7.2), reutilizada por las dos. Pasa el `actor` desde el controlador con `actorOf(req)`.
-3. **Inscripciones del usuario autenticado.** `enrollmentsController.create` usa `currentUserId(req)` en vez de `req.body.userId`; borra `enrollment.schema.ts` y su `validateBody` en la ruta.
+3. **Inscripciones del usuario autenticado.** `enrollmentsController.create` usa `currentUserId(req)` en vez de `req.body.userId`; quita `validateBody(createEnrollmentSchema)` de la ruta y borra `enrollment.schema.ts`. Si el `validateBody` se queda, inscribirse da `400 … expected object, received undefined` y el script se queda en 18/1.
 4. **`GET /users/:id/enrollments`**: añade `requireAuth`. Solo eso — **no** compruebes todavía que el `:id` sea el tuyo (lo dejamos abierto a propósito para la sesión 5; deja un comentario que lo diga). El script no comprueba este paso: pruébalo tú, sin token debe dar `401`.
 5. **Verifica** con la API arrancada (`npm run dev`) y el seed recién ejecutado:
 
@@ -726,7 +726,7 @@ El script registra un usuario, prueba login (incluido el tiempo con email inexis
 
 **Criterio de "hecho":** `npx tsx checks/s4.ts` termina con **`19 ok, 0 fallos`** y `npm run typecheck` no da errores.
 
-> 🧑‍🏫 **Profesor:** `checks/s4.ts` viene en `s4-checkpoint` (no en `s4-start`); es TypeScript, así que funciona igual en Windows. Los 7 fallos del checkpoint caen en cascada del `POST /courses` como INSTRUCTOR, que da `400` mientras `instructorId` siga siendo obligatorio en el schema: en cuanto hacen el paso 1, varios se ponen en verde a la vez — buen refuerzo para el alumno medio. Fallos más frecuentes, en orden: (a) olvidar `npm run seed` o no tener `JWT_SECRET` → los logins fallan y el script se para; (b) comparar `course.instructorId === req.user.sub` (número contra string) → el dueño recibe `403` — si alguien lo tiene, es el momento de volver a `currentUserId`; (c) ownership solo en `update` y no en `delete` → falla el último check; (d) `instructorId` sigue en el schema → el POST da 400; (e) no cambiar `CreateCourseInput` → 19/0 pero `typecheck` falla. Si van muy justos, prioriza los pasos 1 y 2: son el punto pedagógico más importante de hoy.
+> 🧑‍🏫 **Profesor:** `checks/s4.ts` viene en `s4-checkpoint` (no en `s4-start`); es TypeScript, así que funciona igual en Windows (en Git Bash). Lee la variable `API`: quien use otro puerto debe exportarla en la terminal del check; si no, el script dice `No hay API en http://localhost:3000/api/v1`. Los 7 fallos del checkpoint caen en cascada del `POST /courses` como INSTRUCTOR, que da `400` mientras `instructorId` siga siendo obligatorio en el schema: en cuanto hacen el paso 1, varios se ponen en verde a la vez — buen refuerzo para el alumno medio. Fallos más frecuentes, en orden: (a) olvidar `npm run seed` o no tener `JWT_SECRET` → los logins fallan y el script se para; (b) comparar `course.instructorId === req.user.sub` (número contra string) → el dueño recibe `403` — si alguien lo tiene, es el momento de volver a `currentUserId`; (c) ownership solo en `update` y no en `delete` → falla el último check; (d) `instructorId` sigue en el schema → el POST da 400; (e) no cambiar `CreateCourseInput` → 19/0 pero `typecheck` falla. Si van muy justos, prioriza los pasos 1 y 2: son el punto pedagógico más importante de hoy.
 
 ---
 
