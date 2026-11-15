@@ -125,15 +125,21 @@
       <!-- Repaso y punto de partida -->
       <section>
         <span class="badge badge-codigo">Código</span>
-        <h2>¿Proyecto roto? Cambiar de rama</h2>
-        <pre><code data-trim class="language-bash" style="font-size:0.62em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
+        <h2>Sigue en tu rama · receta «Cambiar de rama»</h2>
+        <p class="done-criteria">Sigue en tu rama. Si los checks del inicio de la sesión fallan o vas tarde, usa la receta «Cambiar de rama»</p>
+        <ul style="font-size:0.72em">
+          <li>Checks del inicio: <code>npm run seed</code> dos veces seguidas sin error y <code>npm run typecheck</code> sin errores</li>
+        </ul>
+        <pre><code data-trim class="language-bash" style="font-size:0.56em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
 git fetch origin
 git switch -c mi-s2 origin/s2-start   # checkpoint: mi-s2-cp origin/s2-checkpoint
 npm install
 npx prisma generate
-npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed</code></pre>
-        <p>Y al final, siempre: <code>npm run seed</code> · Traer un solo fichero: <code>git checkout origin/s2-checkpoint -- ruta/del/fichero</code></p>
-        <p>Antes de la demo del aforo habrá un segundo rescate: <code>s2-checkpoint</code> · Windows: todo en Git Bash (no PowerShell)</p>
+npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma migrate reset y npm run seed</code></pre>
+        <ul style="font-size:0.72em">
+          <li>Y al final, siempre: <code>npm run seed</code> · Un solo fichero: <code>git checkout origin/s2-checkpoint -- ruta/del/fichero</code></li>
+          <li>Windows: todo en Git Bash (no PowerShell)</li>
+        </ul>
         <aside class="notes">
           15:30–15:40 (10 min). No lo hagas tú: pide a 2-3 personas al azar
           que expliquen en voz alta "¿qué es un ORM?" y "¿qué hace prisma
@@ -142,8 +148,12 @@ npx prisma migrate dev                          # si pide reset: npx prisma migr
           alguien se quedó atrás el lunes.
           Carga de la sesión: 5 conceptos núcleo, 48 % manos en el teclado,
           práctica final de 30 min. Sin tarea para casa: la sesión 3 es mañana.
-          Quien no tenga el proyecto funcionando: estos comandos, ahora, no a
-          mitad de sesión. Cada alumno trabaja en su clon de academia-api, en
+          Política única del bloque: quien terminó la S1 sigue en su rama
+          (su seed y su db.ts valen tal cual). Quien no pasa los dos checks
+          o va tarde: estos comandos, ahora, no a mitad de sesión. Al venir
+          de su propia rama, migrate dev pide reset siempre (sus migraciones
+          tienen otro timestamp): es lo esperado; después, npm run seed.
+          Antes de la demo del aforo habrá un segundo rescate (s2-checkpoint). Cada alumno trabaja en su clon de academia-api, en
           su propia rama (el commit "wip" guarda lo suyo antes de cambiar).
           Las ramas del curso solo existen como remotas en un clon: por eso
           origin/ (sin él, "not a commit"). npm install porque quien viene de su
@@ -462,7 +472,10 @@ npm run seed   # Seed OK: 3 cursos, 3 inscripciones</code></pre>
           Que lo ejecuten dos veces seguidas: la segunda, sin errores. El
           criterio "el seed corre dos veces" es el mismo de la sesión 1.
           Pregunta: sin el primer deleteMany, el borrado de cursos falla por la
-          FK RESTRICT (P2003). Descanso 16:30–16:45.
+          FK RESTRICT (P2003). Si a alguien le salen más de 3 cursos, su
+          seed de la S1 no usó a Marta (la S1 la nombra): esos cursos no los
+          resetea este seed; que los borre en Prisma Studio y repita.
+          Descanso 16:30–16:45.
         </aside>
       </section>
 
@@ -856,22 +869,24 @@ for (let attempt = 1; ; attempt++) {
       <section class="slide-demo">
         <span class="badge badge-demo">Demo guiada · en tu portátil</span>
         <h2>Punto de control: <code>s2-checkpoint</code></h2>
-        <pre><code data-trim class="language-bash" style="font-size:0.62em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
+        <p style="font-size:0.85em">¿Vas al día? Sigue en tu rama y trae solo lo que no has escrito tú:</p>
+        <pre><code data-trim class="language-bash" style="font-size:0.54em; white-space:pre-wrap">git fetch origin
+git checkout origin/s2-checkpoint -- src/services src/errors.ts src/playground/race.ts src/playground/n-plus-one.ts</code></pre>
+        <p style="font-size:0.85em">¿Vas tarde? Receta «Cambiar de rama» al checkpoint y, al final, <code>npm run seed</code>:</p>
+        <pre><code data-trim class="language-bash" style="font-size:0.54em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
 git fetch origin
 git switch -c mi-s2-cp origin/s2-checkpoint     # mi-s2 ya existe: otro nombre
 npm install
 npx prisma generate
-npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed</code></pre>
-        <p>Y al final: <code>npm run seed</code> · ¿Vas al día? Trae solo lo que no has escrito tú:</p>
-        <pre><code data-trim class="language-bash" style="font-size:0.62em; white-space:pre-wrap">git fetch origin
-git checkout origin/s2-checkpoint -- src/services src/errors.ts src/playground/race.ts src/playground/n-plus-one.ts</code></pre>
+npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma migrate reset y npm run seed</code></pre>
         <aside class="notes">
           18:20–18:35 (15 min, manos en el teclado). Es la receta "Cambiar de
           rama" de la slide 5 con origin/s2-checkpoint; la rama se llama
-          mi-s2-cp porque quien rescató al principio ya tiene mi-s2. Si su
-          migración es la suya (no la del repo), migrate dev detecta la
-          diferencia y pide reset: que lo acepten (migrate reset y npm run
-          seed). La vía "al día" no toca su queries.ts ni su seed.
+          mi-s2-cp porque quien rescató al principio ya tiene mi-s2. Quien va al
+          día se queda en su rama y trae solo los ficheros (no toca su
+          queries.ts ni su seed). Quien cambia de rama desde la suya verá
+          que migrate dev pide reset: es lo esperado (sus migraciones tienen
+          otro timestamp); migrate reset y npm run seed.
           n-plus-one.ts del checkpoint solo trae el contador y la versión
           N+1 (4 queries): no destripa la práctica.
           PLAN B (npx prisma dev, sin Docker): la demo NO les funciona. PGlite

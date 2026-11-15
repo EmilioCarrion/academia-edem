@@ -29,9 +29,11 @@ Al terminar, el alumno debe ser capaz de:
 
 ## Tu rama y los puntos de recuperación
 
-Trabajas en tu clon de `academia-api`, en **tu propia rama**. El repo trae dos ramas de rescate para hoy:
+Trabajas en tu clon de `academia-api`, en **tu propia rama**. **Sigue en tu rama. Si los checks del inicio de la sesión fallan o vas tarde, usa la receta "Cambiar de rama".** Checks del inicio de hoy: `npm run seed` dos veces seguidas sin error y `npm run typecheck` sin errores.
 
-- **`s2-start`** = final de la sesión 1. Para quien llega con el proyecto roto, **al empezar**.
+El repo trae dos ramas de rescate para hoy:
+
+- **`s2-start`** = final de la sesión 1. Para quien no pasa los checks del inicio, **al empezar**.
 - **`s2-checkpoint`** = todo lo que hacemos en clase hasta la práctica, incluidos los scripts de `src/playground/` y el servicio de inscripciones. Para quien se ha quedado atrás, **antes de la demo del aforo** (§6.3).
 
 **Cambiar de rama** (la misma receta en todas las sesiones):
@@ -42,10 +44,10 @@ git fetch origin
 git switch -c mi-s2 origin/s2-start   # checkpoint: mi-s2-cp origin/s2-checkpoint
 npm install
 npx prisma generate
-npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed
+npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma migrate reset y npm run seed
 ```
 
-Y al final, siempre: `npm run seed` (el script `tsx src/seed-manual.ts` que creaste en la sesión 1; en `s2-start` ya existe).
+Si vienes de tu propia rama, `migrate dev` **pedirá reset**: es lo esperado (tus migraciones tienen otro timestamp que las del repo). Y al final, siempre: `npm run seed` (el script `tsx src/seed-manual.ts` que creaste en la sesión 1; en `s2-start` ya existe).
 
 Windows: todo en Git Bash (no PowerShell).
 
@@ -280,9 +282,9 @@ npm run seed   # Seed OK: 3 cursos, 3 inscripciones
 npm run seed   # Seed OK: 3 cursos, 3 inscripciones (otra vez, sin errores)
 ```
 
-`npm run seed` = `tsx src/seed-manual.ts`, el script que creaste en la sesión 1.
+`npm run seed` = `tsx src/seed-manual.ts`, el script que creaste en la sesión 1. Las cifras cuentan con que tu seed de la sesión 1 usó a la instructora `marta@academia.dev` (como pedía la práctica): este seed solo resetea los cursos de Marta.
 
-> 🧑‍🏫 **Profesor:** que lo ejecuten dos veces seguidas: el criterio "el seed corre dos veces" es el mismo de la sesión 1. Pregunta *"¿qué pasa si quitamos el primer `deleteMany`?"* → el borrado de cursos falla por la FK `RESTRICT` (`P2003`). La demo del `@@unique` la hacen ellos en §4, donde sale de forma natural. Versión completa también en `origin/s2-checkpoint:src/seed-manual.ts` por si alguien se pierde.
+> 🧑‍🏫 **Profesor:** que lo ejecuten dos veces seguidas: el criterio "el seed corre dos veces" es el mismo de la sesión 1. Pregunta *"¿qué pasa si quitamos el primer `deleteMany`?"* → el borrado de cursos falla por la FK `RESTRICT` (`P2003`). La demo del `@@unique` la hacen ellos en §4, donde sale de forma natural. Versión completa también en `origin/s2-checkpoint:src/seed-manual.ts` por si alguien se pierde. Si a alguien le salen más de 3 cursos, su seed de la S1 no usó a Marta: esos cursos no los resetea este seed; que los borre en Prisma Studio y repita.
 
 ---
 
@@ -554,7 +556,7 @@ function isSerializationFailure(err: unknown): boolean {
 
 ### 6.3 Demo guiada: la carrera en tu portátil (15 min)
 
-Todos al `s2-checkpoint`. Si te has quedado atrás, la receta "Cambiar de rama" con `origin/s2-checkpoint` (la rama se llama `mi-s2-cp` porque `mi-s2` puede existir ya):
+Todos con el código de `s2-checkpoint`. **Si vas al día, sigue en tu rama** y trae solo los ficheros que no has escrito tú (bloque de abajo). **Si vas tarde**, la receta "Cambiar de rama" con `origin/s2-checkpoint` (la rama se llama `mi-s2-cp` porque `mi-s2` puede existir ya):
 
 ```bash
 git add -A && git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
@@ -562,12 +564,12 @@ git fetch origin
 git switch -c mi-s2-cp origin/s2-checkpoint     # mi-s2 ya existe: otro nombre
 npm install
 npx prisma generate
-npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed
+npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma migrate reset y npm run seed
 ```
 
-Y al final: `npm run seed`. Si tu migración la generaste tú, `migrate dev` verá que no coincide con la del repo y pedirá reset: acéptalo.
+Si vienes de tu propia rama, `migrate dev` **pedirá reset**: es lo esperado (tus migraciones tienen otro timestamp que las del repo). Después, `npm run seed`.
 
-Si vas al día y no quieres cambiar de rama, basta con traer los ficheros que no has escrito tú (no toca tu `queries.ts` ni tu seed):
+Si vas al día, sigue en tu rama y trae solo los ficheros que no has escrito tú (no toca tu `queries.ts` ni tu seed):
 
 ```bash
 git fetch origin

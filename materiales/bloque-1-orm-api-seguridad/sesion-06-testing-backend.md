@@ -34,7 +34,7 @@ Han pasado casi dos semanas desde la sesión 5. Hoy no se añade funcionalidad n
 
 | Hora | Duración | Bloque | Manos a la obra |
 |---|---|---|---|
-| 15:30–15:45 | 15 min | Arranque común desde `s6-start` y por qué testear | 10 min |
+| 15:30–15:45 | 15 min | Arranque: checks del inicio en tu rama (o `s6-start`) y por qué testear | 10 min |
 | 15:45–15:55 | 10 min | La pirámide de testing | — |
 | 15:55–16:30 | 35 min | Setup de Vitest y base de datos de test aislada | 20 min |
 | 16:30–16:45 | 15 min | ☕ Descanso | |
@@ -52,7 +52,11 @@ Han pasado casi dos semanas desde la sesión 5. Hoy no se añade funcionalidad n
 
 ## 1. Arranque común y por qué testear (15 min)
 
-**Punto de partida (todos igual, hayáis tocado o no el proyecto en estas dos semanas)**, en vuestro clon de `academia-api`. Primero la base de datos: `docker compose up -d` (PostgreSQL 16 · plan B sin Docker: `npx prisma dev`). Después, receta **Cambiar de rama** (en un clon las ramas solo existen como remotas, `origin/…`). **Windows: todo en Git Bash (no PowerShell)**, hoy y en todo el bloque:
+**Punto de partida**, en vuestro clon de `academia-api`: **sigue en tu rama. Si los checks del inicio de la sesión fallan o vas tarde, usa la receta "Cambiar de rama".** Lo que hoy testeamos es lo que escribisteis en S1–S5. Primero la base de datos: `docker compose up -d` (PostgreSQL 16 · plan B sin Docker: `npx prisma dev`). **Windows: todo en Git Bash (no PowerShell)**, hoy y en todo el bloque.
+
+**Checks del inicio:** `npm run seed`, la API recién arrancada (`npm run dev`) y, en otra terminal, `npx tsx checks/s5.ts` → **16 ok, 0 fallos** (si sale 429, reinicia la API); `npm run typecheck` sin errores.
+
+**Si fallan o vas tarde**, receta **Cambiar de rama** hacia `s6-start` (en un clon las ramas solo existen como remotas, `origin/…`):
 
 ```bash
 git add -A && git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
@@ -60,10 +64,10 @@ git fetch origin
 git switch -c mi-s6 origin/s6-start   # checkpoint: mi-s6-cp origin/s6-checkpoint
 npm install
 npx prisma generate
-npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed
+npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma migrate reset y npm run seed
 ```
 
-Si el commit dice `nothing to commit`, no pasa nada: sigue. Sin él, quien trae cambios sin guardar de la sesión 5 (por ejemplo en `enrollments.controller.ts`) ve *"Your local changes … would be overwritten by checkout"* y git no cambia de rama. `npx prisma generate` no es opcional: la carpeta `generated/prisma` está en `.gitignore`, así que tras cambiar de rama o en un clon nuevo no existe, y cualquier cosa que importe `src/db.ts` (la app, y en un rato los tests) falla con *"Cannot find module '../generated/prisma/client.js'"*.
+Si vienes de tu propia rama, `migrate dev` **pedirá reset**: es lo esperado (tus migraciones tienen otro timestamp); después, `npm run seed`. Si el commit dice `nothing to commit`, no pasa nada: sigue. Sin él, quien trae cambios sin guardar de la sesión 5 (por ejemplo en `enrollments.controller.ts`) ve *"Your local changes … would be overwritten by checkout"* y git no cambia de rama. `npx prisma generate` no es opcional: la carpeta `generated/prisma` está en `.gitignore`, así que tras cambiar de rama o en un clon nuevo no existe, y cualquier cosa que importe `src/db.ts` (la app, y en un rato los tests) falla con *"Cannot find module '../generated/prisma/client.js'"*.
 
 **Si vais tarde o venís de `s6-checkpoint`** (la suite de hoy ya resuelta, ver §8): la misma receta con la rama del checkpoint, y después preparad la DB de test:
 
@@ -73,7 +77,7 @@ git fetch origin
 git switch -c mi-s6-cp origin/s6-checkpoint
 npm install
 npx prisma generate
-npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed
+npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma migrate reset y npm run seed
 cp .env.test.example .env.test                  # DB de test separada: academia_test
 npm test                                        # 3 ficheros, 14 tests en verde
 ```
@@ -94,7 +98,7 @@ Han pasado dos semanas. Esto es lo que vuelve a aparecer hoy:
 
 Concepto nuevo de hoy que no ha salido nunca: el **mock** (§4).
 
-> 🧑‍🏫 **Profesor:** empieza recuperando literalmente la promesa del 26 de noviembre: *"dijimos que la arquitectura en capas y separar `app.ts` de `server.ts` no era gratis, que se pagaba sola más adelante — hoy es el día en que se cobra esa inversión"*. Que todo el mundo parta de `origin/s6-start` aunque tenga su propia versión funcionando: dos semanas después, las diferencias entre proyectos son la principal fuente de bloqueos, y hoy no queremos depurar setups durante la sesión. Quien quiera, compara después su versión con la rama. Ojo: en `s6-start` todavía no hay `.env.test.example` ni script `test` (se crean en §3); esos dos pasos solo valen desde `s6-checkpoint`. El repaso S1–S5 (5 min) va en voz alta mientras instalan. Quien clone el repo de cero necesita además su `.env` de desarrollo (`cp .env.example .env` y `npx prisma migrate dev`, como dice el README) para poder arrancar la API; para los tests basta `.env.test`. Plan B sin Docker verificado: con `npx prisma dev` la suite entera pasa igual; la `DATABASE_URL` de `.env.test` tiene que seguir terminando en `_test` (la guarda de §3 lo exige). Pendiente: cómo se reparte el repo (GitHub o zip) — confírmalo en el recordatorio previo.
+> 🧑‍🏫 **Profesor:** empieza recuperando literalmente la promesa del 26 de noviembre: *"dijimos que la arquitectura en capas y separar `app.ts` de `server.ts` no era gratis, que se pagaba sola más adelante — hoy es el día en que se cobra esa inversión"*. Política única del bloque: quien pasa los checks del inicio sigue en su rama (es su código el que va a testear; la suite de `s6-end` pasa sobre un proyecto propio que haya seguido los contratos de S3–S5); quien no, o va tarde, a `origin/s6-start` con la receta. No depures setups durante la sesión: si los checks fallan, receta. Ojo: en `s6-start` todavía no hay `.env.test.example` ni script `test` (se crean en §3); esos dos pasos solo valen desde `s6-checkpoint`. El repaso S1–S5 (5 min) va en voz alta mientras instalan. Quien clone el repo de cero necesita además su `.env` de desarrollo (`cp .env.example .env` y `npx prisma migrate dev`, como dice el README) para poder arrancar la API; para los tests basta `.env.test`. Plan B sin Docker verificado: con `npx prisma dev` la suite entera pasa igual; la `DATABASE_URL` de `.env.test` tiene que seguir terminando en `_test` (la guarda de §3 lo exige). Pendiente: cómo se reparte el repo (GitHub o zip) — confírmalo en el recordatorio previo.
 
 **Por qué importa testear una API y no solo "probarla a mano con Postman":**
 
@@ -254,7 +258,7 @@ export default defineConfig({
 
 El bloque `coverage` hace que `npm run test:coverage` (§7) mida solo `src/`, no los propios tests.
 
-**`tsconfig.json` (opcional):** añadid `"test"` y `"vitest.config.ts"` al `include` (así queda en `s6-end`), para que `npm run typecheck` compruebe también los tests:
+**`tsconfig.json`:** añadid `"test"` y `"vitest.config.ts"` al `include` (así queda en `s6-end`), para que `npm run typecheck` compruebe también los helpers y los tests (si no, el typecheck en verde no los cubre):
 
 ```json
 "include": ["src", "checks", "test", "prisma7.config.ts", "vitest.config.ts"]
@@ -388,7 +392,7 @@ Después, completad los otros tres casos (404, dueño, ADMIN) y volved a lanzar:
 
 ### 4.3 ¿Protegen de algo? Comprobadlo rompiendo el código
 
-Prueba de mutación manual: en `src/services/courses.service.ts`, cambiad
+Prueba de mutación manual: en `getOwnedCourse` de `src/services/courses.service.ts` (o como se llame en tu código), cambiad
 
 ```ts
   if (!isOwner && !isAdmin) throw new ForbiddenError('You do not own this course');
@@ -628,7 +632,7 @@ Le pedimos a un asistente de IA *"Escribe tests para coursesService.updateCourse
 **Enunciado para el alumno:**
 
 1. Descargad `s6-tests.ia.test.ts` (canal de la clase) a `src/services/` y lanzad `npm test` → verde.
-2. Romped el ownership en `src/services/courses.service.ts`: `if (!isOwner && !isAdmin)` → `if (isOwner && !isAdmin)`. Lanzad `npm test` otra vez.
+2. Romped el ownership en `getOwnedCourse` de `src/services/courses.service.ts` (o como se llame en tu código): `if (!isOwner && !isAdmin)` → `if (isOwner && !isAdmin)`, es decir, el dueño ya no puede editar y el ajeno sí. Lanzad `npm test` otra vez.
 3. ¿Qué tests de la IA siguen en verde con el código roto? Para cada uno, explicad por qué no vale (qué comprueba realmente).
 4. Reescribid el fichero (o añadid tests) hasta que la mutación haga fallar al menos uno. Después, deshaced la mutación.
 5. Si sobra tiempo: un test de integración de vuestra cosecha, por ejemplo `DELETE /api/v1/courses/:id` por otro instructor → `403` y el curso sigue existiendo.

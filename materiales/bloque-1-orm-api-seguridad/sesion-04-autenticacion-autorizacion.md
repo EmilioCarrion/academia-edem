@@ -4,7 +4,7 @@
 **Fecha:** Lunes 30 de noviembre · 15:30–19:30 (4h)
 **Stack:** Node.js ≥ 24, TypeScript, Express 5, Prisma 7, Zod 4, argon2 (Argon2id), jsonwebtoken
 **Continúa de:** [Sesión 3 — Diseño de APIs REST con Express](./sesion-03-diseno-apis-rest.md)
-**Repo:** `academia-api` · partimos de `s4-start` · antes de la práctica, `s4-checkpoint` · solución `s4-end` (se publica al cierre)
+**Repo:** `academia-api` · partimos de tu rama (rescate: `s4-start`) · antes de la práctica, `s4-checkpoint` · solución `s4-end` (se publica al cierre)
 
 > Convención: contenido normal = lo que ve el alumno. Bloques `🧑‍🏫 Profesor` = notas solo para ti (timing, qué remarcar, errores típicos, preguntas para lanzar).
 
@@ -58,9 +58,11 @@ El jueves dejamos la API de AcademIA completamente abierta. Hoy la cerramos: sol
 
 ## 0. Punto de partida y plan de rescate
 
-Cada uno trabaja en **su clon de `academia-api`, en su propia rama**. Las ramas `s4-*` son el punto de rescate: no hace falta llegar con todo perfecto.
+Cada uno trabaja en **su clon de `academia-api`, en su propia rama**. **Sigue en tu rama. Si los checks del inicio de la sesión fallan o vas tarde, usa la receta "Cambiar de rama".** Las ramas `s4-*` son el punto de rescate: no hace falta llegar con todo perfecto.
 
-**Arrancar la sesión** (todos, con `docker compose up -d` levantado). Receta **"Cambiar de rama"**. En un clon, las ramas `s4-*` solo existen como remotas (`origin/s4-*`):
+**Checks del inicio** (con `docker compose up -d` levantado): `npm run seed`, la API arrancada (`npm run dev`) y, en otra terminal, `npx tsx checks/s3.ts` → **17 ok, 0 fallos**; `npm run typecheck` sin errores.
+
+**Si fallan o vas tarde**, receta **"Cambiar de rama"** hacia `s4-start`. En un clon, las ramas `s4-*` solo existen como remotas (`origin/s4-*`):
 
 ```bash
 git add -A && git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
@@ -68,10 +70,10 @@ git fetch origin
 git switch -c mi-s4 origin/s4-start   # checkpoint: mi-s4-cp origin/s4-checkpoint
 npm install
 npx prisma generate
-npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed
+npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma migrate reset y npm run seed
 ```
 
-Hoy no hay migraciones nuevas, así que `migrate dev` no debería pedir reset.
+Hoy no hay migraciones nuevas: si ya estabas en una rama del repo, `migrate dev` no pedirá reset. Si vienes de tu propia rama, **lo pedirá**: es lo esperado (tus migraciones tienen otro timestamp); después, `npm run seed`.
 
 **Windows: todo en Git Bash (no PowerShell).** Los comandos y `curl` de hoy dan por hecho una terminal bash.
 
@@ -85,7 +87,7 @@ Hoy no hay migraciones nuevas, así que `migrate dev` no debería pedir reset.
 
 ## 1. Repaso sesión 3 (10 min)
 
-> 🧑‍🏫 **Profesor:** retoma literalmente la pregunta con la que cerraste el jueves: *"¿qué pasaría si publico esta API tal cual está en internet ahora mismo?"* Deja que enumeren ellos los problemas: cualquiera crea cursos a nombre de cualquier instructor (el `instructorId` viene en el body), cualquiera inscribe a cualquier alumno (el `userId` también), cualquiera borra cualquier cosa, no hay forma de saber "quién" hace una petición. Esa lista es literalmente el temario de hoy. Mientras hablan, que hagan el cambio de rama de §0.
+> 🧑‍🏫 **Profesor:** retoma literalmente la pregunta con la que cerraste el jueves: *"¿qué pasaría si publico esta API tal cual está en internet ahora mismo?"* Deja que enumeren ellos los problemas: cualquiera crea cursos a nombre de cualquier instructor (el `instructorId` viene en el body), cualquiera inscribe a cualquier alumno (el `userId` también), cualquiera borra cualquier cosa, no hay forma de saber "quién" hace una petición. Esa lista es literalmente el temario de hoy. Mientras hablan, que pasen los checks del inicio de §0 (y, quien no los pase, la receta).
 
 ---
 
@@ -662,7 +664,7 @@ Lo que tiene que pasar en el servicio, para `updateCourse` **y** `deleteCourse`:
 
 Eso es lo que implementáis en la práctica.
 
-> 🧑‍🏫 **Profesor:** este es el segundo punto pedagógico central de la sesión (el primero fue hashing+salt). Insiste en la distinción: **RBAC responde "¿qué tipo de usuario eres?"**, **ownership responde "¿es este recurso tuyo?"**. Un fallo de ownership (permitir editar recursos ajenos) es una de las vulnerabilidades más comunes en APIs reales; mañana le ponemos nombre dentro del OWASP API Top 10. No proyectes todavía `getOwnedCourse`: se enseña en el cierre, después de la práctica.
+> 🧑‍🏫 **Profesor:** este es el segundo punto pedagógico central de la sesión (el primero fue hashing+salt). Insiste en la distinción: **RBAC responde "¿qué tipo de usuario eres?"**, **ownership responde "¿es este recurso tuyo?"**. Un fallo de ownership (permitir editar recursos ajenos) es una de las vulnerabilidades más comunes en APIs reales; mañana le ponemos nombre dentro del OWASP API Top 10. No proyectes todavía el código de `getOwnedCourse` (la práctica solo da su nombre y sus variables): se enseña en el cierre, después de la práctica.
 
 ---
 
@@ -694,14 +696,14 @@ git fetch origin
 git switch -c mi-s4-cp origin/s4-checkpoint     # nombre nuevo: mi-s4 ya existe
 npm install
 npx prisma generate
-npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed
+npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma migrate reset y npm run seed
 npm run seed && npm run dev                     # deja la API arrancada
 
 # en otra terminal (otro puerto: export API=http://localhost:3001/api/v1)
 npx tsx checks/s4.ts         # → 12 ok, 7 fallos
 ```
 
-Hoy no hay migraciones nuevas: no hace falta reset, basta con `npm run seed` (es idempotente y actualiza los hashes).
+Hoy no hay migraciones nuevas: si ya estabas en una rama del repo, no hay reset y basta con `npm run seed` (es idempotente y actualiza los hashes). Si saltas desde tu propia rama, `migrate dev` **pedirá reset**: es lo esperado; después, `npm run seed`.
 
 > ⚠️ **Necesitas un `JWT_SECRET` válido (≥ 32 caracteres) en `.env`** o no arranca ni la API ni el seed (§5.1).
 
@@ -712,7 +714,7 @@ Si has seguido en tu propia rama y te funciona todo, quédate en ella y tráete 
 **Enunciado:**
 
 1. **`instructorId` sale del body.** Quítalo de `createCourseSchema` y quita también el `.omit({ instructorId: true })` de `updateCourseSchema` (si lo dejas, `typecheck` da un `TS2353 … 'instructorId' does not exist` en `course.schema.ts`). En `coursesController.create`, ponlo desde el usuario autenticado con `currentUserId(req)`. El tipo `CreateCourseInput` pasa a ser `z.infer<typeof createCourseSchema> & { instructorId: number }`. Sin este cambio, los checks dan verde igual (tsx no comprueba tipos), pero `npm run typecheck` falla en `courses.repository.ts`.
-2. **Ownership en el servicio.** `updateCourse(courseId, actor, data)` y `deleteCourse(courseId, actor)` solo permiten al instructor dueño o a un `ADMIN` (`404` si no existe, `403` si no es tuyo). Pista: una función privada `getOwnedCourse(courseId, actor)` que cargue el curso y compruebe permisos (los 3 pasos de §7.2), reutilizada por las dos. Pasa el `actor` desde el controlador con `actorOf(req)`.
+2. **Ownership en el servicio.** `updateCourse(courseId, actor, data)` y `deleteCourse(courseId, actor)` solo permiten al instructor dueño o a un `ADMIN` (`404` si no existe, `403` si no es tuyo). Contrato: una función privada `getOwnedCourse(courseId, actor)` en `src/services/courses.service.ts` que cargue el curso y compruebe permisos (los 3 pasos de §7.2) con dos variables, `isOwner` e `isAdmin`, reutilizada por las dos. Usa estos nombres: la sesión 5 los recuerda y la sesión 6 muta esa condición en sus tests. Pasa el `actor` desde el controlador con `actorOf(req)`.
 3. **Inscripciones del usuario autenticado.** `enrollmentsController.create` usa `currentUserId(req)` en vez de `req.body.userId`; quita `validateBody(createEnrollmentSchema)` de la ruta y borra `enrollment.schema.ts`. Si el `validateBody` se queda, inscribirse da `400 … expected object, received undefined` y el script se queda en 18/1.
 4. **`GET /users/:id/enrollments`**: añade `requireAuth`. Solo eso — **no** compruebes todavía que el `:id` sea el tuyo (lo dejamos abierto a propósito para la sesión 5; deja un comentario que lo diga). El script no comprueba este paso: pruébalo tú, sin token debe dar `401`.
 5. **Verifica** con la API arrancada (`npm run dev`) y el seed recién ejecutado:

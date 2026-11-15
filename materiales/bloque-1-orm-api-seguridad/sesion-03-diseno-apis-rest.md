@@ -35,9 +35,9 @@ Hoy pasamos de "scripts que ejecutan queries" a "una API real que otros pueden c
 
 ## Cómo trabajamos hoy
 
-Trabajáis en vuestro clon de `academia-api`, **en vuestra propia rama**. Hay dos puntos de rescate:
+Trabajáis en vuestro clon de `academia-api`, **en vuestra propia rama**. **Sigue en tu rama. Si los checks del inicio de la sesión fallan o vas tarde, usa la receta "Cambiar de rama".** Checks del inicio de hoy: `npm run seed` → `Seed OK: 3 cursos, 3 inscripciones` y `npm run typecheck` sin errores. Hay dos puntos de rescate:
 
-**¿Llegas con el proyecto roto de la sesión 2?** Al principio de la clase, la receta única **"Cambiar de rama"** (la misma en todas las sesiones). En vuestro clon las ramas del curso solo existen como `origin/…`, por eso el `fetch`:
+**¿No pasas los checks del inicio?** Al principio de la clase, la receta única **"Cambiar de rama"** (la misma en todas las sesiones). En vuestro clon las ramas del curso solo existen como `origin/…`, por eso el `fetch`:
 
 ```bash
 # Windows: todo en Git Bash (no PowerShell)
@@ -46,12 +46,19 @@ git fetch origin
 git switch -c mi-s3 origin/s3-start   # checkpoint: mi-s3-cp origin/s3-checkpoint
 npm install
 npx prisma generate
-npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed
+npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma migrate reset y npm run seed
 ```
 
-Traer un solo fichero: `git checkout origin/s3-checkpoint -- ruta/del/fichero`. El seed es `npm run seed` (existe desde la sesión 1). **Windows: todo en Git Bash (no PowerShell)**; ahí funcionan tal cual el `&&`, los `curl` y el `export` de la chuleta de §4.5.
+Si vienes de tu propia rama, `migrate dev` **pedirá reset**: es lo esperado (tus migraciones tienen otro timestamp que las del repo); después, `npm run seed`. Traer un solo fichero: `git checkout origin/s3-checkpoint -- ruta/del/fichero`. El seed es `npm run seed` (existe desde la sesión 1). **Windows: todo en Git Bash (no PowerShell)**; ahí funcionan tal cual el `&&`, los `curl` y el `export` de la chuleta de §4.5.
 
-**Antes de la práctica, todos al punto de control.** `s3-checkpoint` es exactamente lo que vamos a escribir juntos hasta las 18:05, más dos cosas que os damos hechas: los endpoints de inscripción y el script de comprobación `checks/s3.ts`. Guardad lo vuestro y pasad a él:
+**Antes de la práctica, el punto de control.** `s3-checkpoint` es exactamente lo que vamos a escribir juntos hasta las 18:05, más dos cosas que os damos hechas: los endpoints de inscripción y el script de comprobación `checks/s3.ts`. ¿Tienes la primera mitad? El criterio: con la API arrancada, `curl -i "$API/courses?page=abc"` responde **400**. Si es así, **sigue en tu rama** y trae solo lo nuevo (pisa tu `app.ts` y tus rutas con los mismos más las rutas de inscripción montadas):
+
+```bash
+git fetch origin
+git checkout origin/s3-checkpoint -- checks src/app.ts src/routes src/controllers/enrollments.controller.ts src/schemas/enrollment.schema.ts
+```
+
+Si no (da `500`, la API no arranca) o vas tarde, guarda lo tuyo y pasa al punto de control con la receta:
 
 ```bash
 git add -A && git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
@@ -59,12 +66,12 @@ git fetch origin
 git switch -c mi-s3-cp origin/s3-checkpoint     # mi-s3 ya existe: otro nombre
 npm install
 npx prisma generate
-npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed
+npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma migrate reset y npm run seed
 ```
 
-Y al final, siempre: `npm run seed` (deja la base como la esperan los checks). Lo tuyo queda guardado en tu rama, en el commit.
+Si vienes de tu propia rama, `migrate dev` **pedirá reset**: es lo esperado; después, `npm run seed`. Por cualquiera de las dos vías, al final, siempre: `npm run seed` (deja la base como la esperan los checks). Lo tuyo queda guardado en tu rama, en el commit.
 
-> 🧑‍🏫 **Profesor:** el reparto del repo a los alumnos (GitHub o zip) está **pendiente de decidir**: resuélvelo antes del 26 y ajusta estas instrucciones (si es zip, las ramas tienen que ir dentro del `.git`). Que todos pasen al punto de control, no solo los que van atrasados: es la única forma de que tengan las inscripciones y `checks/s3.ts`. Quien prefiera conservar su propio código puede traerse solo las piezas dadas — `git fetch origin` y `git checkout origin/s3-checkpoint -- checks src/controllers/enrollments.controller.ts src/routes/users.routes.ts src/schemas/enrollment.schema.ts` — y añadir a mano la ruta de inscripción en `courses.routes.ts` y el `usersRouter` en `app.ts`. No lo propongas en voz alta: es el camino de los que van sobrados.
+> 🧑‍🏫 **Profesor:** el reparto del repo a los alumnos (GitHub o zip) está **pendiente de decidir**: resuélvelo antes del 26 y ajusta estas instrucciones (si es zip, las ramas tienen que ir dentro del `.git`). El punto de control es para quien no tiene la primera mitad (criterio: `?page=abc` → `400`); quien la tiene se queda en su rama y se trae las piezas dadas con el `git checkout` de arriba. Así el código propio de S1–S3 llega hasta la S6. Quien se queda en su rama no tiene los comentarios `// Práctica:` del repositorio, el servicio y el controlador: le basta la tabla de firmas del enunciado.
 
 ---
 
@@ -225,7 +232,7 @@ Hoy `npm install express` instala **Express 5** (5.3). Comprobadlo con `npm ls e
 "scripts": {
   "dev": "tsx watch src/server.ts",
   "start": "tsx src/server.ts",
-  "db:up": "docker compose up -d",
+  "seed": …,          ← ya lo tenías (como "typecheck"): no lo repitas
   …
 ```
 
@@ -602,7 +609,7 @@ curl -i "$API/courses?pageSize=500"   # → 400
 
 ## 7. Punto de control + inscripciones ya hechas (8 min)
 
-Todos al punto de control con la receta de "Cómo trabajamos hoy" (`git switch -c mi-s3-cp origin/s3-checkpoint` + `npm install` + generate + migrate + `npm run seed`). Trae lo que hemos escrito juntos y, además, **hecho para vosotros**:
+El punto de control, como se explica en "Cómo trabajamos hoy": si `curl -i "$API/courses?page=abc"` da `400`, sigue en tu rama y trae solo las piezas nuevas (`git checkout origin/s3-checkpoint -- checks src/app.ts src/routes src/controllers/enrollments.controller.ts src/schemas/enrollment.schema.ts`); si no, la receta (`git switch -c mi-s3-cp origin/s3-checkpoint` + `npm install` + generate + migrate). Las dos vías acaban con `npm run seed`. Trae lo que hemos escrito juntos y, además, **hecho para vosotros**:
 
 - `POST /api/v1/courses/:id/enrollments` con `{ "userId": 3 }` en el body → `201`; repetida → `409`. Reutiliza `enrollStudent` de la sesión 2.
 - `GET /api/v1/users/:id/enrollments` → `200` con las inscripciones del usuario y el título de cada curso.
@@ -641,7 +648,7 @@ listForUser: async (req: Request, res: Response) => {
 > curl -i -X POST "$API/courses/ID/enrollments" -H "Content-Type: application/json" -d '{"userId":1}'   # 201; la segunda vez, 409
 > ```
 >
-> Es el cierre del círculo con la sesión 2 — la constraint `@@unique([userId, courseId])` se traduce ahora en una respuesta HTTP correcta en vez de un `500`. Dilo en voz alta. Cuenta 8 min, no 5: con 20 portátiles siempre hay un `npm install` lento. La pregunta de `listForUser` pásala a la puesta en común de la parte A (respuesta: debería ir en un repositorio de inscripciones llamado desde un service; se dejó así para no multiplicar ficheros hoy, y es justo el fallo 8 del código de la IA). Mientras, que todos terminen de pasar al punto de control: sin él no tienen `checks/s3.ts`.
+> Es el cierre del círculo con la sesión 2 — la constraint `@@unique([userId, courseId])` se traduce ahora en una respuesta HTTP correcta en vez de un `500`. Dilo en voz alta. Cuenta 8 min, no 5: con 20 portátiles siempre hay un `npm install` lento. La pregunta de `listForUser` pásala a la puesta en común de la parte A (respuesta: debería ir en un repositorio de inscripciones llamado desde un service; se dejó así para no multiplicar ficheros hoy, y es justo el fallo 8 del código de la IA). Mientras, que todos terminen de traerse el punto de control (por una vía o por la otra): sin él no tienen `checks/s3.ts`.
 
 ---
 
@@ -665,7 +672,7 @@ Debe salir **`8 ok, 9 fallos`**: los fallos son vuestro trabajo de hoy.
 2. `POST /api/v1/courses` → `201`, validado con `validateBody(createCourseSchema)`.
 3. `DELETE /api/v1/courses/:id` → `204`; con inscripciones → `409`; otra vez → `404`.
 
-Seguid los comentarios `// Práctica:` del punto de control: están en el repositorio, el servicio, el controlador y las rutas.
+Seguid los comentarios `// Práctica:` del punto de control: están en el repositorio, el servicio, el controlador y las rutas (si te quedaste en tu rama, solo los tienes en las rutas; guíate por la tabla de firmas).
 
 **Parte C — Desde cero (15 min).** `PATCH /api/v1/courses/:id` → `200`, o `404` si no existe. Validado con `updateCourseSchema`: todos los campos opcionales y sin `instructorId`. **No viene en el punto de control** (solo hay un comentario `// Práctica:` en `course.schema.ts`): escríbelo tú, junto con su tipo `UpdateCourseInput` (pista: `.omit()` y `.partial()` de Zod).
 

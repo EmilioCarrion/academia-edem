@@ -1033,7 +1033,7 @@ git fetch origin
 git switch -c mi-s1-cp origin/s1-checkpoint
 npm install
 npx prisma generate
-npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed</code></pre>
+npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma migrate reset y npm run seed</code></pre>
         <ul style="font-size:0.72em">
           <li>¿Atascado en el setup? Usadla ya: <code>s1-checkpoint</code> trae setup, <code>User</code> + <code>Course</code>, migración <code>init</code>, <code>db.ts</code>, <code>crud.ts</code></li>
           <li><strong>Hoy</strong> el reset es esperado y aún no hay <code>npm run seed</code> (lo escribís en la práctica)</li>
@@ -1105,17 +1105,21 @@ await prisma.course.createMany({ data: [{ /* curso 1 */ }, { /* curso 2 */ }] })
       <section>
         <span class="badge badge-practica">Práctica · 2/2</span>
         <h2>src/seed-manual.ts</h2>
-        <ul>
-          <li>1 instructor y 2 categorías (<code>email</code> y <code>name</code> son <code>@unique</code> → <code>upsert</code>)</li>
-          <li>2 cursos suyos: uno publicado y otro no, con distinto <code>level</code> (<code>deleteMany</code> + <code>createMany</code>)</li>
-          <li>Opcional: <code>findMany</code> de los publicados (y <code>BEGINNER</code>); el SQL de la 2ª migración</li>
+        <ul style="font-size:0.9em">
+          <li><code>upsert</code> de la instructora <code>marta@academia.dev</code> («Marta», <code>INSTRUCTOR</code>) y de las categorías <code>Backend</code> y <code>Bases de datos</code></li>
+          <li><code>deleteMany</code> + <code>createMany</code> de 2 cursos de Marta: «TypeScript desde cero» (publicado, <code>BEGINNER</code>) y «Prisma avanzado» (sin publicar, <code>ADVANCED</code>)</li>
+          <li>Usa estos nombres: la sesión 2 parte de ellos · Opcional: <code>findMany</code> de los publicados</li>
         </ul>
         <pre><code data-trim class="language-bash">npm pkg set scripts.seed="tsx src/seed-manual.ts"   # una vez
 npm run seed &amp;&amp; npm run seed</code></pre>
         <p class="done-criteria">✓ Hecho: <code>npm run seed</code> corre <strong>dos veces seguidas</strong> sin error ni duplicados, y hay commit (sin <code>.env</code>)</p>
         <aside class="notes">
           npm run seed se queda para todo el bloque: las sesiones
-          siguientes lo dan por hecho. Bloqueos típicos: (b)
+          siguientes lo dan por hecho. Los datos son los de la solución
+          (Marta y sus dos cursos) porque el seed de la S2 resetea solo los
+          cursos de Marta: con otro instructor, sus cursos se quedarían en la
+          base y las cifras de la S2 no cuadrarían. Opcional también: el SQL
+          de la 2ª migración. Bloqueos típicos: (b)
           create en vez de upsert → la segunda ejecución falla con P2002
           (violación de @unique), justo lo que el criterio de hecho quiere
           provocar; (c) intentar course.upsert por título pese a la slide
@@ -1219,7 +1223,7 @@ main().finally(() => prisma.$disconnect());</code></pre>
           quien no terminó arranca el miércoles desde s2-start (idéntica a
           s1-end) con la receta única: commit, git fetch origin,
           git switch -c mi-s2 origin/s2-start, npm install,
-          npx prisma generate, npx prisma migrate dev (si pide reset:
+          npx prisma generate, npx prisma migrate dev (desde su rama pedirá reset:
           npx prisma migrate reset y luego npm run seed). Las carpetas de
           migración llevan el timestamp de quien las generó: el reset es
           esperado (solo se

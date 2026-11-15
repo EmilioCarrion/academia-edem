@@ -3,7 +3,7 @@
 **Bloque:** ORMs, APIs REST y Seguridad (última sesión de construcción; el bloque se cierra con Testing el 14 dic)
 **Fecha:** Martes 1 de diciembre · 15:30–19:30 (4h)
 **Stack:** Node.js ≥ 24, TypeScript, Express 5, Prisma 7, Zod 4, Helmet 8, cors, express-rate-limit 8
-**Repo de referencia:** `academia-api` · rama de partida `origin/s5-start` · punto de control `origin/s5-checkpoint` · solución `origin/s5-end` (se destapa al cierre)
+**Repo de referencia:** `academia-api` · partes de tu rama (rescate: `origin/s5-start`) · punto de control `origin/s5-checkpoint` · solución `origin/s5-end` (se destapa al cierre)
 **Continúa de:** [Sesión 4 — Autenticación y autorización](./sesion-04-autenticacion-autorizacion.md)
 
 > Convención: contenido normal = lo que ve el alumno. Bloques `🧑‍🏫 Profesor` = notas solo para ti (timing, qué remarcar, errores típicos, preguntas para lanzar).
@@ -30,7 +30,7 @@ Al terminar, el alumno debe ser capaz de:
 
 Hoy formalizamos los cabos que dejamos sueltos a propósito ayer (user enumeration, BOLA, dónde guardar el token) y añadimos lo que falta para que AcademIA no sea ingenua en producción. Es la última sesión en la que **construimos** la API; la sesión de Testing (14 dic) cierra el bloque convirtiendo todo esto en tests automáticos.
 
-**Cómo es la sesión de hoy:** después de cada tema hay un **minilab** de 5–12 min en el que lo aplicáis en vuestro proyecto y lo comprobáis en el momento (`curl`, el navegador o un comando). Los minilabs se construyen uno sobre otro, partiendo de `origin/s5-start`. Al acabar cada uno, **commit**:
+**Cómo es la sesión de hoy:** después de cada tema hay un **minilab** de 5–12 min en el que lo aplicáis en vuestro proyecto y lo comprobáis en el momento (`curl`, el navegador o un comando). Los minilabs se construyen uno sobre otro, partiendo de tu rama de la sesión 4 (o de `origin/s5-start`). Al acabar cada uno, **commit**:
 
 ```bash
 git add -A && git commit -m "S5 minilab N"
@@ -55,9 +55,13 @@ export API=http://localhost:3001/api/v1       # export: si no, los checks no la 
 
 ## Tu rama y los puntos de recuperación
 
-Trabajas en tu clon de `academia-api`, en **tu propia rama**. El repo trae dos ramas de rescate para hoy:
+Trabajas en tu clon de `academia-api`, en **tu propia rama**. **Sigue en tu rama. Si los checks del inicio de la sesión fallan o vas tarde, usa la receta "Cambiar de rama".**
 
-- **`origin/s5-start`** = final de la sesión 4: auth, roles, ownership en cursos y `GET /users/:id/enrollments` construido pero **sin proteger**. Para quien llega con el proyecto roto, **al empezar**.
+**Checks del inicio:** `npm run seed`, la API recién arrancada (`npm run dev`) y, en otra terminal, `npx tsx checks/s4.ts` → **19 ok, 0 fallos** (¿otro puerto? el `export API` de la sección siguiente); `npm run typecheck` sin errores. `checks/s4.ts` hace varios logins: ejecútalo con la API recién arrancada (si sale un 429, reinicia la API).
+
+El repo trae dos ramas de rescate para hoy:
+
+- **`origin/s5-start`** = final de la sesión 4: auth, roles, ownership en cursos y `GET /users/:id/enrollments` construido pero **sin proteger**. Para quien no pasa los checks del inicio, **al empezar**.
 - **`origin/s5-checkpoint`** = todo lo que hacemos en clase hasta la práctica: Helmet, CORS, rate limiters, `TRUST_PROXY`, el `select` del instructor y la búsqueda segura. Le faltan exactamente las dos piezas de la práctica (marcadas con comentarios `// Práctica:`). Para quien se ha quedado atrás, **antes de la práctica** (§7.2).
 
 En un clon, las ramas solo existen como remotas (`origin/…`): sin `origin/` delante, git responde `not a commit` o `invalid reference`. Receta **Cambiar de rama**:
@@ -68,10 +72,10 @@ git fetch origin
 git switch -c mi-s5 origin/s5-start   # checkpoint: mi-s5-cp origin/s5-checkpoint
 npm install
 npx prisma generate
-npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed
+npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma migrate reset y npm run seed
 ```
 
-Si el commit dice `nothing to commit`, no pasa nada: sigue. `npm install` hace falta en el checkpoint (trae `helmet`, `cors` y `express-rate-limit`). Hoy no hay migraciones nuevas: la base de la sesión 4 sirve tal cual. El checkpoint va siempre en su propia rama, `mi-s5-cp`: `git switch -c mi-s5-cp origin/s5-checkpoint`.
+Si el commit dice `nothing to commit`, no pasa nada: sigue. `npm install` hace falta en el checkpoint (trae `helmet`, `cors` y `express-rate-limit`). Hoy no hay migraciones nuevas: desde una rama del repo, la base de la sesión 4 sirve tal cual; si vienes de tu propia rama, `migrate dev` **pedirá reset**: es lo esperado (tus migraciones tienen otro timestamp); después, `npm run seed`. El checkpoint va siempre en su propia rama, `mi-s5-cp`: `git switch -c mi-s5-cp origin/s5-checkpoint`.
 
 Traer un solo fichero sin cambiar de rama: `git checkout origin/s5-checkpoint -- ruta/del/fichero`.
 
@@ -85,7 +89,7 @@ Traer un solo fichero sin cambiar de rama: `git checkout origin/s5-checkpoint --
 
 | Hora | Duración | Bloque | Tipo |
 |---|---|---|---|
-| 15:30–15:40 | 10 min | Repaso: los cabos sueltos de la sesión 4 · API arrancada en `origin/s5-start` y variable `API` definida | Preguntas a clase + 3 min teclado |
+| 15:30–15:40 | 10 min | Repaso: los cabos sueltos de la sesión 4 · checks del inicio en tu rama (o `origin/s5-start`) y variable `API` definida | Preguntas a clase + 3 min teclado |
 | 15:40–16:05 | 25 min | Ejercicio IA: auditar `s5-patch-course.ia.ts` con el OWASP API Top 10 | **Parejas** (12 min) + `npm view` (2 min) + puesta en común |
 | 16:05–16:30 | 25 min | BOLA (recuerdo) y API3 · **Minilab 1**: `select` del instructor y mass assignment | Exposición + **manos en el teclado** (12 min) |
 | 16:30–16:45 | 15 min | ☕ Descanso | |
@@ -113,7 +117,7 @@ Tres cosas quedaron abiertas ayer:
 
 Hoy estos tres dejan de ser "cosas que mencionamos" y pasan a tener nombre, categoría y solución concreta.
 
-**Antes de seguir (3 min):** API arrancada (`npm run dev`) y `http://localhost:3000/api/v1/courses` respondiendo en el navegador. Hoy vamos a tocar `app.ts`, `config.ts`, las rutas y el repositorio de cursos; define también la variable `API` ([arriba](#tu-terminal-una-variable-api-para-toda-la-sesión)). Si tu proyecto no arranca, ahora es el momento de `origin/s5-start` ([comandos arriba](#tu-rama-y-los-puntos-de-recuperación)), no a mitad de sesión.
+**Antes de seguir (3 min):** API arrancada (`npm run dev`) y `http://localhost:3000/api/v1/courses` respondiendo en el navegador. Hoy vamos a tocar `app.ts`, `config.ts`, las rutas y el repositorio de cursos; define también la variable `API` ([arriba](#tu-terminal-una-variable-api-para-toda-la-sesión)). Si tu proyecto no arranca o no pasa los checks del inicio, ahora es el momento de `origin/s5-start` ([comandos arriba](#tu-rama-y-los-puntos-de-recuperación)), no a mitad de sesión.
 
 > 🧑‍🏫 **Profesor:** lee en voz alta (o pide que lo recuerden) los tres puntos:
 > 1. `login` devuelve el mismo `401 Invalid credentials` exista o no el email, y verifica contra un hash ficticio para que el tiempo de respuesta no lo delate. `register`, en cambio, **sí** lo revela (`409 Email already registered`): trade-off de UX reconocido, que se mitiga con rate limiting (lo hacemos hoy, §4) o verificando el email por correo.
@@ -193,7 +197,7 @@ npm view express-rate-limit
 
 ### 2.3 API1 y API2: lo que ya hicisteis ayer (recuerdo)
 
-El patrón de ownership de `PATCH`/`DELETE /courses/:id` (`src/services/courses.service.ts`) es la mitigación de **BOLA**:
+El patrón de ownership de `PATCH`/`DELETE /courses/:id` (`getOwnedCourse` en `src/services/courses.service.ts`, o como se llame en tu código) es la mitigación de **BOLA**:
 
 ```ts
 async function getOwnedCourse(courseId: number, actor: Actor) {

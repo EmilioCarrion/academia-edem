@@ -149,23 +149,25 @@
           Anúncialo así: "hoy estos tres dejan de ser 'cosas que
           mencionamos' y pasan a tener nombre, categoría y solución
           concreta". Últimos 3 min: que todos tengan la API respondiendo;
-          quien no, a origin/s5-start (siguiente slide) ahora.
+          quien no pase los checks del inicio, a origin/s5-start (siguiente slide) ahora.
         </aside>
       </section>
 
       <section>
         <span class="badge badge-codigo">Tu rama</span>
-        <h2>Cambiar de rama</h2>
-        <pre><code data-trim class="language-bash" style="font-size:0.62em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
+        <h2>Sigue en tu rama · receta «Cambiar de rama»</h2>
+        <p class="done-criteria">Sigue en tu rama. Si los checks del inicio de la sesión fallan o vas tarde, usa la receta «Cambiar de rama»</p>
+        <ul style="font-size:0.72em">
+          <li>Checks del inicio: <code>npm run seed</code>, la API recién arrancada y <code>npx tsx checks/s4.ts</code> → <strong>19 ok, 0 fallos</strong> (¿otro puerto? el <code>export API</code> de la slide siguiente); <code>npm run typecheck</code> sin errores</li>
+        </ul>
+        <pre><code data-trim class="language-bash" style="font-size:0.56em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
 git fetch origin
 git switch -c mi-s5 origin/s5-start   # checkpoint: mi-s5-cp origin/s5-checkpoint
 npm install
 npx prisma generate
-npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed</code></pre>
-        <ul>
-          <li><code>origin/s5-start</code>: si llegas roto · <code>origin/s5-checkpoint</code>: antes de la práctica</li>
-          <li>Traer un solo fichero: <code>git checkout origin/s5-checkpoint -- ruta/del/fichero</code></li>
-          <li><strong>Commit tras cada minilab</strong> · Windows: todo en Git Bash (no PowerShell)</li>
+npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma migrate reset y npm run seed</code></pre>
+        <ul style="font-size:0.72em">
+          <li>Un solo fichero: <code>git checkout origin/s5-checkpoint -- ruta/del/fichero</code> · <strong>Commit tras cada minilab</strong> · Windows: todo en Git Bash (no PowerShell)</li>
         </ul>
         <aside class="notes">
           En un clon las ramas solo existen como remotas: por eso origin/
@@ -178,8 +180,14 @@ npx prisma migrate dev                          # si pide reset: npx prisma migr
           segura); le faltan exactamente BOLA y strictObject, marcados con
           // Práctica:. Hoy los minilabs se construyen uno sobre otro desde
           origin/s5-start: commit tras cada minilab. npm install hace falta en el
-          checkpoint (trae helmet, cors y express-rate-limit). Hoy no hay
-          migraciones nuevas: la base de la sesión 4 sirve tal cual.
+          checkpoint (trae helmet, cors y express-rate-limit). Política única
+          del bloque: quien pasa los checks del inicio sigue en su rama; quien
+          no, o va tarde, receta con origin/s5-start. Hoy no hay migraciones
+          nuevas: desde una rama del repo la base de la sesión 4 sirve tal
+          cual; quien salta desde su propia rama verá que migrate dev pide
+          reset (es lo esperado) y después npm run seed. checks/s4.ts hace
+          varios logins: ejecútalo con la API recién arrancada (aún no hay
+          limitador; si más tarde sale un 429, reinicia la API).
         </aside>
       </section>
 
@@ -392,15 +400,14 @@ app.patch('/api/v1/courses/:id', requireAuth,
       <section>
         <span class="badge badge-seguridad">API1 · Recuerdo</span>
         <h2>Ayer: <code>getOwnedCourse</code></h2>
-        <pre><code data-trim class="language-typescript">async function getOwnedCourse(courseId: number, actor: Actor) {
+        <pre><code data-trim class="language-typescript">// src/services/courses.service.ts (o como se llame en tu código)
+async function getOwnedCourse(courseId: number, actor: Actor) {
   const course = await coursesRepository.findById(courseId);
   if (!course) throw new NotFoundError('Course');
-
   const isOwner = course.instructorId === actor.id;
   const isAdmin = actor.role === 'ADMIN';
   if (!isOwner &amp;&amp; !isAdmin)
     throw new ForbiddenError('You do not own this course');
-
   return course;
 }</code></pre>
         <p>¿Y <code>GET /users/:id/enrollments</code>? ¿Rol u ownership?</p>

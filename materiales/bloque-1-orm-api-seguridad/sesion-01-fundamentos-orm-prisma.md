@@ -721,7 +721,7 @@ git fetch origin
 git switch -c mi-s1-cp origin/s1-checkpoint
 npm install
 npx prisma generate
-npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed
+npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma migrate reset y npm run seed
 ```
 
 Traer un solo fichero: `git checkout origin/s1-checkpoint -- ruta/del/fichero`.
@@ -745,8 +745,8 @@ Vais a extender el schema de `academia-api` con lo que reutilizarán las próxim
    npx prisma generate
    ```
 4. Escribir un script `src/seed-manual.ts` que:
-   - Cree 1 instructor y 2 categorías (`email` y `name` son `@unique` → `upsert`).
-   - Cree 2 cursos de ese instructor, uno publicado y otro no, con distinto `level` (`deleteMany` + `createMany`, ver abajo).
+   - Cree la instructora `marta@academia.dev` («Marta», rol `INSTRUCTOR`) y las categorías `Backend` y `Bases de datos` (`email` y `name` son `@unique` → `upsert`).
+   - Cree 2 cursos de Marta: «TypeScript desde cero» (publicado, `BEGINNER`) y «Prisma avanzado» (sin publicar, `ADVANCED`) (`deleteMany` + `createMany`, ver abajo). Usa estos nombres: el seed de la sesión 2 parte de estos datos.
    - **Se pueda ejecutar dos veces seguidas** sin fallar ni duplicar datos.
 5. Crear el script `seed` en `package.json` (se queda para todo el bloque: las próximas sesiones lo dan por hecho), ejecutarlo dos veces y hacer commit:
    ```bash
@@ -844,7 +844,7 @@ git fetch origin
 git switch -c mi-s2 origin/s2-start   # o: git switch -c mi-s2-cp origin/s2-checkpoint
 npm install
 npx prisma generate
-npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed
+npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma migrate reset y npm run seed
 ```
 
 Traer un solo fichero: `git checkout origin/s2-checkpoint -- ruta/del/fichero`.

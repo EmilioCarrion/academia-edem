@@ -144,26 +144,34 @@
           HTTP que exponga esto": es la motivación de todo el día. Todo lo
           hecho con Prisma en las sesiones 1-2 se queda igual, hoy le
           ponemos una capa HTTP encima. En los últimos 5 min, que todos
-          comprueben que están en s3-start o equivalente (git status) y que
-          el seed corre. A las 16:15 se escribe código: que nadie se quede
+          pasen los checks del inicio (siguiente slide): npm run seed con
+          3 cursos y 3 inscripciones, y npm run typecheck. A las 16:15 se escribe código: que nadie se quede
           atrás aquí.
         </aside>
       </section>
 
       <section>
         <span class="badge badge-codigo">Código</span>
-        <h2>¿Llegas con el proyecto roto? Cambiar de rama</h2>
-        <pre><code data-trim class="language-bash" style="font-size:0.62em; white-space:pre-wrap"># Windows: todo en Git Bash (no PowerShell)
+        <h2>Sigue en tu rama · receta «Cambiar de rama»</h2>
+        <p class="done-criteria">Sigue en tu rama. Si los checks del inicio de la sesión fallan o vas tarde, usa la receta «Cambiar de rama»</p>
+        <ul style="font-size:0.72em">
+          <li>Checks del inicio: <code>npm run seed</code> → <code>Seed OK: 3 cursos, 3 inscripciones</code> y <code>npm run typecheck</code> sin errores</li>
+        </ul>
+        <pre><code data-trim class="language-bash" style="font-size:0.56em; white-space:pre-wrap"># Windows: todo en Git Bash (no PowerShell)
 git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
 git fetch origin
 git switch -c mi-s3 origin/s3-start   # checkpoint: mi-s3-cp origin/s3-checkpoint
 npm install
 npx prisma generate
-npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed</code></pre>
-        <p>Las ramas del curso solo existen como <code>origin/…</code> (por eso el <code>fetch</code>) · Un solo fichero: <code>git checkout origin/s3-checkpoint -- ruta/del/fichero</code></p>
+npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma migrate reset y npm run seed</code></pre>
+        <ul style="font-size:0.72em">
+          <li>Las ramas del curso solo existen como <code>origin/…</code> (por eso el <code>fetch</code>) · Un solo fichero: <code>git checkout origin/s3-checkpoint -- ruta/del/fichero</code></li>
+        </ul>
         <aside class="notes">
           Receta única "Cambiar de rama", la misma en todas las sesiones.
-          Quien llega bien de la S2 sigue en su rama y no necesita nada. El
+          Quien pasa los dos checks sigue en su rama y no necesita nada. Quien
+          cambia desde su propia rama verá que migrate dev pide reset: es lo
+          esperado (sus migraciones tienen otro timestamp); después, npm run seed. El
           seed es npm run seed (existe desde la S1). En Windows, Git Bash es
           la única terminal del bloque: ahí funcionan tal cual el &&, los curl
           y el export de la chuleta. Si alguien abre PowerShell, que la cierre
@@ -432,7 +440,7 @@ npm install -D @types/express</code></pre>
         <pre><code data-trim class="language-json">"scripts": {
   "dev": "tsx watch src/server.ts",
   "start": "tsx src/server.ts",
-  "db:up": "docker compose up -d",
+  "seed": …,          ← ya lo tenías (como "typecheck"): no lo repitas
   …</code></pre>
         <aside class="notes">
           Hoy npm install express instala Express 5 (5.3): comprobadlo con
@@ -1023,25 +1031,31 @@ curl -i "$API/courses?pageSize=500"   # → 400</code></pre>
 
       <section>
         <span class="badge badge-codigo">Código</span>
-        <h2>Todos al punto de control</h2>
-        <pre><code data-trim class="language-bash" style="font-size:0.62em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
+        <h2>Punto de control: <code>s3-checkpoint</code></h2>
+        <p style="font-size:0.85em">¿Tienes la 1.ª mitad? Con la API arrancada, <code>curl -i "$API/courses?page=abc"</code> → <strong>400</strong>. Si es así, sigue en tu rama y trae solo lo nuevo:</p>
+        <pre><code data-trim class="language-bash" style="font-size:0.54em; white-space:pre-wrap">git fetch origin
+git checkout origin/s3-checkpoint -- checks src/app.ts src/routes src/controllers/enrollments.controller.ts src/schemas/enrollment.schema.ts</code></pre>
+        <p style="font-size:0.85em">¿No, o vas tarde? Receta «Cambiar de rama». <strong>Las dos vías</strong> acaban con <code>npm run seed</code></p>
+        <pre><code data-trim class="language-bash" style="font-size:0.54em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
 git fetch origin
 git switch -c mi-s3-cp origin/s3-checkpoint     # mi-s3 ya existe: otro nombre
 npm install
 npx prisma generate
-npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed</code></pre>
-        <p>Y al final, siempre: <code>npm run seed</code> (deja la base como la esperan los checks)</p>
-        <p>Es lo que hemos escrito juntos + las inscripciones ya hechas + <code>checks/s3.ts</code>. Lo tuyo queda en tu rama, en el commit.</p>
+npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma migrate reset y npm run seed</code></pre>
         <aside class="notes">
-          Todos, no solo los atrasados: es la única forma de que tengan las
-          inscripciones y checks/s3.ts. Lo suyo queda guardado en su rama
-          con el commit. Cuenta 8 minutos, no 5: con 20 portátiles siempre hay
-          alguien con el npm install lento. Quien quiera conservar su propio
-          código puede traerse solo las piezas dadas (git fetch origin y
-          git checkout origin/s3-checkpoint -- checks
-          src/controllers/enrollments.controller.ts src/routes/users.routes.ts
-          src/schemas/enrollment.schema.ts, y añadir a mano la ruta de
-          inscripción y el usersRouter): no lo propongas en voz alta.
+          El punto de control es para quien no tiene la primera mitad: el
+          criterio es que ?page=abc dé 400 (es lo último que hemos escrito
+          juntos; si da 500 o la API no arranca, receta). Quien la tiene se
+          queda en su rama y trae solo lo dado: checks/s3.ts, el router de
+          usuarios, el controlador y el schema de inscripciones, y app.ts y
+          courses.routes.ts con las rutas de inscripción ya montadas (son los
+          suyos + esas rutas; si había cambiado algo a su gusto, se pisa, y
+          está en git diff). Quien cambia de rama desde la suya: migrate dev
+          pide reset (sus migraciones tienen otro timestamp), es lo esperado;
+          migrate reset y npm run seed. Las dos vías acaban con npm run seed:
+          deja la base como la esperan los checks. Lo suyo queda en su rama con el
+          commit. Cuenta 8 minutos, no 5: con 20 portátiles siempre hay
+          alguien con el npm install lento.
         </aside>
       </section>
 
@@ -1188,7 +1202,7 @@ create: async (req: Request, res: Response) => {
           <li><strong>B</strong>: <code>POST /courses</code> → 201, con <code>validateBody(createCourseSchema)</code></li>
           <li><strong>B</strong>: <code>DELETE /courses/:id</code> → 204; con inscripciones → 409</li>
           <li><strong>C (15 min)</strong>: <code>PATCH /courses/:id</code> → 200 / 404; escribe <code>updateCourseSchema</code> (todo opcional, sin <code>instructorId</code>) y <code>UpdateCourseInput</code></li>
-          <li>Seguid los comentarios <code>// Práctica:</code> y sus nombres: repository, service, controller, routes</li>
+          <li>Nombres de los <code>// Práctica:</code> (S4 y S6 los usan): repository <code>findById</code>/<code>create</code>/<code>update</code>/<code>delete</code> · service <code>getCourse</code>/<code>createCourse</code>/<code>updateCourse</code>/<code>deleteCourse</code> · controller <code>get</code>/<code>create</code>/<code>update</code>/<code>remove</code></li>
         </ol>
         <aside class="notes">
           Nombres obligatorios (las sesiones 4 y 6 los dan por hechos):

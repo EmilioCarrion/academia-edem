@@ -134,23 +134,33 @@
            ================================================================ -->
       <section>
         <span class="badge badge-practica">Ahora vosotros</span>
-        <h2>Todos desde el mismo punto</h2>
-        <pre><code data-trim class="language-bash" style="font-size:0.7em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
+        <h2>Sigue en tu rama · receta «Cambiar de rama»</h2>
+        <p class="done-criteria">Sigue en tu rama. Si los checks del inicio de la sesión fallan o vas tarde, usa la receta «Cambiar de rama»</p>
+        <ul style="font-size:0.68em">
+          <li>Checks del inicio: <code>npm run seed</code>, la API recién arrancada y <code>npx tsx checks/s5.ts</code> → <strong>16 ok, 0 fallos</strong> (si sale 429, reinicia la API); <code>npm run typecheck</code> sin errores</li>
+        </ul>
+        <pre><code data-trim class="language-bash" style="font-size:0.52em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
 git fetch origin
 git switch -c mi-s6 origin/s6-start   # checkpoint: mi-s6-cp origin/s6-checkpoint
 npm install
 npx prisma generate
-npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed</code></pre>
-        <p>Antes: <code>docker compose up -d</code> (plan B sin Docker: <code>npx prisma dev</code>). <strong>Windows: todo en Git Bash (no PowerShell)</strong>.</p>
-        <p class="done-criteria">✓ Si vais tarde: la misma receta cambiando la línea 3 por <code>git switch -c mi-s6-cp origin/s6-checkpoint</code>; después <code>cp .env.test.example .env.test</code> + <code>npm test</code> → 3 ficheros, 14 tests en verde</p>
+npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma migrate reset y npm run seed</code></pre>
+        <ul style="font-size:0.68em">
+          <li>Antes: <code>docker compose up -d</code> (sin Docker: <code>npx prisma dev</code>) · <strong>Windows: Git Bash (no PowerShell)</strong></li>
+          <li>¿Muy tarde? Al checkpoint (comentario de la línea 3), luego <code>cp .env.test.example .env.test</code> y <code>npm test</code> → 3 ficheros, 14 tests</li>
+        </ul>
         <aside class="notes">
           15 min (10 de manos a la obra). Empieza recuperando literalmente la
           promesa del 26 de noviembre: "dijimos que la arquitectura en capas y
           separar app.ts de server.ts no era gratis, que se pagaba sola más
-          adelante — hoy es el día en que se cobra esa inversión". Que todo el
-          mundo parta de s6-start aunque tenga su propia versión funcionando:
-          dos semanas después, las diferencias entre proyectos son la principal
-          fuente de bloqueos. Ojo: en s6-start todavía no hay
+          adelante — hoy es el día en que se cobra esa inversión". Política única
+          del bloque: quien pasa los checks del inicio sigue en su rama (su
+          código de S1–S5 es lo que va a testear; la suite de s6-end pasa
+          sobre un proyecto propio que haya seguido los contratos); quien no,
+          o va tarde, receta con origin/s6-start. Quien salta desde su
+          propia rama: migrate dev pide reset (es lo esperado) y después npm
+          run seed. checks/s5.ts: una vez por arranque; si sale el 429 del
+          limitador, Ctrl+C y npm run dev. Ojo: en s6-start todavía no hay
           .env.test.example ni script test (se crean en el setup, doc §3); esos
           pasos solo valen desde s6-checkpoint (= s6-end). Clon nuevo: además
           cp .env.example .env y npx prisma migrate dev, como dice el README.
@@ -407,12 +417,11 @@ export default async function setup() {
       <section>
         <span class="badge badge-codigo">Código</span>
         <h2>vitest.config.ts</h2>
-        <pre><code data-trim data-line-numbers="1-16|7-10|11|12-14" class="language-typescript">// vitest.config.ts (en la raíz)
+        <pre><code data-trim data-line-numbers="1-15|6-9|10|11-13" class="language-typescript">// vitest.config.ts (en la raíz)
 import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
-    environment: 'node',
-    globals: false, // imports explícitos de describe/it/expect
+    environment: 'node', globals: false, // imports explícitos
     // crea y migra la DB de test, una vez
     globalSetup: './test/global-setup.ts',
     // carga .env.test antes de cada fichero
@@ -423,8 +432,13 @@ export default defineConfig({
         'src/server.ts', 'src/crud.ts'] },
   },
 });</code></pre>
+        <p class="done-criteria">✓ <code>tsconfig.json</code>: añade <code>"test"</code> y <code>"vitest.config.ts"</code> al <code>include</code> (typecheck de los tests)</p>
         <aside class="notes">
-          Pasos del resaltado: globalSetup (una vez) y setupFiles (cada
+          El include queda ["src", "checks", "test", "prisma7.config.ts",
+          "vitest.config.ts"] (así está en s6-end): sin "test" y
+          "vitest.config.ts", npm run typecheck no mira los helpers ni los
+          tests de integración, y el objetivo de cerrar cada sesión con
+          typecheck en verde se queda corto. Pasos del resaltado: globalSetup (una vez) y setupFiles (cada
           fichero); después fileParallelism y coverage (lo usamos al final con
           npm run test:coverage: mide solo src/, no los tests).
           fileParallelism: por defecto Vitest ejecuta los ficheros en
@@ -687,7 +701,7 @@ expect(coursesRepository.update)
         <h2>¿Protegen de algo? Rompe el código</h2>
         <div class="compare-grid compare-2">
           <div class="callout callout-good">
-            <p class="callout-label">✓ courses.service.ts</p>
+            <p class="callout-label">✓ courses.service.ts · <code>getOwnedCourse</code> (o como se llame en tu código)</p>
             <pre><code data-trim class="language-typescript">if (!isOwner &amp;&amp; !isAdmin)
   throw new ForbiddenError(
     'You do not own this course');</code></pre>
@@ -1119,7 +1133,7 @@ it('lanza un error si algo va mal', async () => {
         <h2>¿Protege de algo?</h2>
         <ol class="ol-dense">
           <li>Descargad <code>s6-tests.ia.test.ts</code> (en el canal de la clase) a <code>src/services/</code> → <code>npm test</code> en verde</li>
-          <li>Mutación: <code>if (!isOwner &amp;&amp; !isAdmin)</code> → <code>if (isOwner &amp;&amp; !isAdmin)</code></li>
+          <li>Mutación en <code>getOwnedCourse</code> (o como se llame en tu código): <code>if (!isOwner &amp;&amp; !isAdmin)</code> → <code>if (isOwner &amp;&amp; !isAdmin)</code> (el dueño ya no puede y el ajeno sí)</li>
           <li>¿Qué tests de la IA siguen en verde? Explicad qué comprueba realmente cada uno</li>
           <li>Reescribid o añadid tests hasta que la mutación haga fallar alguno; deshaced la mutación</li>
           <li>Extra: <code>DELETE</code> por otro instructor → <code>403</code> y el curso sigue existiendo</li>
