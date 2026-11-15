@@ -112,18 +112,19 @@ Clonad el repo de referencia en la rama `s1-start` (solo tiene un README) y crea
 <!-- copia S1-01: clonar el repo y crear tu rama (terminal) -->
 
 ```bash
-git clone -b s1-start <URL-del-repo> academia-api
+git clone -b s1-start \
+  https://github.com/EmilioCarrion/academia-api-alumnos.git academia-api
 cd academia-api
 git switch -c mi-trabajo
 ```
 
-Sin acceso a GitHub: descargad el zip de `s1-start` del campus, descomprimidlo como `academia-api`, entrad en la carpeta y haced `git init && git add . && git commit -m "s1-start"`.
+Sin git: descargad el zip de `s1-start` (https://github.com/EmilioCarrion/academia-api-alumnos/archive/refs/heads/s1-start.zip), descomprimidlo como `academia-api`, entrad en la carpeta y haced `git init && git add . && git commit -m "s1-start"`.
 
 En Windows, todo desde **Git Bash**.
 
 **Bloques para copiar:** web del curso → Sesión 1 → Chuleta. Cada bloque lleva un ID (📋 S1·07) que veréis en la slide; lo que la slide marca ✍️ se teclea a mano.
 
-> 🧑‍🏫 **Profesor:** 5 primeros minutos de charla, 5 de clonar (que lo hagan mientras sigues hablando si va rápido). Lo importante de clonar y no hacer `git init` desde cero: las ramas de rescate (`s1-checkpoint`, `s2-start`…) ya están en su repo, así que recuperarse es la receta "Cambiar de rama" (§8 y §9). La `<URL-del-repo>` depende de lo que se cierre con coordinación.
+> 🧑‍🏫 **Profesor:** 5 primeros minutos de charla, 5 de clonar (que lo hagan mientras sigues hablando si va rápido). Lo importante de clonar y no hacer `git init` desde cero: las ramas de rescate (`s1-checkpoint`, `s2-start`…) ya están en su repo, así que recuperarse es la receta "Cambiar de rama" (§8 y §9). El repo de alumnos (`academia-api-alumnos`, público) se publica sesión a sesión con `herramientas/repo-alumnos.sh`: hoy solo tiene `s1-start` y `s1-checkpoint`; `s2-start` aparece al terminar esta clase y `git fetch origin` la trae.
 
 ---
 
@@ -1023,7 +1024,7 @@ Traer un solo fichero: `git checkout origin/s2-checkpoint -- ruta/del/fichero`.
 - [ ] Plan B probado en una máquina limpia: `npx prisma dev --name academia --detach` arranca vacía y `migrate dev` no da P3005 (la primera vez descarga: hazlo con buena wifi)
 - [ ] `docker pull postgres:16` hecho en tu portátil (por si hay que pasar la imagen a alguien)
 - [ ] Mensaje previo enviado: Node ≥ 24, Docker, `docker pull postgres:16`, acceso al repo o zip de `s1-start`, extensión Prisma
-- [ ] Decidido con coordinación cómo se distribuye el repo (acceso GitHub o zip por rama en el campus) y la `<URL-del-repo>` de §1
+- [ ] Repo de alumnos publicado (`herramientas/repo-alumnos.sh inicial`) y, tras la clase, `herramientas/repo-alumnos.sh s1`
 - [ ] `ia-review/s1-crud.ia.ts` está en la web como 📋 S1·16 (no hace falta pegarlo en el canal); `CLAVE-PROFESOR.md` (S1) a mano
 - [ ] Confirmado con coordinación si los alumnos han visto TypeScript (ajusta §4)
 - [ ] Confirmado con el profesor del bloque Node: MongoDB con driver nativo o con Mongoose (ajusta §1 y §2)

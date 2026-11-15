@@ -15,14 +15,15 @@ description: Lo que necesitas instalado y cómo conseguir el proyecto
 Trabajamos todo el bloque sobre el mismo proyecto, **AcademIA**. Clónalo una vez el primer día:
 
 ```bash title="📋 Clonar el proyecto"
-git clone URL-DEL-REPO academia-api
+git clone -b s1-start \
+  https://github.com/EmilioCarrion/academia-api-alumnos.git academia-api
 cd academia-api
-git switch -c mi-trabajo origin/s1-start
+git switch -c mi-trabajo
 ```
 
-:::caution[Pendiente]
-La URL del repositorio se publica antes de la primera clase.
-:::
+Sin git: descarga el [zip de s1-start](https://github.com/EmilioCarrion/academia-api-alumnos/archive/refs/heads/s1-start.zip) y, dentro de la carpeta, `git init && git add . && git commit -m "s1-start"` (así no tendrás las ramas de rescate: mejor con git).
+
+Las ramas de cada sesión se publican al terminar la anterior; `git fetch origin` las trae.
 
 Cada sesión tiene ramas de rescate: `sN-start` (inicio) y `sN-checkpoint` (lo hecho en clase justo antes de la práctica). Si te quedas atrás, cada sesión explica la receta «Cambiar de rama».
 

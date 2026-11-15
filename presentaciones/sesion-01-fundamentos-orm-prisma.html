@@ -176,12 +176,13 @@ WHERE "published" = true;</code></pre>
       <section>
         <span class="badge badge-practica">Manos al teclado · 5 min</span><span class="copy-id">📋 S1·01</span>
         <h2>Vuestro punto de partida</h2>
-        <pre><code data-trim data-copia="S1-01" class="language-bash">git clone -b s1-start &lt;URL-del-repo&gt; academia-api
+        <pre><code data-trim data-copia="S1-01" class="language-bash">git clone -b s1-start \
+  https://github.com/EmilioCarrion/academia-api-alumnos.git academia-api
 cd academia-api
 git switch -c mi-trabajo</code></pre>
-        <ul>
+        <ul style="font-size:0.82em">
           <li>Academ<span class="brand-ia">IA</span>, en las 6 sesiones: lo de hoy <strong>no se tira</strong> (y hay ramas de rescate)</li>
-          <li>Sin GitHub: zip de <code>s1-start</code> del campus + <code>git init</code></li>
+          <li>Sin git: zip de <code>s1-start</code> (GitHub → Code → Download ZIP) + <code>git init</code></li>
           <li>Windows: usad <strong>Git Bash</strong> todo el bloque (los comandos usan <code>&amp;&amp;</code>, <code>#</code>, <code>rm</code>)</li>
           <li>Bloques para copiar: <strong>web del curso → Sesión 1 → Chuleta</strong> (cada uno con su 📋 S1·NN)</li>
         </ul>
@@ -197,8 +198,10 @@ git switch -c mi-trabajo</code></pre>
           de Prisma se copia de ahí con su 📋 S1·NN; lo que se teclea a mano
           lo marca la slide con ✍️. Zip: descomprimir como academia-api y
           git init &amp;&amp; git add . &amp;&amp; git commit -m "s1-start".
-          Distribución (GitHub o zip en el campus) y URL: pendiente con
-          coordinación.
+          El repo de alumnos es público y se publica sesión a sesión: hoy
+          solo existen s1-start y s1-checkpoint; s2-start aparece al terminar
+          esta clase (git fetch origin la trae). Las soluciones (sN-end)
+          nunca están antes de su clase.
         </aside>
       </section>
 
@@ -1252,8 +1255,8 @@ main().finally(() => prisma.$disconnect());</code></pre>
           esperado (solo se
           pierden datos de prueba). Quien esté en plan B puede seguir así;
           arreglar Docker solo hace falta para ver la demo de carrera de la
-          S2 en su máquina. Distribución del repo (GitHub o zip en el
-          campus): pendiente con coordinación.
+          S2 en su máquina. Tras la clase: herramientas/repo-alumnos.sh s1
+          publica s1-end y s2-start/s2-checkpoint.
         </aside>
       </section>
 
