@@ -33,7 +33,7 @@ npx wrangler login          # una vez
 npm run build && npx wrangler deploy
 ```
 
-URL actual: https://academia-edem.japon-2027.workers.dev
+URL: https://edem.emiliocarrion.com (dominio propio en `wrangler.jsonc`; workers.dev desactivado)
 
 ## Ritmo de publicación
 
