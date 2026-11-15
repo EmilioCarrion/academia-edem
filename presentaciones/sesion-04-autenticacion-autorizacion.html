@@ -302,20 +302,21 @@ npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma mi
         <span class="badge badge-codigo">Code-along · a mano</span><span class="copy-id">📋 S4·02</span><span class="copy-id">📋 S4·03</span>
         <h2>src/services/password.ts</h2>
         <pre><code data-trim data-copia="S4-02" class="language-bash">npm install argon2   # si npm 11 avisa de "allow-scripts", es inofensivo</code></pre>
-        <pre><code data-trim data-line-numbers data-copia="S4-03" class="language-typescript">// src/services/password.ts
+        <pre><code data-trim data-copia="S4-03" class="language-typescript" style="font-size:0.56em">// src/services/password.ts
 import argon2 from 'argon2';
-
-// Argon2id: recomendación de OWASP (bcrypt, solo legado).
+// ✍️ a mano: hashPassword y verifyPassword</code></pre>
+        <pre><code data-trim data-line-numbers class="language-typescript" style="font-size:0.56em">// Argon2id: recomendación de OWASP (bcrypt, solo legado).
 // argon2.hash genera la sal automáticamente.
 export const hashPassword = (plain: string) =>
   argon2.hash(plain, { type: argon2.argon2id });
 
 export const verifyPassword = (plain: string, hash: string) =>
   argon2.verify(hash, plain);</code></pre>
-        <p style="font-size:0.7em">✍️ A mano: el fichero entero (hash con Argon2id y verify, nunca <code>===</code>) · el <code>npm install</code>, copia 📋 S4·02</p>
+        <p style="font-size:0.7em">✍️ A mano: las dos funciones (hash con Argon2id y verify, nunca <code>===</code>) · el import, de 📋 S4·03 · el <code>npm install</code>, de 📋 S4·02</p>
         <aside class="notes">
           Code-along a mano: ellos teclean contigo password.ts entero (es
-          la idea). Si alguien se queda atrás, 📋 S4·03 en la web. Antes:
+          la idea); 📋 S4·03 trae solo el import. Si alguien se queda atrás:
+          git checkout origin/s4-checkpoint -- src/services/password.ts. Antes:
           npm install argon2 (📋 S4·02).
           Con npm 11 puede aparecer un aviso de que se ha bloqueado el
           install script de argon2. No pasa nada: el paquete (0.45) trae
@@ -527,24 +528,18 @@ const adapter = new PrismaPg({ connectionString: config.DATABASE_URL });</code><
       <section>
         <span class="badge badge-codigo">Code-along</span><span class="copy-id">📋 S4·10</span>
         <h2>src/schemas/auth.schema.ts</h2>
-        <pre><code data-trim data-line-numbers="4" data-copia="S4-10" class="language-typescript" style="font-size:0.64em">// src/schemas/auth.schema.ts
+        <pre><code data-trim data-copia="S4-10" class="language-typescript" style="font-size:0.56em">// src/schemas/auth.schema.ts
 import { z } from 'zod';
-
-// Limpia y DESPUÉS valida: " Ana@X.com " → "ana@x.com" (al revés, 400)
-const email = z.string().trim().toLowerCase().pipe(z.email());
-
+// ✍️ a mano: const email = … (limpia y después valida)
 export const registerSchema = z.object({
   email,
   password: z.string().min(8).max(128), // tope para no hashear megas de texto
   name: z.string().min(2).max(80),
 });
-export const loginSchema = z.object({
-  email,
-  password: z.string().min(1).max(128),
-});
-export type RegisterInput = z.infer&lt;typeof registerSchema&gt;;
-export type LoginInput = z.infer&lt;typeof loginSchema&gt;;</code></pre>
-        <p style="font-size:0.7em">✍️ A mano: la línea <code>const email = …</code> (limpia y después valida) · el resto, copia 📋 S4·10</p>
+// … loginSchema (email y password) y los tipos RegisterInput y LoginInput</code></pre>
+        <pre><code data-trim class="language-typescript" style="font-size:0.56em">// Limpia y DESPUÉS valida: " Ana@X.com " → "ana@x.com" (al revés, 400)
+const email = z.string().trim().toLowerCase().pipe(z.email());</code></pre>
+        <p style="font-size:0.7em">✍️ A mano: la línea <code>const email = …</code>, en el sitio del comentario · el resto, copia 📋 S4·10</p>
         <aside class="notes">
           Copian el fichero de la web y teclean solo la línea del email:
           es la que enseña algo (el orden limpiar → validar).
@@ -1076,28 +1071,28 @@ curl -X POST $API/courses \
       <section>
         <span class="badge badge-codigo">Código</span><span class="copy-id">📋 S4·26</span><span class="copy-id">📋 S4·27</span>
         <h2>El controlador pasa un <code>Actor</code></h2>
-        <pre><code data-trim data-copia="S4-26" class="language-typescript" style="font-size:0.54em">// src/services/courses.service.ts: añade arriba
+        <pre><code data-trim data-copia="S4-26" class="language-typescript" style="font-size:0.5em">// src/services/courses.service.ts: añade arriba
 import type { AuthPayload } from '../middlewares/require-auth.js';
 export type Actor = { id: number; role: AuthPayload['role'] };</code></pre>
-        <pre><code data-trim data-line-numbers="4,7" data-copia="S4-27" class="language-typescript" style="font-size:0.54em; white-space:pre-wrap">// src/controllers/courses.controller.ts (fragmento): imports y actorOf
+        <pre><code data-trim data-copia="S4-27" class="language-typescript" style="font-size:0.5em">// src/controllers/courses.controller.ts: imports (sustituyen a los tuyos) y update
 import { currentUserId } from '../middlewares/require-auth.js';
 import { coursesService, type Actor } from '../services/courses.service.js';
-const actorOf = (req: Request): Actor => ({ id: currentUserId(req), role: req.user!.role });
+// ✍️ a mano: actorOf, debajo de los imports
   update: async (req: Request, res: Response) => {
     const { id } = idParamSchema.parse(req.params);
-    res.status(200).json(await coursesService.updateCourse(id, actorOf(req), req.body));
+    // ✍️ a mano: la respuesta, con actorOf(req)
   },</code></pre>
-        <p style="font-size:0.7em">✍️ A mano (en la práctica): <code>actorOf</code> y <code>actorOf(req)</code> en <code>update</code> · el resto, copia 📋 S4·26 y S4·27</p>
-        <ol class="ol-dense">
-          <li>Servicio: cargar el curso → si no existe, <code>404</code></li>
-          <li>¿Dueño (<code>instructorId === actor.id</code>) o <code>ADMIN</code>? Si no, <code>403</code>; si sí, actualizar / borrar</li>
-        </ol>
+        <pre><code data-trim class="language-typescript" style="font-size:0.5em">// ✍️ a mano, en los dos huecos de 📋 S4·27
+const actorOf = (req: Request): Actor => ({ id: currentUserId(req), role: req.user!.role });
+    res.status(200).json(await coursesService.updateCourse(id, actorOf(req), req.body));</code></pre>
         <aside class="notes">
           src/controllers/courses.controller.ts (fragmento). El Actor es
           lo justo para decidir permisos: id numérico (vía currentUserId)
           y rol. Los tres pasos son lo que implementan en la práctica, para
           updateCourse Y deleteCourse. No proyectes todavía
           getOwnedCourse: se enseña en el cierre, después de la práctica.
+          En el servicio: no existe → 404 · ni dueño ni ADMIN → 403 · si no,
+          actualizar / borrar (está en la slide de la práctica).
         </aside>
       </section>
 

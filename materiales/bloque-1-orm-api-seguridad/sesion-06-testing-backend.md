@@ -418,7 +418,7 @@ Tres detalles que importan:
 
 En cuanto tengáis escrito el primer `it` (el del 403), lanzad `npm test`:
 
-- La primera vez veréis a `migrate deploy` encontrar las 2 migraciones y aplicarlas a `academia_test` — el `globalSetup` ha creado la base de datos de test por vosotros. Y el test, en verde.
+- La primera vez veréis a `migrate deploy` encontrar vuestras migraciones (2 en la rama de referencia; si hicisteis la práctica de la S1, 3) y aplicarlas a `academia_test` — el `globalSetup` ha creado la base de datos de test por vosotros. Y el test, en verde.
 - Ahora **romped la guarda a propósito**: en `.env.test`, cambiad `academia_test` por `academia` y lanzad `npm test` → aborta con *"DATABASE_URL de test no termina en _test"*, sin tocar la DB de desarrollo. Arriba del error veréis también *"No test files found, exiting with code 1"*: ignoradlo, el que cuenta es el de la guarda (ningún test se ha borrado). Restaurad el fichero.
 
 La protección no es "acordarse de tener bien el `.env.test`": el código se niega a hacer daño. Es la idea de la sesión 4 (`config.ts` que falla al arrancar) aplicada al testing.

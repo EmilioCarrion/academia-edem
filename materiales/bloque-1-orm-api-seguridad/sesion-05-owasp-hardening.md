@@ -406,7 +406,7 @@ curl -s "$API/courses?pageSize=1"
 # → …"instructor":{"id":1,"name":"Marta"}}]
 ```
 
-**✓ Hecho cuando:** antes `"password":"$argon2id…"` → después `"instructor":{"id":1,"name":"Marta"}`.
+**✓ Hecho cuando:** antes `"password":"$argon2id…"` → después `"instructor":{"id":…,"name":"Marta"}`, sin `password`. El id de Marta, míralo en el listado: solo vale 1 en una base recién creada (si ejecutaste `crud.ts` en la S1, Marta es la 2).
 
 #### 2/2 · Demuestra que el body no cambia el dueño
 
@@ -465,7 +465,7 @@ HTTP/1.1 200 OK
 {"id":1,"title":"TypeScript desde cero", … "price":"20", … "instructorId":1,"categoryId":2}
 ```
 
-**✓ Hecho cuando:** antes `409` (el campo llega a la base de datos) → después `200` con `"instructorId":1`.
+**✓ Hecho cuando:** antes `409` (el campo llega a la base de datos) → después `200` y `"instructorId"` sigue siendo el id de Marta (míralo en el listado; 1 solo en una base recién creada).
 
 **Lo que acabáis de ver.** Una afirmación típica de los apuntes de seguridad dice *"`z.object()` deja pasar campos inventados"*. Es **falsa**: `z.object()` ya **descarta en silencio** las claves no declaradas, y `validateBody` sustituye `req.body` por el resultado validado; por eso el precio cambia y el dueño no. El peligro real es saltarse el schema (`data: req.body`, como la IA) o pedir expresamente que deje pasar todo (`z.looseObject()`, el antiguo `.passthrough()`). Lo que falta es que el cliente **se entere** de que su `instructorId` se ha ignorado: `z.strictObject()` lo convierte en un `400`. Es una de las dos piezas de la práctica (§7.2).
 

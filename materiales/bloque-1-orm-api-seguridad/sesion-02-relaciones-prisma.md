@@ -132,11 +132,13 @@ Lo que enseña la idea se teclea a mano a la vez que yo: el modelo `Enrollment` 
 
 ### 3.1 `Category` → `Course` (1:N)
 
-En la sesión 1 `Category` existía suelta; ahora la conectamos. Es el mismo patrón que `instructor` de la sesión 1: se copia.
+En la sesión 1 `Category` existía suelta; ahora la conectamos. Es el mismo patrón que `instructor` de la sesión 1: se copia, pero **no se pega entero** (los dos modelos ya existen): en tu `Course` añade las dos líneas de `categoryId`/`category`, y tu `Category` sustitúyela por la de abajo.
 
-<!-- copia S2-02: Category → Course (prisma/schema.prisma) -->
+<!-- copia S2-02: Category → Course: añade 2 líneas a tu Course y sustituye tu Category (prisma/schema.prisma) -->
 
 ```prisma
+// prisma/schema.prisma: NO lo pegues entero. En tu Course, añade las
+// 2 líneas de categoryId/category; tu Category, sustitúyela por esta
 model Course {
   // ...campos de la sesión 1 (title, description, price, published, level, createdAt)
   instructorId Int
@@ -694,6 +696,24 @@ prisma.$on('query', () => { queries++; });
 
 Desde `src/playground` el cliente generado está dos niveles arriba (`../../generated/…`, con `.js`). Es un cliente propio: el `prisma` de `db.ts` no cuenta queries.
 
+Y debajo, la función para medir (pone el contador a 0, ejecuta e imprime cuántas queries y el resultado) y el `main`. También se copia; lo usarás en la práctica:
+
+<!-- copia S2-12: measure y main (sigue en src/playground/list-students.ts) -->
+
+```ts
+// sigue en src/playground/list-students.ts
+async function measure(label: string, fn: () => Promise<unknown>) {
+  queries = 0;
+  const result = await fn();
+  console.log(`${label}: ${queries} queries`, JSON.stringify(result));
+}
+// al final del fichero, como en queries.ts
+async function main() {
+  await measure('IA (bucle)', listStudents); // + una por versión tuya
+}
+main().finally(() => prisma.$disconnect());
+```
+
 `include` **no hace un JOIN**: lanza 2 queries fijas (las filas principales, y luego las relacionadas con `WHERE … IN (...)`), las tenga quien las tenga. Y `_count` resuelve el número en 1.
 
 > 🧑‍🏫 **Profesor:** `n-plus-one.ts` del checkpoint solo trae la versión N+1 (4 queries); puedes ejecutarlo para confirmar el 4, pero el 2 y el 1 lo descubren ellos en la práctica. Pide predicciones: *"¿cuántas queries lanzará `listStudents` con los 3 alumnos del seed? ¿Y con `include`?"* (muchos dirán 1 con un JOIN). Si alguien ha leído sobre `relationLoadStrategy: 'join'`: en Prisma 7 es una *preview feature* (`relationJoins`) y falla si no se activa en el generator; no lo enseñamos como disponible.
@@ -706,7 +726,7 @@ Desde `src/playground` el cliente generado está dos niveles arriba (`../../gene
 
 **¿Vas al día? Sigue en tu rama** y trae solo los ficheros que no has escrito tú (no toca tu `queries.ts` ni tu seed). `n-plus-one.ts` es la ayuda de esta práctica; el servicio de inscripciones y `src/errors.ts` los usa la sesión 3; `race.ts` es la demo del proyector, por si quieres repetirla en casa:
 
-<!-- copia S2-12: traer del checkpoint solo los ficheros que no has escrito (terminal) -->
+<!-- copia S2-13: traer del checkpoint solo los ficheros que no has escrito (terminal) -->
 
 ```bash
 git fetch origin
@@ -715,7 +735,7 @@ git checkout origin/s2-checkpoint -- src/services src/errors.ts src/playground/r
 
 **¿Vas tarde?** La receta "Cambiar de rama" con `origin/s2-checkpoint` (la rama se llama `mi-s2-cp` porque `mi-s2` puede existir ya):
 
-<!-- copia S2-13: receta «Cambiar de rama» a s2-checkpoint (terminal) -->
+<!-- copia S2-14: receta «Cambiar de rama» a s2-checkpoint (terminal) -->
 
 ```bash
 git add -A && git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
@@ -734,25 +754,7 @@ Si vienes de tu propia rama, `migrate dev` **pedirá reset**: es lo esperado (tu
 
 Sobre tu rama, con el seed de hoy cargado.
 
-1. Crea `src/playground/list-students.ts` con el cliente que cuenta queries de §7 (📋 S2·11) y, debajo, esta función para medir (📋 S2·14):
-
-<!-- copia S2-14: measure y main (sigue en src/playground/list-students.ts) -->
-
-   ```ts
-   // sigue en src/playground/list-students.ts
-   async function measure(label: string, fn: () => Promise<unknown>) {
-     queries = 0;
-     const result = await fn();
-     console.log(`${label}: ${queries} queries`, JSON.stringify(result));
-   }
-   // al final del fichero, como en queries.ts
-   async function main() {
-     await measure('IA (bucle)', listStudents); // + una por versión tuya
-   }
-   main().finally(() => prisma.$disconnect());
-   ```
-
-   Ejecuta con `npx tsx src/playground/list-students.ts`.
+1. Crea `src/playground/list-students.ts` con los dos bloques de §7: el cliente que cuenta queries (📋 S2·11) y, debajo, `measure` y `main` (📋 S2·12). Ejecuta con `npx tsx src/playground/list-students.ts`.
 
 2. Copia dentro `listStudents` de la IA (de 📋 S2·10 en la web; si pasaste a `mi-s2-cp`, el fichero `s2-listado-y-aforo.ia.ts` se quedó en tu rama `mi-s2`), usando **este** `prisma`, y mídela.
 3. ✍️ **A mano** (es la práctica): una versión con `include` que devuelva lo mismo (`{ name, enrollments }`); mídela.

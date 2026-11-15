@@ -163,14 +163,20 @@ Con npm 11 puede salir un aviso `npm warn allow-scripts argon2@0.45.2 (install: 
 
 > 🧑‍🏫 **Profesor:** con npm 11 puede aparecer un aviso de que se ha bloqueado el *install script* de `argon2`. No pasa nada: el paquete (0.45) trae binarios precompilados para macOS, Linux y Windows y funciona igual. Compruébalo antes de clase en tu máquina.
 
-✍️ **A mano:** `password.ts` entero (son las dos funciones que enseñan la idea: `hash` con Argon2id y `verify`, que nunca es un `===`).
+De 📋 S4·03 solo viene el import:
 
-<!-- copia S4-03: password.ts completo (src/services/password.ts) -->
+<!-- copia S4-03: password.ts, esqueleto (src/services/password.ts) -->
 
 ```ts
 // src/services/password.ts
 import argon2 from 'argon2';
 
+// ✍️ a mano: hashPassword y verifyPassword
+```
+
+✍️ **A mano, debajo del import:** las dos funciones, que son las que enseñan la idea: `hash` con Argon2id y `verify`, que nunca es un `===`.
+
+```ts
 // Argon2id: recomendación de OWASP (bcrypt, solo legado).
 // argon2.hash genera la sal automáticamente.
 export const hashPassword = (plain: string) =>
@@ -371,16 +377,15 @@ Sin este cambio, el seed (que solo importa `db.ts`) no pasaría por `config.ts` 
 
 ### 5.2 Registro y login
 
-✍️ **A mano:** la línea `const email = …` (limpia y después valida). El resto del schema, cópialo.
+El schema se copia con un hueco:
 
-<!-- copia S4-10: auth.schema.ts completo (src/schemas/auth.schema.ts) -->
+<!-- copia S4-10: auth.schema.ts, esqueleto (src/schemas/auth.schema.ts) -->
 
 ```ts
 // src/schemas/auth.schema.ts
 import { z } from 'zod';
 
-// Limpia y DESPUÉS valida: " Ana@X.com " → "ana@x.com" (al revés, 400)
-const email = z.string().trim().toLowerCase().pipe(z.email());
+// ✍️ a mano: const email = … (limpia y después valida)
 
 export const registerSchema = z.object({
   email,
@@ -395,6 +400,13 @@ export const loginSchema = z.object({
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+```
+
+✍️ **A mano, en el sitio del comentario:** la línea `const email = …`.
+
+```ts
+// Limpia y DESPUÉS valida: " Ana@X.com " → "ana@x.com" (al revés, 400)
+const email = z.string().trim().toLowerCase().pipe(z.email());
 ```
 
 **El orden importa:** primero se limpia (`trim`, `toLowerCase`) y después se valida con `.pipe(z.email())`. Con `z.email().trim()` el email se valida antes de recortar y `" Ana@X.com "` da `400 Invalid email address`. (Zod 4: `z.email()` sustituye al antiguo `z.string().email()`, que está deprecado.)
@@ -822,7 +834,7 @@ token → requireAuth → req.user → actorOf(req) → servicio(…, actor)
 
 ¿Por qué no pasar el `AuthPayload` entero o el usuario de la base? Solo hacen falta `id` y `role`. Con menos datos hay menos acoplamiento, y no hay que ir a la base en cada petición.
 
-El código (lo usarás en la práctica). El tipo y los imports se copian; ✍️ **a mano:** `actorOf` y la llamada con `actorOf(req)` en `update`.
+El código (lo usarás en la práctica). El tipo, los imports y el `update` se copian; ✍️ **a mano:** `actorOf` y la llamada con `actorOf(req)` en `update`.
 
 <!-- copia S4-26: tipo Actor (arriba de src/services/courses.service.ts) -->
 
@@ -832,22 +844,32 @@ import type { AuthPayload } from '../middlewares/require-auth.js';
 export type Actor = { id: number; role: AuthPayload['role'] };
 ```
 
-El import de `coursesService` se sustituye por el de abajo (añade `type Actor`).
+El import de `coursesService` se sustituye por el de abajo (añade `type Actor`); no lo dejes duplicado.
 
-<!-- copia S4-27: imports, actorOf y update (fragmento de src/controllers/courses.controller.ts) -->
+<!-- copia S4-27: imports y update, esqueleto (fragmento de src/controllers/courses.controller.ts) -->
 
 ```ts
-// src/controllers/courses.controller.ts (fragmento): imports y actorOf
+// src/controllers/courses.controller.ts: imports (sustituyen a los tuyos) y update
 import { currentUserId } from '../middlewares/require-auth.js';
+// sustituye tu import de coursesService por este (añade type Actor):
 import { coursesService, type Actor } from '../services/courses.service.js';
 
-const actorOf = (req: Request): Actor => ({ id: currentUserId(req), role: req.user!.role });
+// ✍️ a mano: actorOf, debajo de los imports
 
   // dentro de coursesController, update pasa el actor al servicio:
   update: async (req: Request, res: Response) => {
     const { id } = idParamSchema.parse(req.params);
-    res.status(200).json(await coursesService.updateCourse(id, actorOf(req), req.body));
+    // ✍️ a mano: la respuesta, con actorOf(req)
   },
+```
+
+✍️ **A mano:** `actorOf` debajo de los imports, y la respuesta de `update` en el sitio de su comentario.
+
+```ts
+const actorOf = (req: Request): Actor => ({ id: currentUserId(req), role: req.user!.role });
+
+    // en update:
+    res.status(200).json(await coursesService.updateCourse(id, actorOf(req), req.body));
 ```
 
 Lo que tiene que pasar en el servicio, para `updateCourse` **y** `deleteCourse`:

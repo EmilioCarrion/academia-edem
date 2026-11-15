@@ -292,21 +292,27 @@ export const coursesRepository = {
 };
 ```
 
-El query string hay que validarlo y convertirlo (llega como texto). Escribimos ya el primer schema de Zod; en §5 vemos cómo funciona. ✍️ **A mano:** el `z.object` con los tres `z.coerce` (el import y el tipo, cópialos).
+El query string hay que validarlo y convertirlo (llega como texto). Escribimos ya el primer schema de Zod; en §5 vemos cómo funciona. El esqueleto se copia: el import, el `z.object` vacío y el tipo.
 
-<!-- copia S3-07: course.schema.ts (de momento, solo el del listado) -->
+<!-- copia S3-07: course.schema.ts, esqueleto (de momento, solo el del listado) -->
 
 ```ts
 // src/schemas/course.schema.ts (de momento, solo el del listado)
 import { z } from 'zod';
 
 export const listCoursesQuerySchema = z.object({
-  page: z.coerce.number().int().positive().default(1),
-  pageSize: z.coerce.number().int().positive().max(50).default(10),
-  categoryId: z.coerce.number().int().positive().optional(),
+  // ✍️ a mano: page, pageSize y categoryId, con z.coerce
 });
 
 export type ListCoursesQuery = z.infer<typeof listCoursesQuerySchema>;
+```
+
+✍️ **A mano, dentro del `z.object`:** los tres campos con `z.coerce` (el query string llega como texto).
+
+```ts
+  page: z.coerce.number().int().positive().default(1),
+  pageSize: z.coerce.number().int().positive().max(50).default(10),
+  categoryId: z.coerce.number().int().positive().optional(),
 ```
 
 El servicio traduce `page`/`pageSize` a `skip`/`take`, y no conoce `req` ni `res`:
@@ -343,9 +349,9 @@ import { Router } from 'express';
 
 Regla: lo que solo usas como tipo (`: Request`, `ListCoursesQuery`) va con `import type`. Si olvidas el import del todo, TypeScript usa el `Request` global de `fetch` y verás `Property 'query' does not exist on type 'Request'`.
 
-✍️ **A mano:** el `list` (las dos líneas de dentro: `parse(req.query)` y la respuesta). Los imports y el router, cópialos.
+Los imports, el objeto y la firma del `list` se copian (el router, en el bloque siguiente):
 
-<!-- copia S3-09: courses.controller.ts (de momento, solo list) -->
+<!-- copia S3-09: courses.controller.ts, esqueleto (de momento, solo list) -->
 
 ```ts
 // src/controllers/courses.controller.ts
@@ -357,10 +363,16 @@ import { listCoursesQuerySchema } from '../schemas/course.schema.js';
 // llega solo al errorHandler. No hace falta try/catch ni asyncHandler.
 export const coursesController = {
   list: async (req: Request, res: Response) => {
-    const query = listCoursesQuerySchema.parse(req.query); // ZodError → 400
-    res.status(200).json(await coursesService.listCourses(query));
+    // ✍️ a mano: parse(req.query) y la respuesta
   },
 };
+```
+
+✍️ **A mano, dentro del `list`:** las dos líneas que enseñan la idea — validar el query string y responder.
+
+```ts
+    const query = listCoursesQuerySchema.parse(req.query); // ZodError → 400
+    res.status(200).json(await coursesService.listCourses(query));
 ```
 
 <!-- copia S3-10: courses.routes.ts completo (de momento) -->
@@ -435,23 +447,29 @@ Si alguien manda `price: "gratis"` al crear un curso, o `?page=abc` al listar, P
 
 ### 5.1 El schema de creación y el de params
 
-Completamos `src/schemas/course.schema.ts`. ✍️ **A mano:** `title`, `price` e `instructorId`; el resto de campos, cópialos.
+Completamos `src/schemas/course.schema.ts`. Se copian los campos opcionales:
 
-<!-- copia S3-14: createCourseSchema (añade en course.schema.ts) -->
+<!-- copia S3-14: createCourseSchema, esqueleto (añade en course.schema.ts) -->
 
 ```ts
 // añade en src/schemas/course.schema.ts (el import de z ya está)
 export const createCourseSchema = z.object({
-  title: z.string().min(3).max(120),
+  // ✍️ a mano: title, price e instructorId
   description: z.string().max(2000).optional(),
-  price: z.number().positive(),
   level: z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED']).optional(),
   published: z.boolean().optional(),
   maxSeats: z.number().int().positive().optional(),
   categoryId: z.number().int().positive().optional(),
+});
+```
+
+✍️ **A mano, en el sitio del comentario:** los tres campos obligatorios — un string con límites, un número positivo y un entero.
+
+```ts
+  title: z.string().min(3).max(120),
+  price: z.number().positive(),
   // ⚠ Provisional: en la sesión 4 se toma de req.user
   instructorId: z.number().int().positive(),
-});
 ```
 
 <!-- copia S3-15: idParamSchema y CreateCourseInput (añade en course.schema.ts) -->
@@ -473,15 +491,21 @@ El schema de actualización (`updateCourseSchema`) lo escribís vosotros en la p
 
 ### 5.2 Middleware de validación del body
 
-✍️ **A mano:** el middleware entero (es el patrón de todo middleware de Express: `req`, `res`, `next`); de 📋 S3·16, solo los imports.
+De 📋 S3·16, solo los imports:
 
-<!-- copia S3-16: validate.ts completo -->
+<!-- copia S3-16: validate.ts, esqueleto (solo los imports) -->
 
 ```ts
 // src/middlewares/validate.ts
 import type { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
 
+// ✍️ a mano: el middleware validateBody
+```
+
+✍️ **A mano, debajo de los imports:** el middleware entero (es el patrón de todo middleware de Express: `req`, `res`, `next`).
+
+```ts
 // Valida y sustituye req.body. (En Express 5 req.query es de solo lectura:
 // query y params se validan con schema.parse() dentro del controlador.)
 export const validateBody = (schema: z.ZodType) =>
@@ -595,9 +619,9 @@ export class ForbiddenError extends AppError {
 
 ### 6.4 Middleware final de errores
 
-✍️ **A mano:** los `if` (`AppError`, `ZodError`, JSON mal formado), el `switch` de Prisma y el `500` final. Los imports y la firma de la función, cópialos de 📋 S3·19.
+Los imports y la firma de la función se copian de 📋 S3·19:
 
-<!-- copia S3-19: error-handler.ts completo -->
+<!-- copia S3-19: error-handler.ts, esqueleto (imports y firma) -->
 
 ```ts
 // src/middlewares/error-handler.ts
@@ -611,6 +635,13 @@ import { AppError } from '../errors/app-error.js';
 export function errorHandler(
   err: unknown, req: Request, res: Response, _next: NextFunction,
 ) {
+  // ✍️ a mano: los if, el switch de Prisma y el 500 final
+}
+```
+
+✍️ **A mano, dentro de la función:** los `if` (`AppError`, `ZodError`, JSON mal formado), el `switch` de Prisma y el `500` final.
+
+```ts
   if (err instanceof AppError) {
     return res.status(err.statusCode).json({ error: err.message });
   }
@@ -634,7 +665,6 @@ export function errorHandler(
   }
   console.error(err); // en producción: un logger de verdad
   return res.status(500).json({ error: 'Internal server error' });
-}
 ```
 
 Y en `src/app.ts`, como **último** `app.use()`, después de todas las rutas:

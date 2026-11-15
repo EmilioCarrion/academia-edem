@@ -133,7 +133,7 @@
            ARRANQUE COMÚN (sin separador: se entra directamente)
            ================================================================ -->
       <section>
-        <span class="badge badge-practica">Ahora vosotros</span><span class="copy-id">📋 S6·01</span>
+        <span class="badge badge-practica">Ahora vosotros</span><span class="copy-id">📋 S6·01</span><span class="copy-id">📋 S6·02</span>
         <h2>Sigue en tu rama · receta «Cambiar de rama»</h2>
         <p class="done-criteria">Bloques para copiar: web del curso → Sesión 6 → Chuleta (📋) · a mano (✍️) solo 4 tests</p>
         <ul style="font-size:0.68em">
@@ -147,7 +147,7 @@ npx prisma generate
 npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma migrate reset y npm run seed</code></pre>
         <ul style="font-size:0.68em">
           <li>Antes: <code>docker compose up -d</code> (sin Docker: <code>npx prisma dev</code>) · <strong>Windows: Git Bash (no PowerShell)</strong></li>
-          <li>¿Muy tarde? Al checkpoint (comentario de la línea 3), luego <code>cp .env.test.example .env.test</code> y <code>npm test</code> → 3 ficheros, 14 tests</li>
+          <li>¿Muy tarde? Al checkpoint con 📋 S6·02 (receta + <code>cp .env.test.example .env.test</code> + <code>npm test</code>) → 3 ficheros, 14 tests</li>
         </ul>
         <aside class="notes">
           15 min (10 de manos a la obra). Empieza recuperando literalmente la
@@ -604,7 +604,7 @@ describe('coursesService.updateCourse', () => {
         <span class="badge badge-practica">Ahora vosotros</span>
         <h2>Primer npm test: globalSetup y guarda</h2>
         <ol>
-          <li><code>npm test</code> → <code>migrate deploy</code> aplica las 2 migraciones a <code>academia_test</code>; el test del 403, en verde</li>
+          <li><code>npm test</code> → <code>migrate deploy</code> aplica tus migraciones a <code>academia_test</code> (2 en la rama de referencia); el test del 403, en verde</li>
           <li>En <code>.env.test</code>, cambiad <code>academia_test</code> por <code>academia</code> y lanzad <code>npm test</code></li>
           <li>Aborta: «DATABASE_URL de test no termina en _test». Arriba sale también «No test files found»: ignoradlo, el error que cuenta es el de la guarda. Restaurad el fichero</li>
           <li>Seguid: 404 y ADMIN se copian (📋 S6·14 y S6·15); el del dueño, a mano</li>
@@ -1090,7 +1090,7 @@ echo "coverage" &gt;&gt; .gitignore      # que no acabe en git</code></pre>
       <section class="slide-section">
         <span class="section-number">06</span>
         <h2>Práctica final: auditar una suite generada por IA</h2>
-        <p>¿Suite en rojo? Receta de la slide 5 con <code>git switch -c mi-s6-cp origin/s6-checkpoint</code> (📋 S6·23), luego <code>cp .env.test.example .env.test</code> y <code>npm test</code></p>
+        <p>¿Suite en rojo? Al checkpoint con 📋 S6·02 (receta + <code>cp .env.test.example .env.test</code> + <code>npm test</code>); la línea suelta del <code>git switch</code>, en 📋 S6·23</p>
         <aside class="notes">
           45 min (≈35 de trabajo + 10 de puesta en común). El fichero
           ia-review/s6-tests.ia.test.ts (no está en ninguna rama del repo)

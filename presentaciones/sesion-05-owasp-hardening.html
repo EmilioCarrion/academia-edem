@@ -606,7 +606,7 @@ include: {
 # → …"instructor":{"id":1,"name":"Marta"}}]</code></pre>
           </div>
         </div>
-        <p class="done-criteria">✓ Hecho cuando: antes <code>"password":"$argon2id…"</code> → después <code>"instructor":{"id":1,"name":"Marta"}</code></p>
+        <p class="done-criteria">✓ Hecho cuando: antes <code>"password":"$argon2id…"</code> → después <code>"instructor":{"id":…,"name":"Marta"}</code> (el id de Marta: míralo en el listado)</p>
         <aside class="notes">
           Es la defensa de la slide «API3 (2/2): excessive data exposure».
           Salidas reales de un clon de origin/s5-start. Paso 0 a propósito:
@@ -656,7 +656,7 @@ coursesRouter.patch('/:id', requireAuth,
             <p style="font-size:0.45em; margin:2px 0 0"><code>z.object</code> descarta <code>instructorId</code> <strong>en silencio</strong>: el precio cambia, el dueño no. Que sea visible (<code>400</code>) con <code>z.strictObject</code>: la práctica</p>
           </div>
         </div>
-        <p class="done-criteria">✓ Hecho cuando: antes <code>409</code> (el campo llega a la BD) → después <code>200</code> con <code>"instructorId":1</code></p>
+        <p class="done-criteria">✓ Hecho cuando: antes <code>409</code> (el campo llega a la BD) → después <code>200</code>, con el <code>"instructorId"</code> de Marta</p>
         <aside class="notes">
           El ataque de la slide «API3 (1/2): mass assignment», contra su
           propia API. Salidas reales (clon de origin/s5-start). Quitar

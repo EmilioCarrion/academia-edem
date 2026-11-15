@@ -245,11 +245,12 @@ npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma mi
       <section>
         <span class="badge badge-codigo">Código · copia y lee conmigo</span><span class="copy-id">📋 S2·02</span>
         <h2>Category → Course</h2>
-        <pre><code data-copia="S2-02" data-trim class="language-prisma" style="font-size:0.56em">model Course {
+        <pre><code data-copia="S2-02" data-trim class="language-prisma" style="font-size:0.56em">// prisma/schema.prisma: NO lo pegues entero. En tu Course, añade las
+// 2 líneas de categoryId/category; tu Category, sustitúyela por esta
+model Course {
   // ...campos de la sesión 1 (title, description, price, published, level, createdAt)
   instructorId Int
   instructor   User @relation(fields: [instructorId], references: [id])
-
 
   categoryId Int?
   category   Category? @relation(fields: [categoryId], references: [id])
@@ -1040,9 +1041,9 @@ prisma.$on('query', () => { queries++; });</code></pre>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código · copia y lee conmigo</span><span class="copy-id">📋 S2·14</span>
+        <span class="badge badge-codigo">Código · copia y lee conmigo</span><span class="copy-id">📋 S2·12</span>
         <h2>Medir una función</h2>
-        <pre><code data-copia="S2-14" data-trim class="language-typescript" style="font-size:0.62em">// sigue en src/playground/list-students.ts
+        <pre><code data-copia="S2-12" data-trim class="language-typescript" style="font-size:0.62em">// sigue en src/playground/list-students.ts
 async function measure(label: string, fn: () => Promise&lt;unknown&gt;) {
   queries = 0;
   const result = await fn();
@@ -1063,13 +1064,13 @@ main().finally(() => prisma.$disconnect());</code></pre>
       </section>
 
       <section class="slide-demo">
-        <span class="badge badge-demo">Antes de la práctica</span><span class="copy-id">📋 S2·12</span><span class="copy-id">📋 S2·13</span>
+        <span class="badge badge-demo">Antes de la práctica</span><span class="copy-id">📋 S2·13</span><span class="copy-id">📋 S2·14</span>
         <h2>Punto de control: <code>s2-checkpoint</code></h2>
         <p style="font-size:0.85em">¿Vas al día? Sigue en tu rama y trae solo lo que no has escrito tú (el servicio de inscripciones y <code>errors.ts</code> los usa la sesión 3):</p>
-        <pre><code data-copia="S2-12" data-trim class="language-bash" style="font-size:0.54em; white-space:pre-wrap">git fetch origin
+        <pre><code data-copia="S2-13" data-trim class="language-bash" style="font-size:0.54em; white-space:pre-wrap">git fetch origin
 git checkout origin/s2-checkpoint -- src/services src/errors.ts src/playground/race.ts src/playground/n-plus-one.ts</code></pre>
         <p style="font-size:0.85em">¿Vas tarde? Receta «Cambiar de rama» al checkpoint y, al final, <code>npm run seed</code>:</p>
-        <pre><code data-copia="S2-13" data-trim class="language-bash" style="font-size:0.54em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
+        <pre><code data-copia="S2-14" data-trim class="language-bash" style="font-size:0.54em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
 git fetch origin
 git switch -c mi-s2-cp origin/s2-checkpoint     # mi-s2 ya existe: otro nombre
 npm install
@@ -1094,7 +1095,7 @@ npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma mi
         <span class="badge badge-practica">Práctica · 30 min</span>
         <h2>Mide y arregla <code>listStudents</code></h2>
         <ol>
-          <li>Crea <code>src/playground/list-students.ts</code>: copia 📋 S2·11 (el cliente que cuenta) y 📋 S2·14 (<code>measure</code>) de la web</li>
+          <li>Crea <code>src/playground/list-students.ts</code>: copia 📋 S2·11 (el cliente que cuenta) y 📋 S2·12 (<code>measure</code>) de la web</li>
           <li>Copia <code>listStudents</code> de la IA (📋 S2·10) con <strong>este</strong> <code>prisma</code> y mídela</li>
           <li>✍️ A mano: reescríbela con <code>include</code> y con <code>_count</code>, devolviendo lo mismo</li>
           <li>Extra: crea un cuarto alumno, mide las tres y bórralo (el seed no lo borra)</li>
