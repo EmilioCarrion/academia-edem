@@ -137,7 +137,7 @@ Primero los conceptos (20 min), después la auditoría del código de IA (15 min
 
 ### 2.1 Las diez categorías: el mapa
 
-OWASP mantiene un ranking de las vulnerabilidades más críticas específicamente en APIs (distinto del OWASP Top 10 "web" general). La edición vigente sigue siendo la **2023**:
+OWASP mantiene un ranking de las vulnerabilidades más críticas específicamente en APIs (distinto del OWASP Top 10 "web" general). La edición vigente sigue siendo la **2023** (no hay edición posterior del de APIs). No confundir con el **OWASP Top 10 web**, cuya edición vigente es la **2025**: ahí BOLA cae dentro de *A01 Broken Access Control*, la inyección es *A05 Injection* y el paquete equivocado que sugiere la IA encaja en la categoría nueva *A03 Software Supply Chain Failures*.
 
 | # | Categoría | En una frase |
 |---|---|---|
@@ -352,7 +352,7 @@ Las dos caras de §2.3, en vuestra API. Primero la **excessive data exposure**; 
 
 El mismo patrón que en §2: qué es, cómo se ataca, cómo se defiende.
 
-**Qué es.** El input del usuario acaba **dentro** del SQL y cambia la consulta. En el API Top 10 2023 no tiene número propio (cae en los fallos generales; en la edición de 2019 era API8); el OWASP Top 10 general (web) sí la mantiene como categoría propia (*Injection*).
+**Qué es.** El input del usuario acaba **dentro** del SQL y cambia la consulta. En el API Top 10 2023 no tiene número propio (cae en los fallos generales; en la edición de 2019 era API8); el OWASP Top 10 general (web), cuya edición vigente es la **2025**, sí la mantiene como categoría propia (*A05:2025 Injection*).
 
 **Cómo se ataca.** La búsqueda de la IA (§2.6) mete `q` dentro del string. Con `q = ' OR '1'='1`, la consulta queda así:
 
