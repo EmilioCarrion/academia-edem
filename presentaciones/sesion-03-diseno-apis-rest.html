@@ -152,20 +152,20 @@
 
       <section>
         <span class="badge badge-codigo">Código</span>
-        <h2>¿Llegas con el proyecto roto?</h2>
-        <pre><code data-trim class="language-bash">git checkout s3-start
-npx prisma migrate reset --force
+        <h2>¿Llegas con el proyecto roto? Cambiar de rama</h2>
+        <pre><code data-trim class="language-bash" style="font-size:0.62em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
+git fetch origin
+git switch -c mi-s3 origin/s3-start   # checkpoint: mi-s3-cp origin/s3-checkpoint
+npm install
 npx prisma generate
-npx tsx src/seed-manual.ts</code></pre>
-        <ul>
-          <li>Trabajáis en vuestro clon de <code>academia-api</code>, en vuestra rama</li>
-          <li>Antes de la práctica, todos pasamos al punto de control <code>s3-checkpoint</code></li>
-        </ul>
+npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed</code></pre>
+        <p>Las ramas del curso solo existen como <code>origin/…</code> (por eso el <code>fetch</code>) · Un solo fichero: <code>git checkout origin/s3-checkpoint -- ruta/del/fichero</code></p>
         <aside class="notes">
-          En s3-start aún no existe "npm run seed" (lo añadimos hoy en
-          package.json), por eso se lanza el seed con tsx. El reparto del
-          repo (GitHub o zip) está pendiente: ajusta esta slide cuando se
-          decida.
+          Receta única "Cambiar de rama", la misma en todas las sesiones.
+          Quien llega bien de la S2 sigue en su rama y no necesita nada. El
+          seed es npm run seed (existe desde la S1). Windows PowerShell 5.1:
+          no tiene &&; que separen el primer comando en dos líneas (ver la
+          chuleta de curl y terminal antes de la primera demo).
         </aside>
       </section>
 
@@ -318,7 +318,12 @@ PATCH  /api/v1/courses/:id              → práctica
 DELETE /api/v1/courses/:id              → práctica
 POST   /api/v1/courses/:id/enrollments  → ya hecho
 GET    /api/v1/users/:id/enrollments    → ya hecho</code></pre>
+        <p><strong>Pregunta:</strong> ¿cómo listaríais los cursos de un instructor concreto?</p>
         <aside class="notes">
+          Pregunta del final: deja que propongan /courses?instructorId=5
+          (filtro por query param) vs /instructors/5/courses (también
+          válido). Ambas son defendibles: el objetivo es que argumenten el
+          trade-off, no que memoricen "la" respuesta.
           Diseño participativo (pizarra) con el modelo de las sesiones 1-2:
           no pongas esta slide hasta que lo hayan propuesto ellos.
           GET /courses: cursos publicados, filtro categoryId, paginación
@@ -329,19 +334,6 @@ GET    /api/v1/users/:id/enrollments    → ya hecho</code></pre>
           (/courses/:id/enrollments, no /courses/:id/enrollments/:id/course).
           GET /courses/:id/enrollments se diseña pero no se implementa (extra
           opcional para quien acabe la práctica).
-        </aside>
-      </section>
-
-      <section class="slide-question">
-        <span class="badge badge-pregunta">Pregunta</span>
-        <p class="question-text">
-          ¿Cómo listaríais los cursos de un instructor concreto?
-        </p>
-        <aside class="notes">
-          Deja que propongan /courses?instructorId=5 (filtro por query param)
-          vs /instructors/5/courses (también válido). Ambas son defendibles —
-          el objetivo es que argumenten el trade-off, no que memoricen "la"
-          respuesta.
         </aside>
       </section>
 
@@ -434,14 +426,17 @@ GET    /api/v1/users/:id/enrollments    → ya hecho</code></pre>
         <h2>Instalación + scripts</h2>
         <pre><code data-trim class="language-bash">npm install express zod
 npm install -D @types/express</code></pre>
-        <pre><code data-trim class="language-json">"dev": "tsx watch src/server.ts",
-"start": "tsx src/server.ts",
-"seed": "tsx src/seed-manual.ts",</code></pre>
+        <p>En <code>package.json</code>, añade estas dos líneas al principio de <code>"scripts"</code> (con su coma; <code>"seed"</code> ya lo tienes de la sesión 1):</p>
+        <pre><code data-trim class="language-json">"scripts": {
+  "dev": "tsx watch src/server.ts",
+  "start": "tsx src/server.ts",
+  "db:up": "docker compose up -d",
+  …</code></pre>
         <aside class="notes">
           Hoy npm install express instala Express 5 (5.3): comprobadlo con
-          npm ls express. tsx ya lo tenéis de la sesión 1. Los tres scripts
-          van dentro de "scripts" en package.json; "seed" es nuevo (hasta
-          ahora lanzabais npx tsx src/seed-manual.ts).
+          npm ls express. tsx ya lo tenéis de la sesión 1. Solo se añaden dev
+          y start; seed existe desde la sesión 1 (no lo dupliquéis: npm no se
+          queja de una clave repetida y luego no sabéis cuál vale).
         </aside>
       </section>
 
@@ -510,56 +505,153 @@ export const coursesRepository = {
 
       <section>
         <span class="badge badge-codigo">Código</span>
-        <h2><code>src/schemas/course.schema.ts</code> + service</h2>
-        <pre><code data-trim data-line-numbers="1-5|6-7|9-14" class="language-typescript">export const listCoursesQuerySchema = z.object({
+        <h2><code>src/schemas/course.schema.ts</code></h2>
+        <pre><code data-trim data-line-numbers="2-7|8" class="language-typescript">// src/schemas/course.schema.ts (de momento, solo el del listado)
+import { z } from 'zod';
+
+export const listCoursesQuerySchema = z.object({
   page: z.coerce.number().int().positive().default(1),
   pageSize: z.coerce.number().int().positive().max(50).default(10),
   categoryId: z.coerce.number().int().positive().optional(),
 });
-export type ListCoursesQuery =
-  z.infer&lt;typeof listCoursesQuerySchema&gt;;
-// src/services/courses.service.ts
+export type ListCoursesQuery = z.infer&lt;typeof listCoursesQuerySchema&gt;;</code></pre>
+        <p>El query string llega como texto: hay que validarlo y convertirlo. Cómo funciona Zod, en la sección 04.</p>
+        <aside class="notes">
+          Escribimos ya el primer schema de Zod; .max(50) es el tope de
+          pageSize. ListCoursesQuery es un tipo que sale del schema: lo usa
+          el service en la slide siguiente.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2><code>src/services/courses.service.ts</code></h2>
+        <pre><code data-trim data-line-numbers="2-3|5-9" class="language-typescript">// src/services/courses.service.ts
+import { coursesRepository } from '../repositories/courses.repository.js';
+import type { ListCoursesQuery } from '../schemas/course.schema.js';
+
 export const coursesService = {
   listCourses: ({ page, pageSize, categoryId }: ListCoursesQuery) =>
     coursesRepository.findMany({
       skip: (page - 1) * pageSize, take: pageSize, categoryId,
     }),
 };</code></pre>
+        <p>Traduce <code>page</code>/<code>pageSize</code> a <code>skip</code>/<code>take</code>. No conoce <code>req</code> ni <code>res</code>.</p>
         <aside class="notes">
-          El query string llega como texto: hay que validarlo y convertirlo.
-          Escribimos ya el primer schema de Zod; cómo funciona lo vemos en la
-          sección 04 (.max(50) es el tope de pageSize). El service traduce
-          page/pageSize a skip/take; ninguno de los dos conoce req/res.
-          Imports: z de 'zod'; coursesRepository y el tipo ListCoursesQuery
-          en el service.
+          Fíjate en el import type de ListCoursesQuery: es solo un tipo. La
+          slide siguiente explica por qué, justo antes del controlador, que
+          es donde más falla (Request y Response).
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">Trampa TypeScript + ESM</span>
+        <h2>Los tipos se importan con <code>import type</code></h2>
+        <div class="compare-grid compare-2">
+          <div class="callout callout-bad">
+            <p class="callout-label">✗ El servidor no arranca</p>
+            <pre><code data-trim class="language-typescript" style="font-size:0.62em; white-space:pre-wrap">import { Request, Response }
+  from 'express';
+// SyntaxError: … does not provide
+// an export named 'Request'</code></pre>
+          </div>
+          <div class="callout callout-good">
+            <p class="callout-label">✓ Tipo con type, valor sin él</p>
+            <pre><code data-trim class="language-typescript" style="font-size:0.62em; white-space:pre-wrap">import type { Request, Response }
+  from 'express';
+import { Router } from 'express';</code></pre>
+          </div>
+        </div>
+        <ul>
+          <li>Con <code>"verbatimModuleSyntax": true</code> y ESM, el import llega tal cual al JS que se ejecuta</li>
+          <li><code>Request</code>, <code>Response</code>, <code>ListCoursesQuery</code> solo existen para TypeScript: en runtime no hay nada que importar → <code>import type</code></li>
+        </ul>
+        <aside class="notes">
+          tsc lo avisa con TS1484 ("'Request' is a type and must be imported
+          using a type-only import"), pero tsx no comprueba tipos: arranca,
+          revienta con el SyntaxError y el alumno no entiende nada. Y si
+          olvidan el import del todo, TS usa el Request global de fetch:
+          "Property 'query' does not exist on type 'Request'". El
+          autocompletado del editor y la IA suelen escribir el import sin
+          type: es el primer error del live-coding si no lo cuentas.
         </aside>
       </section>
 
       <section>
         <span class="badge badge-codigo">Código</span>
         <h2>Controller + router de <code>GET /courses</code></h2>
-        <pre><code data-trim data-line-numbers="5|10" class="language-typescript">// src/controllers/courses.controller.ts
+        <pre><code data-trim data-line-numbers="2-4|7|12-13" class="language-typescript">// src/controllers/courses.controller.ts
+import type { Request, Response } from 'express';
+import { coursesService } from '../services/courses.service.js';
+import { listCoursesQuerySchema } from '../schemas/course.schema.js';
 export const coursesController = {
   list: async (req: Request, res: Response) => {
-    // ZodError → 400
-    const query = listCoursesQuerySchema.parse(req.query);
+    const query = listCoursesQuerySchema.parse(req.query); // ZodError → 400
     res.status(200).json(await coursesService.listCourses(query));
   },
 };
 // src/routes/courses.routes.ts
+import { Router } from 'express';
+import { coursesController } from '../controllers/courses.controller.js';
 export const coursesRouter = Router();
 coursesRouter.get('/', coursesController.list);</code></pre>
         <aside class="notes">
           Encima de coursesController dejamos el comentario del repo:
           "Express 5: si un handler async lanza, el error llega solo al
-          errorHandler" — lo explicamos en la sección 05. Imports: Request y
-          Response con import type de 'express'; Router de 'express'.
+          errorHandler" — lo explicamos en la sección 05 (está en el doc §4.4).
+          Request y Response con import type; Router es un valor (una
+          función), import normal.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Chuleta 1/2</span>
+        <h2>curl en macOS, Linux y Git Bash</h2>
+        <pre><code data-trim class="language-bash">API=http://localhost:3000/api/v1          # guarda un valor; $API lo usa
+curl -i "$API/courses?page=abc"           # -i: status y cabeceras
+curl -X POST "$API/courses/1/enrollments" \
+  -H "Content-Type: application/json" \
+  -d '{"userId":1}'                       # -X método, -H cabecera, -d body
+curl -s -o /dev/null -w "%{http_code}\n" "$API/courses"   # solo el código
+curl -s -D - -o /dev/null "$API/courses"  # solo las cabeceras</code></pre>
+        <ol class="ol-dense">
+          <li><code>-s</code> sin barra de progreso · <code>-o</code> manda el body a un fichero (<code>/dev/null</code>: tirarlo) · <code>-w</code> imprime algo al acabar · <code>-D -</code> vuelca las cabeceras a la pantalla</li>
+          <li>Los ids de curso cambian con cada seed: míralos en <code>GET /courses</code></li>
+        </ol>
+        <aside class="notes">
+          Un minuto, antes de la primera demo. Quien esté en Windows puede
+          usar Git Bash y copiar esto tal cual; si no, la slide siguiente.
+          El 1 del ejemplo es orientativo.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Chuleta 2/2</span>
+        <h2>curl en Windows PowerShell + los checks</h2>
+        <pre><code data-trim class="language-powershell">$API = "http://localhost:3000/api/v1"
+curl.exe -i "$API/courses?page=abc"
+curl.exe -X POST "$API/courses/1/enrollments" `
+  -H "Content-Type: application/json" -d '{\"userId\":1}'
+curl.exe -s -o NUL -w "%{http_code}`n" "$API/courses"</code></pre>
+        <ol class="ol-dense">
+          <li><code>curl.exe</code>, no <code>curl</code> (en PowerShell 5.1 es <code>Invoke-WebRequest</code>) · el JSON con <code>\"</code> (en PowerShell 7 vale <code>'{"userId":1}'</code>) · sin <code>&amp;&amp;</code>: usa <code>;</code> o dos líneas</li>
+          <li>Los checks leen la variable <code>API</code> (por defecto el 3000). Otro puerto: <code>API=http://localhost:3001/api/v1 npx tsx checks/s3.ts</code> · PowerShell: <code>$env:API="http://localhost:3001/api/v1"; npx tsx checks/s3.ts</code></li>
+        </ol>
+        <aside class="notes">
+          En PowerShell 5.1, curl es un alias de Invoke-WebRequest: con un
+          400 o 404 lanza una excepción en vez de enseñar el JSON. Sin el
+          escape \", PowerShell 5.1 quita las comillas y la API responde
+          400 "Malformed JSON".
         </aside>
       </section>
 
       <section class="slide-demo">
         <span class="badge badge-demo">Demo en vivo</span>
         <h2>npm run dev + curl, y luego <code>?page=abc</code> → 500</h2>
+        <pre><code data-trim class="language-bash">npm run dev                     # terminal 1: déjala abierta
+# terminal 2 (en PowerShell, curl.exe)
+curl "http://localhost:3000/api/v1/courses?page=1&amp;pageSize=5"
+curl -i "http://localhost:3000/api/v1/courses?page=abc"   # → 500</code></pre>
         <aside class="notes">
           curl "http://localhost:3000/api/v1/courses?page=1&amp;pageSize=5".
           Que todo el mundo vea la respuesta JSON en su terminal antes del
@@ -591,7 +683,7 @@ coursesRouter.get('/', coursesController.list);</code></pre>
       <section>
         <span class="badge badge-codigo">Código</span>
         <h2><code>createCourseSchema</code></h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// src/schemas/course.schema.ts
+        <pre><code data-trim data-line-numbers class="language-typescript">// añade en src/schemas/course.schema.ts (el import de z ya está)
 export const createCourseSchema = z.object({
   title: z.string().min(3).max(120),
   description: z.string().max(2000).optional(),
@@ -618,7 +710,8 @@ export const createCourseSchema = z.object({
       <section>
         <span class="badge badge-codigo">Código</span>
         <h2>Params, tipos y lo que hacen</h2>
-        <pre><code data-trim class="language-typescript">export const idParamSchema = z.object({
+        <pre><code data-trim class="language-typescript">// añade en src/schemas/course.schema.ts
+export const idParamSchema = z.object({
   id: z.coerce.number().int().positive(),
 });
 export type CreateCourseInput = z.infer&lt;typeof createCourseSchema&gt;;</code></pre>
@@ -636,7 +729,9 @@ export type CreateCourseInput = z.infer&lt;typeof createCourseSchema&gt;;</code>
       <section>
         <span class="badge badge-codigo">Código</span>
         <h2>Middleware <code>validateBody</code></h2>
-        <pre><code data-trim data-line-numbers="4|5-10|12" class="language-typescript">// src/middlewares/validate.ts
+        <pre><code data-trim data-line-numbers="2-3|6|7-13|14" class="language-typescript">// src/middlewares/validate.ts
+import type { NextFunction, Request, Response } from 'express';
+import { z } from 'zod';
 export const validateBody = (schema: z.ZodType) =>
   (req: Request, res: Response, next: NextFunction) => {
     const result = schema.safeParse(req.body);
@@ -752,7 +847,7 @@ export const create = async (req: Request, res: Response) => {
       <section>
         <span class="badge badge-codigo">Código</span>
         <h2>Clases de error de dominio</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// src/errors/app-error.ts
+        <pre><code data-trim data-line-numbers class="language-typescript" style="font-size:0.7em">// src/errors/app-error.ts
 export class AppError extends Error {
   constructor(public readonly statusCode: number, message: string) {
     super(message);
@@ -765,6 +860,10 @@ export class NotFoundError extends AppError {
 export class ConflictError extends AppError {
   constructor(message: string) { super(409, message); }
 }</code></pre>
+        <ol class="ol-dense">
+          <li>Es tu <code>src/errors.ts</code> de la S2, movido: <code>mkdir src/errors</code> y <code>git mv src/errors.ts src/errors/app-error.ts</code></li>
+          <li>En <code>enrollments.service.ts</code>: import de <code>'../errors/app-error.js'</code> y <code>new NotFoundError('Course')</code></li>
+        </ol>
         <aside class="notes">
           Errores de dominio con su código HTTP; el errorHandler los traduce
           a respuestas. En el repo también están UnauthorizedError y
@@ -779,24 +878,29 @@ export class ConflictError extends AppError {
       <section>
         <span class="badge badge-codigo">Código</span>
         <h2>Middleware <code>errorHandler</code> (1/2)</h2>
-        <pre><code data-trim data-line-numbers="3-5|6-8|10-14" class="language-typescript">// Middleware de error: Express lo reconoce por tener 4 parámetros.
-// Siempre el último app.use().
+        <pre><code data-trim data-line-numbers="2-5|6-8|9-11|12-16" class="language-typescript">// src/middlewares/error-handler.ts
+import type { NextFunction, Request, Response } from 'express';
+import { z } from 'zod';
+import { Prisma } from '../../generated/prisma/client.js'; // no de '@prisma/client'
+import { AppError } from '../errors/app-error.js';
 export function errorHandler(
   err: unknown, req: Request, res: Response, _next: NextFunction,
 ) {
   if (err instanceof AppError) {
     return res.status(err.statusCode).json({ error: err.message });
   }
-
   if (err instanceof z.ZodError) {
     return res.status(400).json({
       error: 'Validation failed', details: z.flattenError(err),
     });
   }</code></pre>
+        <p><strong>4 parámetros</strong> = middleware de error (por eso <code>_next</code>)</p>
         <aside class="notes">
-          Fichero: src/middlewares/error-handler.ts. Por eso _next está
-          aunque no se use: sin el cuarto parámetro Express no lo trata como
-          middleware de error. El ZodError responde con el mismo formato que
+          Sin el cuarto parámetro Express no lo trata como middleware de
+          error. Prisma se importa del cliente generado: con
+          '@prisma/client' el servidor no arranca ("does not provide an
+          export named 'Prisma'") y el autocompletado o la IA os lo van a
+          sugerir. El ZodError responde con el mismo formato que
           validateBody. Son 33 líneas: quien vaya justo, que lo copie del
           documento y se centre en entenderlo.
         </aside>
@@ -805,29 +909,27 @@ export function errorHandler(
       <section>
         <span class="badge badge-codigo">Código</span>
         <h2>Middleware <code>errorHandler</code> (2/2)</h2>
-        <pre><code data-trim data-line-numbers="1-4|5-11|12-13" class="language-typescript">  // JSON mal formado en el body (lo lanza express.json())
+        <pre><code data-trim data-line-numbers="1-4|5-12|13-14" class="language-typescript">  // JSON mal formado en el body (lo lanza express.json())
   if ((err as { type?: string }).type === 'entity.parse.failed') {
     return res.status(400).json({ error: 'Malformed JSON' });
   }
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
     switch (err.code) {
-      case 'P2002': return res.status(409).json({ error: '…' });
-      case 'P2025': return res.status(404).json({ error: '…' });
-      case 'P2003': return res.status(409).json({ error: '…' });
+      case 'P2002': return res.status(409).json({ error: 'Resource already exists' });
+      case 'P2025': return res.status(404).json({ error: 'Resource not found' });
+      case 'P2003': return res.status(409).json({ error:
+        'Foreign key constraint failed (related resource missing or still referenced)' });
     }
   }
   console.error(err); // en producción: un logger de verdad
   return res.status(500).json({ error: 'Internal server error' });
 }</code></pre>
         <aside class="notes">
-          Mensajes reales: P2002 'Resource already exists'; P2025 'Resource
-          not found'; P2003 'Foreign key constraint failed (related resource
-          missing or still referenced)'. Prisma se importa del cliente
-          generado (generated/prisma/client.js), no de @prisma/client
-          (Prisma 7). Con el driver adapter @prisma/adapter-pg estos errores
-          siguen llegando como PrismaClientKnownRequestError con su código
-          (comprobado). Y en app.ts, como último app.use(), después de todas
-          las rutas: app.use(errorHandler).
+          Prisma se importa del cliente generado (generated/prisma/client.js),
+          no de @prisma/client (Prisma 7). Con el driver adapter
+          @prisma/adapter-pg estos errores siguen llegando como
+          PrismaClientKnownRequestError con su código (comprobado). Falta
+          enchufarlo en app.ts: está en la slide de la demo, justo después.
         </aside>
       </section>
 
@@ -879,6 +981,12 @@ export function errorHandler(
       <section class="slide-demo">
         <span class="badge badge-demo">Demo en vivo</span>
         <h2><code>?page=abc</code> otra vez → ahora 400</h2>
+        <pre><code data-trim class="language-typescript">// src/app.ts: el import arriba, con los demás…
+import { errorHandler } from './middlewares/error-handler.js';
+// …y al final del fichero, después de todas las rutas
+app.use(errorHandler); // siempre el último</code></pre>
+        <pre><code data-trim class="language-bash">curl -i "http://localhost:3000/api/v1/courses?page=abc"       # → 400
+curl -i "http://localhost:3000/api/v1/courses?pageSize=500"   # → 400</code></pre>
         <aside class="notes">
           Que lo prueben ellos: curl "http://localhost:3000/api/v1/courses?page=abc"
           → 400 con el detalle del campo; ?pageSize=500 → 400 también. El
@@ -895,7 +1003,7 @@ export function errorHandler(
         <span class="section-number">06</span>
         <h2>Práctica: auditar la IA + CRUD de <code>Course</code></h2>
         <aside class="notes">
-          5 min de punto de control + inscripciones, y 65 de práctica:
+          8 min de punto de control + inscripciones, y 65 de práctica:
           A auditoría (10) + puesta en común (5), B corregir e integrar (25),
           C PATCH desde cero (15), D comprobación (10). Comparte en el canal
           s3-repo-servicio.ia.ts y el enunciado con la tabla de firmas.
@@ -906,19 +1014,21 @@ export function errorHandler(
       <section>
         <span class="badge badge-codigo">Código</span>
         <h2>Todos al punto de control</h2>
-        <pre><code data-trim class="language-bash">git add -A &amp;&amp; git commit -m "S3: lo de clase"
-git checkout s3-checkpoint
+        <pre><code data-trim class="language-bash" style="font-size:0.62em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
+git fetch origin
+git switch -c mi-s3-cp origin/s3-checkpoint     # mi-s3 ya existe: otro nombre
 npm install
-npx prisma migrate reset --force
 npx prisma generate
-npm run seed
-git switch -c practica-s3</code></pre>
-        <p>Es lo que hemos escrito juntos + las inscripciones ya hechas + <code>checks/s3.ts</code></p>
+npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed</code></pre>
+        <p>Y al final, siempre: <code>npm run seed</code> (deja la base como la esperan los checks)</p>
+        <p>Es lo que hemos escrito juntos + las inscripciones ya hechas + <code>checks/s3.ts</code>. Lo tuyo queda en tu rama, en el commit.</p>
         <aside class="notes">
           Todos, no solo los atrasados: es la única forma de que tengan las
           inscripciones y checks/s3.ts. Lo suyo queda guardado en su rama
-          con el commit. Quien quiera conservar su propio código puede traerse
-          solo las piezas dadas (git checkout s3-checkpoint -- checks
+          con el commit. Cuenta 8 minutos, no 5: con 20 portátiles siempre hay
+          alguien con el npm install lento. Quien quiera conservar su propio
+          código puede traerse solo las piezas dadas (git fetch origin y
+          git checkout origin/s3-checkpoint -- checks
           src/controllers/enrollments.controller.ts src/routes/users.routes.ts
           src/schemas/enrollment.schema.ts, y añadir a mano la ruta de
           inscripción y el usersRouter): no lo propongas en voz alta.
@@ -938,17 +1048,24 @@ create: async (req: Request, res: Response) => {
   res.status(201)
     .json(await enrollStudent(req.body.userId, courseId));
 },</code></pre>
-        <p><code>listForUser</code> también está: ¿qué capa se salta?</p>
+        <p>También está <code>GET /users/:id/enrollments</code> (<code>listForUser</code>): lo miramos en la puesta en común</p>
         <aside class="notes">
-          Provoca el 409 en vivo: inscribe dos veces al mismo usuario
-          (POST /api/v1/courses/:id/enrollments con { "userId": 3 }). Es el
+          Provoca el 409 en vivo: inscribe dos veces al mismo usuario en el
+          mismo curso. Ojo con los datos del seed: los alumnos 2 y 3 ya están
+          inscritos en el primer curso (con userId 3 sale 409 a la primera).
+          Usa userId 1 (Marta: el seed no la inscribe en nada; es lo mismo
+          que hace checks/s3.ts) y un id de curso sacado de GET /courses (los
+          ids cambian con cada seed): curl -i -X POST
+          "$API/courses/ID/enrollments" -H "Content-Type: application/json"
+          -d '{"userId":1}' → 201; la segunda vez → 409. Es el
           cierre del círculo con la sesión 2: la constraint
           @@unique([userId, courseId]) se traduce en una respuesta HTTP
           correcta en vez de un 500. userId en el body es provisional, como
           instructorId: en la sesión 4 sale de req.user. listForUser hace
           prisma.enrollment.findMany desde el controlador: se salta el
           service y el repository (se dejó así para no multiplicar ficheros;
-          es el fallo 8 del código de la IA).
+          es el fallo 8 del código de la IA). La pregunta "¿qué capa se
+          salta?" va a la puesta en común de la parte A, no aquí.
         </aside>
       </section>
 
@@ -956,18 +1073,21 @@ create: async (req: Request, res: Response) => {
         <span class="badge badge-practica">Práctica · Parte A</span>
         <h2>Auditoría (10 min, por parejas)</h2>
         <ul>
-          <li>Antes de nada: <code>npx tsx checks/s3.ts</code> → <strong>8 ok, 9 fallos</strong></li>
+          <li>Antes de nada, con la API arrancada (<code>npm run dev</code>) en otra terminal: <code>npx tsx checks/s3.ts</code> → <strong>8 ok, 9 fallos</strong></li>
           <li>Leed <code>s3-repo-servicio.ia.ts</code> como si fuera la PR de un compañero</li>
           <li>Hay <strong>al menos 5 fallos</strong></li>
           <li>Para cada uno: ¿qué verá el cliente? ¿Qué código de estado, qué datos?</li>
-          <li>No lo ejecutéis</li>
+          <li>No lo ejecutéis · En la puesta en común: <code>listForUser</code>, ¿qué capa se salta?</li>
         </ul>
         <aside class="notes">
           El check, con la API arrancada (npm run dev) en otra terminal.
           Prompt que "recibió" la IA: "Genera el repositorio y el servicio de
           courses para mi API Express con Prisma: listar paginado, obtener
           por id, crear, editar, borrar". Las tres slides siguientes son el
-          fichero completo, para la puesta en común (5 min).
+          fichero completo, para la puesta en común (5 min). Ahí, también la
+          pregunta de listForUser: debería ir en un repositorio de
+          inscripciones llamado desde un service (es el fallo 8). Si la API
+          no está en el 3000, los checks leen la variable API (chuleta 2/2).
         </aside>
       </section>
 
@@ -1057,7 +1177,7 @@ create: async (req: Request, res: Response) => {
           <li><strong>B (25 min)</strong>: lo que sirva del fichero, corregido: <code>GET /courses/:id</code> → 200 / 404; <code>/courses/abc</code> → 400</li>
           <li><strong>B</strong>: <code>POST /courses</code> → 201, con <code>validateBody(createCourseSchema)</code></li>
           <li><strong>B</strong>: <code>DELETE /courses/:id</code> → 204; con inscripciones → 409</li>
-          <li><strong>C (15 min)</strong>: <code>PATCH /courses/:id</code> → 200 / 404, todo opcional y sin <code>instructorId</code></li>
+          <li><strong>C (15 min)</strong>: <code>PATCH /courses/:id</code> → 200 / 404; escribe <code>updateCourseSchema</code> (todo opcional, sin <code>instructorId</code>) y <code>UpdateCourseInput</code></li>
           <li>Seguid los comentarios <code>// Práctica:</code> y sus nombres: repository, service, controller, routes</li>
         </ol>
         <aside class="notes">
@@ -1067,10 +1187,11 @@ create: async (req: Request, res: Response) => {
           coursesService.{ getCourse (lanza NotFoundError('Course')),
           createCourse, updateCourse, deleteCourse };
           coursesController.{ get, create, update, remove }. Tabla completa
-          en el enunciado del canal. Parte C: en el punto de control
-          updateCourseSchema ya está escrito en course.schema.ts, así que para
-          ellos la parte C es enchufar ruta, controlador, servicio y
-          repositorio; pregunta igualmente qué hacen .omit() y .partial().
+          en el enunciado del canal. Parte C: updateCourseSchema NO viene en
+          el punto de control (solo un comentario // Práctica: con la pista
+          .omit() y .partial()); lo escriben ellos en course.schema.ts junto
+          con el tipo UpdateCourseInput, y luego ruta, controlador, servicio
+          y repositorio. Cuenta con ese tiempo en los 15 min.
           Dónde se atascan: olvidar montar la ruta, devolver 200 en vez de
           201/204, y en el DELETE no comprobar antes que existe (sin
           getCourse, el 404 lo da P2025: funciona, pero que sepan por qué).
@@ -1139,10 +1260,12 @@ getCourse: async (id: number) => {
           <li>Body en middleware; query y params con <code>parse</code> (Express 5)</li>
           <li><code>P2002</code> / <code>P2025</code> / <code>P2003</code> → 409 / 404 / 409</li>
           <li>Y para el lunes: ¿qué pasaría si publico esta API en internet tal cual?</li>
+          <li>¿No has terminado? Receta «Cambiar de rama» con <code>origin/s3-end</code> (= <code>s4-start</code>)</li>
         </ul>
         <aside class="notes">
-          15 min. Pide que lo digan ellos, no lo des tú. Si no has terminado:
-          git checkout s3-end (= s4-start) es exactamente el final de hoy.
+          12 min. Pide que lo digan ellos, no lo des tú. Si no has terminado:
+          origin/s3-end (= origin/s4-start) es exactamente el final de hoy;
+          receta "Cambiar de rama" con git switch -c fin-s3 origin/s3-end.
           Deja la última pregunta en el aire: es el gancho para arrancar el
           lunes con autenticación sin reintroducir el contexto. Adelanto
           sesión 4 (30 nov): ahora mismo la API es completamente abierta —

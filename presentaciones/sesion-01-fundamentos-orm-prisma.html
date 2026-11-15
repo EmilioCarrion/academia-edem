@@ -183,6 +183,7 @@ git switch -c mi-trabajo</code></pre>
           <li>Academ<span class="brand-ia">IA</span>: usuarios, cursos e inscripciones, en las 6 sesiones del bloque</li>
           <li>Lo que montéis hoy <strong>no se tira</strong>; si os quedáis atrás, hay ramas de rescate</li>
           <li>Sin GitHub: zip de <code>s1-start</code> del campus + <code>git init</code></li>
+          <li>Windows: usad <strong>Git Bash</strong> todo el bloque (los comandos usan <code>&amp;&amp;</code>, <code>#</code>, <code>rm</code>)</li>
         </ul>
         <aside class="notes">
           Dilo literal: "lo que hagáis hoy no se tira, es la base del resto
@@ -302,9 +303,10 @@ npm i -D prisma@7 typescript tsx @types/node
 npm i @prisma/client@7 @prisma/adapter-pg pg dotenv</code></pre>
         <ul>
           <li><code>type=module</code>: Prisma 7 genera el cliente como ES modules</li>
-          <li><code>@7</code> fijado: sin él, npm instala hoy la 8 (release candidate)</li>
+          <li><code>@7</code>: sin él, npm instala hoy la 8 (release candidate)</li>
           <li><code>@prisma/adapter-pg</code> + <code>pg</code>: el <em>driver adapter</em> es obligatorio</li>
           <li><code>dotenv</code>: Prisma 7 ya <strong>no</strong> carga el <code>.env</code> solo</li>
+          <li>Avisos <code>allow-scripts</code>: no son errores</li>
         </ul>
         <aside class="notes">
           Dentro del repo clonado (ya no hay git init). typescript +
@@ -370,18 +372,19 @@ docker compose ps
           </div>
           <div class="callout">
             <p class="callout-label">Plan B · sin Docker</p>
-            <pre><code data-trim class="language-bash">npx prisma dev \
-  --name academia --detach
-npx prisma dev ls</code></pre>
+            <pre><code data-trim class="language-bash">npx prisma dev --name academia --detach</code></pre>
           </div>
         </div>
-        <p>Plan B: la URL TCP que imprime <code>ls</code> es vuestro <code>DATABASE_URL</code> en <code>.env</code></p>
+        <p>Plan B: copiad la URL <code>postgres://…</code> que imprime <code>--detach</code>: es vuestro <code>DATABASE_URL</code> en <code>.env</code> (en <code>npx prisma dev ls</code>, la línea <code>TCP</code>, no la <code>DATABASE_URL</code>)</p>
         <aside class="notes">
           Regla de clase: si Docker no arranca en 5 minutos, plan B. No
           depuréis Docker en clase: se arregla después en el canal de
           dudas. Plan B = Postgres local de Prisma 7, sin Docker; la
-          primera vez descarga (hace falta internet). ls imprime algo como
-          postgres://postgres:postgres@localhost:51214/template1?sslmode=disable.
+          primera vez descarga (hace falta internet). --detach imprime algo como
+          postgres://postgres:postgres@localhost:51214/template1?sslmode=disable;
+          ls muestra primero una DATABASE_URL prisma+postgres:// que NO es la
+          buena, y la TCP truncada. Si migrate dev da P3005 (schema no vacío)
+          en el plan B: otro --name o npx prisma dev rm.
           Verificado contra el repo (11 nov 2026): migraciones, seed, CRUD,
           API, script de comprobación y tests de la S6. NO sirve para la
           demo de carrera de la S2 (serializa las conexiones). Error típico
@@ -398,7 +401,9 @@ npx prisma dev ls</code></pre>
   schema.prisma       ← modelos
 prisma7.config.ts     ← configuración (incluida la URL de la DB)
 .env                  ← DATABASE_URL
-.gitignore</code></pre>
+.gitignore
+.claude/ .agents/ .windsurf/ skills-lock.json   ← skills (siguiente slide)</code></pre>
+        <p>Prisma 7: el cliente se generará en <code>generated/prisma</code> (no en <code>node_modules</code>)</p>
         <aside class="notes">
           prisma7.config.ts: generado, no hace falta tocarlo; su primera
           línea es import "dotenv/config" porque Prisma 7 no carga el .env
@@ -406,11 +411,27 @@ prisma7.config.ts     ← configuración (incluida la URL de la DB)
           "prisma-client" con el cliente en generated/prisma (no en
           node_modules) y datasource sin url (vive en prisma7.config.ts). Si
           veis un tutorial o código de IA con prisma-client-js y
-          url = env("DATABASE_URL"), es Prisma ≤ 6. Mención, una frase:
-          init también deja skills para agentes de IA (.claude/, .agents/,
-          .windsurf/, skills-lock.json) — "miradlas antes de
-          commitearlas". En el repo de referencia se borraron:
-          rm -rf .claude .agents .windsurf skills-lock.json.
+          url = env("DATABASE_URL"), es Prisma ≤ 6. Las skills, en la
+          siguiente slide.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-seguridad">Código de IA</span>
+        <h2>Regalo de prisma init: skills para agentes</h2>
+        <ul>
+          <li><code>.claude/</code>, <code>.agents/</code>, <code>.windsurf/</code>, <code>skills-lock.json</code>: Prisma 7 instala <strong>skills</strong> para vuestro asistente de IA</li>
+          <li>Instrucciones que leerá vuestro agente en este repo: <strong>miradlas antes de commitearlas</strong></li>
+          <li>El repo de referencia no las lleva. Antes del primer commit:</li>
+        </ul>
+        <pre><code data-trim class="language-bash">rm -rf .claude .agents .windsurf skills-lock.json</code></pre>
+        <p>¿Las queréis? Añadidlas al <code>.gitignore</code> para que no se suban (~100 ficheros)</p>
+        <aside class="notes">
+          Una frase y seguir: "vuestras herramientas ya escriben
+          instrucciones para agentes en vuestro repo: miradlas antes de
+          commitearlas". Conecta con el hilo de IA de hoy (la revisión de
+          código de la sección 03), sin abrir el debate. Sin borrarlas, el
+          git add . del primer commit sube 98 ficheros de skills.
         </aside>
       </section>
 
@@ -421,7 +442,7 @@ prisma7.config.ts     ← configuración (incluida la URL de la DB)
         <ul>
           <li><code>.env</code>: credenciales reales, <strong>nunca</strong> a git</li>
           <li><code>.env.example</code>: mismo contenido como plantilla, sí se sube</li>
-          <li>Plan B: en <code>.env</code> va la URL de <code>npx prisma dev ls</code></li>
+          <li>Plan B: en <code>.env</code> va la URL <code>postgres://</code> de <code>prisma dev --detach</code></li>
         </ul>
         <aside class="notes">
           Si alguien ha mapeado el puerto a 5433, cambiarlo también aquí.
@@ -437,7 +458,7 @@ prisma7.config.ts     ← configuración (incluida la URL de la DB)
 /generated/prisma</code></pre>
         <pre><code data-trim class="language-bash">cat .gitignore
 git add .
-git status          # .env NO debe aparecer en la lista
+git status          # ni .env ni .claude/ deben aparecer
 git commit -m "Setup inicial: Postgres + Prisma 7"</code></pre>
         <aside class="notes">
           Buenas prácticas desde ya, aunque la sesión de seguridad sea en
@@ -460,11 +481,15 @@ git commit -m "Setup inicial: Postgres + Prisma 7"</code></pre>
     "esModuleInterop": true,
     "skipLibCheck": true,
     "verbatimModuleSyntax": true,
-    "noEmit": true
+    "noEmit": true,
+    "types": ["node"]
   },
   "include": ["src", "prisma7.config.ts"]
 }</code></pre>
         <aside class="notes">
+          "types": ["node"] carga los tipos de Node (process, Buffer…): sin
+          él, npm run typecheck falla con "Cannot find name 'process'" en
+          prisma7.config.ts hasta que exista src/db.ts.
           10 min (16:30–16:40): 5 tuyos con las cinco ideas, 5 suyos creando
           tsconfig.json y el script. Diseñado para quien no ha visto
           TypeScript. Pendiente de confirmar con coordinación si lo vieron:
@@ -745,6 +770,35 @@ ALTER TABLE "Course"
         </aside>
       </section>
 
+      <section>
+        <span class="badge badge-concepto">Concepto</span>
+        <h2>Prisma 7: dónde vive el cliente</h2>
+        <pre><code data-trim class="language-prisma">generator client {   // prisma/schema.prisma
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}</code></pre>
+        <div class="compare-grid compare-2">
+          <div class="callout callout-bad">
+            <p class="callout-label">✗ Prisma ≤ 6 (tutoriales antiguos)</p>
+            <pre><code data-trim class="language-typescript">import { PrismaClient }
+  from '@prisma/client';</code></pre>
+          </div>
+          <div class="callout callout-good">
+            <p class="callout-label">✓ Prisma 7 (vuestro proyecto)</p>
+            <pre><code data-trim class="language-typescript">import { PrismaClient }
+  from '../generated/prisma/client.js';</code></pre>
+          </div>
+        </div>
+        <p>Que <code>package.json</code> tenga <code>@prisma/client</code> <strong>no</strong> significa importarlo de ahí</p>
+        <aside class="notes">
+          Esto es lo que necesitan para detectar el fallo nº 1 de la IA en
+          la revisión que viene. Además, en Prisma 7 el cliente necesita un
+          driver adapter (@prisma/adapter-pg): lo veréis en src/db.ts. Si
+          veis prisma-client-js y url = env("DATABASE_URL") en un tutorial o
+          en código de IA, es Prisma ≤ 6.
+        </aside>
+      </section>
+
       <!-- ================================================================
            03 · CRUD REVISANDO CÓDIGO DE IA (35 min · 17:40–18:15)
            ================================================================ -->
@@ -782,8 +836,7 @@ async function getUser(email: string) {
 }</code></pre>
         <aside class="notes">
           No des pistas todavía: que lo lean con la checklist delante.
-          deleteUser (no mostrada) sigue el mismo patrón: su propio
-          new PrismaClient() y prisma.user.delete.
+          El archivo completo (con deleteUser) está en el canal.
         </aside>
       </section>
 
@@ -798,6 +851,7 @@ async function getUser(email: string) {
     console.log('Error');
   }
 }
+// deleteUser(id): mismo patrón, su propio new PrismaClient()
 
 const user = await createUser('ana@academia.dev', 'Ana');
 console.log(await getUser(user.email));
@@ -813,13 +867,14 @@ await deleteUser(user.id);</code></pre>
         <span class="badge badge-seguridad">Revisión · 10 min</span>
         <h2>Checklist antes de ejecutar</h2>
         <ol class="ol-dense">
-          <li>¿El import y el cliente coinciden con vuestra versión de Prisma? (<code>package.json</code>)</li>
+          <li>¿El import y el cliente coinciden con Prisma 7? (slide anterior a esta sección)</li>
           <li>¿Cuántas instancias de <code>PrismaClient</code>? ¿Y con cientos de peticiones?</li>
           <li><code>email</code> es <code>@unique</code>: ¿es el método de búsqueda adecuado?</li>
           <li>¿Hay datos sensibles en claro?</li>
           <li>Si una operación falla, ¿se entera alguien?</li>
           <li>¿Se cierra la conexión? ¿Tiene estructura de script?</li>
         </ol>
+        <p class="done-criteria">Después: guardadlo como <code>src/crud.ia.ts</code> y ejecutad <code>npx tsx src/crud.ia.ts</code>. ¿Qué pasa?</p>
         <aside class="notes">
           5 min individual + 5 en parejas. Clave completa en
           ia-review/CLAVE-PROFESOR.md (S1). Fallos: (1) import /
@@ -836,12 +891,12 @@ await deleteUser(user.id);</code></pre>
       <section class="solucion">
         <span class="badge badge-codigo">Código</span>
         <h2>Ejecutarlo: no arranca</h2>
-        <pre><code data-trim class="language-bash">npx tsx src/crud.ia.ts</code></pre>
-        <pre><code data-trim class="language-plaintext">SyntaxError: … does not provide an export named 'PrismaClient'</code></pre>
+        <pre><code data-trim class="language-plaintext">$ npx tsx src/crud.ia.ts
+SyntaxError: The requested module '@prisma/client'
+  does not provide an export named 'PrismaClient'</code></pre>
         <p>Es la API de Prisma ≤ 6: la IA no sabe qué versión tenéis instalada; <strong>vosotros sí</strong></p>
         <aside class="notes">
-          Que lo guarden como src/crud.ia.ts y lo ejecuten. La IA ha
-          aprendido de código antiguo. Este es el fallo más valioso del
+          La IA ha aprendido de código antiguo. Este es el fallo más valioso del
           ejercicio: leed el changelog de lo que instaláis.
         </aside>
       </section>
@@ -849,7 +904,8 @@ await deleteUser(user.id);</code></pre>
       <section>
         <span class="badge badge-codigo">Código</span>
         <h2>Una sola instancia: src/db.ts</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">import 'dotenv/config';
+        <pre><code data-trim data-line-numbers class="language-typescript">// src/db.ts
+import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../generated/prisma/client.js';
 
@@ -873,7 +929,7 @@ export const prisma = new PrismaClient({ adapter });</code></pre>
       <section>
         <span class="badge badge-codigo">Código</span>
         <h2>src/crud.ts (1/3): create</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// Ejecutar: npx tsx src/crud.ts
+        <pre><code data-trim data-line-numbers class="language-typescript">// src/crud.ts · Ejecutar: npx tsx src/crud.ts
 import { prisma } from './db.js';
 async function main() {
   // Create
@@ -899,7 +955,8 @@ async function main() {
       <section>
         <span class="badge badge-codigo">Código</span>
         <h2>src/crud.ts (2/3): read</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">  // Read: uno por clave única, muchos con filtro
+        <pre><code data-trim data-line-numbers class="language-typescript">  // src/crud.ts (sigue dentro de main)
+  // Read: uno por clave única, muchos con filtro
   const found = await prisma.user.findUnique({
     where: { email: user.email },
   });
@@ -924,7 +981,8 @@ async function main() {
       <section>
         <span class="badge badge-codigo">Código</span>
         <h2>src/crud.ts (3/3): update, count, delete</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">  // Update
+        <pre><code data-trim data-line-numbers class="language-typescript">  // src/crud.ts (sigue dentro de main)
+  // Update
   const updated = await prisma.user.update({
     where: { id: user.id },
     data: { name: 'Ana García' },
@@ -969,24 +1027,27 @@ git add . && git commit -m "Cliente Prisma y CRUD"</code></pre>
            ================================================================ -->
       <section>
         <span class="badge badge-practica">Práctica · 55 min</span>
-        <h2>¿Atascado? Engánchate en s1-checkpoint</h2>
-        <pre><code data-trim class="language-bash">git add -A && git commit -m "wip"     # o apártalo: git stash -u
-git checkout s1-checkpoint
-git switch -c mi-practica
+        <h2>Receta única: cambiar de rama</h2>
+        <pre><code data-trim class="language-bash" style="font-size:0.62em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
+git fetch origin
+git switch -c mi-s1 origin/s1-start   # checkpoint: mi-s1-cp origin/s1-checkpoint
 npm install
-npx prisma migrate reset --force
-npx prisma generate</code></pre>
-        <p><code>s1-checkpoint</code> = lo hecho en clase: setup, <code>User</code> + <code>Course</code>, migración <code>init</code>, <code>db.ts</code>, <code>crud.ts</code></p>
+npx prisma generate
+npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed</code></pre>
+        <p>¿Atascado en el setup? Usadla ya con <code>origin/s1-checkpoint</code>: setup, <code>User</code> + <code>Course</code>, migración <code>init</code>, <code>db.ts</code>, <code>crud.ts</code> (aún sin seed)</p>
+        <p>Traer un solo fichero: <code>git checkout origin/s1-checkpoint -- ruta/del/fichero</code> · Con zip: descomprimid <code>s1-checkpoint</code> en otra carpeta, copiad vuestro <code>.env</code> y seguid desde <code>npm install</code></p>
         <aside class="notes">
           55 min (18:25–19:20), tras el descanso. Los 5 primeros, para quien
           se atascó en el setup: que entre desde s1-checkpoint ya, no a
-          mitad de práctica. s1-checkpoint no tiene published, ni Category,
-          ni seed: es justo el punto de partida del enunciado. Las
-          migraciones de la rama llevan otro timestamp que las suyas: por
-          eso el migrate reset, es esperado. Su .env no está en git y se
-          conserva; si no lo tienen, cp .env.example .env. Con zip: el zip
-          de s1-checkpoint en una carpeta nueva, copiar el .env y seguir
-          desde npm install. Ten el enunciado copiable en el canal.
+          mitad de práctica. Esta receta es la misma en las seis sesiones:
+          que la reconozcan. s1-checkpoint no tiene published, ni Category,
+          ni seed: es justo el punto de partida del enunciado (por eso el
+          "npm run seed" de la receta no aplica hoy). Las migraciones de la
+          rama llevan otro timestamp que las suyas: migrate dev pedirá
+          reset, es esperado. Su .env no está en git y se conserva; si no lo
+          tienen, cp .env.example .env. El package.json de la rama trae
+          atajos (db:up, db:migrate, db:generate, db:studio): opcionales, no
+          los usamos. Ten el enunciado copiable en el canal.
         </aside>
       </section>
 
@@ -1012,22 +1073,47 @@ npx prisma generate</code></pre>
       </section>
 
       <section>
+        <span class="badge badge-codigo">Código</span>
+        <h2>Tres métodos para el seed</h2>
+        <pre><code data-trim data-line-numbers class="language-typescript">// upsert: where por un campo @id o @unique; si existe → update, si no → create
+await prisma.category.upsert({
+  where: { name: 'Backend' },
+  update: {},                       // vacío: si ya existe, no toca nada
+  create: { name: 'Backend' },
+});
+// deleteMany: borra todas las filas que cumplan el where
+await prisma.course.deleteMany({ where: { instructorId: 1 } });
+// createMany: inserta un array de filas de una vez
+await prisma.course.createMany({ data: [{ /* curso 1 */ }, { /* curso 2 */ }] });</code></pre>
+        <p class="done-criteria">⚠ <code>Course.title</code> no es <code>@unique</code>: <code>course.upsert</code> por título <strong>no</strong> funciona. Borrad los cursos del instructor (<code>deleteMany</code>) y volved a crearlos (<code>createMany</code>)</p>
+        <aside class="notes">
+          Se enseña antes de la práctica para que el tiempo se vaya en
+          montar el seed, no en buscar la sintaxis. Ejemplos con datos que
+          neutros (Backend es una de las categorías del enunciado; instructorId 1 es solo un ejemplo). Si alguien
+          prueba course.upsert({ where: { title } }) verá un
+          PrismaClientValidationError que pide id: es el mensaje de
+          Prisma diciendo que title no es único.
+        </aside>
+      </section>
+
+      <section>
         <span class="badge badge-practica">Práctica · 2/2</span>
         <h2>src/seed-manual.ts</h2>
         <ul>
-          <li>1 instructor y 2 categorías</li>
-          <li>2 cursos suyos: uno publicado y otro no, con distinto <code>level</code></li>
-          <li>Ejecutable <strong>dos veces seguidas</strong> sin fallar ni duplicar (pista: <code>upsert</code>)</li>
-          <li>Opcional: <code>findMany</code> de los publicados (y de nivel <code>BEGINNER</code>); el SQL de la 2ª migración</li>
+          <li>1 instructor y 2 categorías (<code>email</code> y <code>name</code> son <code>@unique</code> → <code>upsert</code>)</li>
+          <li>2 cursos suyos: uno publicado y otro no, con distinto <code>level</code> (<code>deleteMany</code> + <code>createMany</code>)</li>
+          <li>Opcional: <code>findMany</code> de los publicados (y <code>BEGINNER</code>); el SQL de la 2ª migración</li>
         </ul>
-        <p class="done-criteria">✓ Hecho cuando: <code>npx tsx src/seed-manual.ts</code> corre dos veces seguidas sin error y el commit está hecho (sin <code>.env</code>)</p>
+        <pre><code data-trim class="language-bash">npm pkg set scripts.seed="tsx src/seed-manual.ts"   # una vez
+npm run seed &amp;&amp; npm run seed</code></pre>
+        <p class="done-criteria">✓ Hecho: <code>npm run seed</code> corre <strong>dos veces seguidas</strong> sin error ni duplicados, y hay commit (sin <code>.env</code>)</p>
         <aside class="notes">
-          Pista: email y name son @unique → upsert. Bloqueos típicos: (b)
+          npm run seed se queda para todo el bloque: las sesiones
+          siguientes lo dan por hecho. Bloqueos típicos: (b)
           create en vez de upsert → la segunda ejecución falla con P2002
           (violación de @unique), justo lo que el criterio de hecho quiere
-          provocar; (c) Course no tiene campo único aparte del id, así que
-          no admite upsert por título: la solución de referencia borra los
-          cursos de ese instructor y los vuelve a crear; (d) el Decimal de
+          provocar; (c) intentar course.upsert por título pese a la slide
+          anterior; (d) el Decimal de
           price llega como Prisma.Decimal, no como number: si lo suman o
           comparan como número plano, error o comportamiento raro.
           Opcional también: comprobar en Prisma Studio que no hay
@@ -1038,7 +1124,7 @@ npx prisma generate</code></pre>
       <section class="solucion">
         <span class="badge badge-practica">Solución · 1/3</span>
         <h2>seed-manual.ts: el instructor</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// Se puede ejecutar varias veces seguidas: upsert no duplica.
+        <pre><code data-trim data-line-numbers class="language-typescript">// src/seed-manual.ts · se puede ejecutar varias veces seguidas: upsert no duplica.
 import { prisma } from './db.js';
 
 async function main() {
@@ -1116,7 +1202,7 @@ main().finally(() => prisma.$disconnect());</code></pre>
           <li>Una relación 1:N se escribe por los dos lados</li>
           <li>CRUD con Prisma Client, y por qué hay que revisar lo que genera la IA</li>
         </ul>
-        <p>¿Te quedaste atrás? El miércoles: <code>git checkout s2-start</code> + <code>migrate reset</code> + <code>generate</code> + seed</p>
+        <p>¿Te quedaste atrás? El miércoles: la receta de cambiar de rama con <code>origin/s2-start</code></p>
         <p>Siguiente · miércoles 25 nov: relaciones 1:N y N:M, include/select, paginación, transacciones y N+1</p>
         <aside class="notes">
           10 min (19:20–19:30). Pedir que lo digan ellos, no darlo tú.
@@ -1125,11 +1211,12 @@ main().finally(() => prisma.$disconnect());</code></pre>
           detalle. Cierra pidiendo que NO borren su Docker/DB: el miércoles
           se sigue sobre la misma base. Destapa ahora s1-end. Sin deberes:
           quien no terminó arranca el miércoles desde s2-start (idéntica a
-          s1-end) con la misma receta que s1-checkpoint: commit o
-          git stash -u, git checkout s2-start, npm install,
-          npx prisma migrate reset --force, npx prisma generate,
-          npx tsx src/seed-manual.ts. Las carpetas de migración llevan el
-          timestamp de quien las generó: el reset es esperado (solo se
+          s1-end) con la receta única: commit, git fetch origin,
+          git switch -c mi-s2 origin/s2-start, npm install,
+          npx prisma generate, npx prisma migrate dev (si pide reset:
+          npx prisma migrate reset y luego npm run seed). Las carpetas de
+          migración llevan el timestamp de quien las generó: el reset es
+          esperado (solo se
           pierden datos de prueba). Quien esté en plan B puede seguir así;
           arreglar Docker solo hace falta para ver la demo de carrera de la
           S2 en su máquina. Distribución del repo (GitHub o zip en el

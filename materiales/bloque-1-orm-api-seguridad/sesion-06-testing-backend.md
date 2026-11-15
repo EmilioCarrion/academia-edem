@@ -52,29 +52,43 @@ Han pasado casi dos semanas desde la sesión 5. Hoy no se añade funcionalidad n
 
 ## 1. Arranque común y por qué testear (15 min)
 
-**Punto de partida (todos igual, hayáis tocado o no el proyecto en estas dos semanas)**, en vuestro clon de `academia-api`:
+**Punto de partida (todos igual, hayáis tocado o no el proyecto en estas dos semanas)**, en vuestro clon de `academia-api`. Primero la base de datos: `docker compose up -d` (PostgreSQL 16 · plan B sin Docker: `npx prisma dev`). Después, receta **Cambiar de rama** (en un clon las ramas solo existen como remotas, `origin/…`):
 
 ```bash
-git checkout s6-start      # = sesión 5 resuelta
+git add -A && git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
+git fetch origin
+git switch -c mi-s6 origin/s6-start   # checkpoint: mi-s6-cp origin/s6-checkpoint
 npm install
-docker compose up -d       # PostgreSQL 16 · plan B sin Docker: npx prisma dev
-npx prisma generate        # generated/ no está en git
+npx prisma generate
+npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed
 ```
 
-`npx prisma generate` no es opcional: la carpeta `generated/prisma` está en `.gitignore`, así que tras un checkout o en un clon nuevo no existe, y cualquier cosa que importe `src/db.ts` (la app, y en un rato los tests) falla con *"Cannot find module '../generated/prisma/client.js'"*.
+Si el commit dice `nothing to commit`, no pasa nada: sigue. Sin él, quien trae cambios sin guardar de la sesión 5 (por ejemplo en `enrollments.controller.ts`) ve *"Your local changes … would be overwritten by checkout"* y git no cambia de rama. `npx prisma generate` no es opcional: la carpeta `generated/prisma` está en `.gitignore`, así que tras cambiar de rama o en un clon nuevo no existe, y cualquier cosa que importe `src/db.ts` (la app, y en un rato los tests) falla con *"Cannot find module '../generated/prisma/client.js'"*.
 
-**Si vais tarde o venís de `s6-checkpoint`** (la suite de hoy ya resuelta, ver §8), el arranque completo es:
+**Si vais tarde o venís de `s6-checkpoint`** (la suite de hoy ya resuelta, ver §8): la misma receta con `origin/s6-checkpoint` (si ya tenéis una rama `mi-s6`, llamad a la nueva `mi-s6-check`) y después:
 
 ```bash
-git checkout s6-checkpoint
-npm install
 cp .env.test.example .env.test   # DB de test separada: academia_test
-docker compose up -d             # o npx prisma dev
-npx prisma generate
 npm test                         # 3 ficheros, 14 tests en verde
 ```
 
-> 🧑‍🏫 **Profesor:** empieza recuperando literalmente la promesa del 26 de noviembre: *"dijimos que la arquitectura en capas y separar `app.ts` de `server.ts` no era gratis, que se pagaba sola más adelante — hoy es el día en que se cobra esa inversión"*. Que todo el mundo parta de `s6-start` aunque tenga su propia versión funcionando: dos semanas después, las diferencias entre proyectos son la principal fuente de bloqueos, y hoy no queremos depurar setups durante la sesión. Quien quiera, compara después su versión con la rama. Ojo: en `s6-start` todavía no hay `.env.test.example` ni script `test` (se crean en §3); esos dos pasos solo valen desde `s6-checkpoint`. Quien clone el repo de cero necesita además su `.env` de desarrollo (`cp .env.example .env` y `npx prisma migrate dev`, como dice el README) para poder arrancar la API; para los tests basta `.env.test`. Plan B sin Docker verificado: con `npx prisma dev` la suite entera pasa igual; la `DATABASE_URL` de `.env.test` tiene que seguir terminando en `_test` (la guarda de §3 lo exige). Pendiente: cómo se reparte el repo (GitHub o zip) — confírmalo en el recordatorio previo.
+`npm install` es imprescindible aquí: `s6-checkpoint` trae `vitest` y `supertest` nuevos; sin él, *"vitest: command not found"*.
+
+### Lo que hoy damos por sabido (repaso S1–S5)
+
+Han pasado dos semanas. Esto es lo que vuelve a aparecer hoy:
+
+| De | Lo que usaremos hoy | Dónde sale |
+|---|---|---|
+| S1 | `price` es `Decimal` → `.toNumber()` para compararlo | PATCH: el precio no cambió (§6) |
+| S2 | FKs `Enrollment` → `Course` → `User` y `email @unique` | Orden de `resetDb` (§3.5), `seq` en `createUser` (§5.2) |
+| S3 | Capas ruta → controller → service → repository · `app.ts` exporta la app sin `listen()` · `NotFoundError` 404, `ForbiddenError` 403 (ambos `AppError`) · prefijo `/api/v1` | Unitarios (§4), Supertest (§5) |
+| S4 | JWT con `sub` (string) y `role` · 401 = sin autenticar, 403 = sin permiso · regla «dueño O ADMIN» · `hashPassword` (Argon2id) · login con el mismo error | Unitarios (§4), rutas protegidas y login (§6) |
+| S5 | `z.strictObject()` → 400 con campos extra · el instructor sale como `{ id, name }` · rate limiter en el login | §5.3 y §6 |
+
+Concepto nuevo de hoy que no ha salido nunca: el **mock** (§4).
+
+> 🧑‍🏫 **Profesor:** empieza recuperando literalmente la promesa del 26 de noviembre: *"dijimos que la arquitectura en capas y separar `app.ts` de `server.ts` no era gratis, que se pagaba sola más adelante — hoy es el día en que se cobra esa inversión"*. Que todo el mundo parta de `origin/s6-start` aunque tenga su propia versión funcionando: dos semanas después, las diferencias entre proyectos son la principal fuente de bloqueos, y hoy no queremos depurar setups durante la sesión. Quien quiera, compara después su versión con la rama. Ojo: en `s6-start` todavía no hay `.env.test.example` ni script `test` (se crean en §3); esos dos pasos solo valen desde `s6-checkpoint`. El repaso S1–S5 (5 min) va en voz alta mientras instalan. Quien clone el repo de cero necesita además su `.env` de desarrollo (`cp .env.example .env` y `npx prisma migrate dev`, como dice el README) para poder arrancar la API; para los tests basta `.env.test`. Plan B sin Docker verificado: con `npx prisma dev` la suite entera pasa igual; la `DATABASE_URL` de `.env.test` tiene que seguir terminando en `_test` (la guarda de §3 lo exige). Pendiente: cómo se reparte el repo (GitHub o zip) — confírmalo en el recordatorio previo.
 
 **Por qué importa testear una API y no solo "probarla a mano con Postman":**
 
@@ -146,13 +160,13 @@ Los tests van a hacer `deleteMany()` antes de cada caso. Si corren contra la bas
 Cread `.env.test` en la raíz con este contenido (en `s6-checkpoint` ya viene como `.env.test.example`):
 
 ```
-# .env.test.example — se copia a .env.test
+# .env.test — en la raíz del proyecto
 DATABASE_URL="postgresql://academia:academia@localhost:5432/academia_test"
 JWT_SECRET="secreto-solo-para-tests-de-al-menos-32-caracteres"
 NODE_ENV="test"
 ```
 
-Y comprobad que git no lo va a subir:
+Copiad la URL entera: si falta `academia:academia@`, la guarda la deja pasar (termina en `_test`) pero el `globalSetup` rompe con *"SASL: … client password must be a string"*. Y comprobad que git no lo va a subir:
 
 ```bash
 git check-ignore -v .env.test   # .gitignore:3:.env.test   .env.test
@@ -210,6 +224,8 @@ export default async function setup() {
 }
 ```
 
+`pg` ya está instalado (lo usa el adaptador de Prisma). `pg.Client` es una conexión suelta, sin Prisma: nos conectamos a la base `postgres` (la que Postgres trae siempre) porque `academia_test` aún puede no existir, y desde ahí la creamos.
+
 `migrate deploy` (y no `migrate dev`): aplica las migraciones existentes sin preguntar ni generar nuevas — lo mismo que se hará en CI o en producción.
 
 ### 3.4 La configuración
@@ -230,12 +246,20 @@ export default defineConfig({
 });
 ```
 
+El bloque `coverage` hace que `npm run test:coverage` (§7) mida solo `src/`, no los propios tests.
+
+**`tsconfig.json` (opcional):** añadid `"test"` y `"vitest.config.ts"` al `include` (así queda en `s6-end`), para que `npm run typecheck` compruebe también los tests:
+
+```json
+"include": ["src", "checks", "test", "prisma7.config.ts", "vitest.config.ts"]
+```
+
 **`fileParallelism: false`:** por defecto Vitest ejecuta ficheros en paralelo. Si `auth.routes.test.ts` vacía la base de datos mientras `courses.routes.test.ts` está a mitad de un test, aparecen fallos intermitentes que no se reproducen al repetir. Con una sola DB compartida, ficheros en serie.
 
 ### 3.5 Limpiar entre tests: borrar en orden inverso a las FKs
 
 ```ts
-// test/helpers.ts (extracto)
+// test/helpers.ts — primera parte
 import { prisma } from '../src/db.js';
 
 // Borra en orden inverso a las FKs: primero lo que apunta a otras tablas.
@@ -259,11 +283,23 @@ Si se borra `User` antes que `Course`, la base de datos rechaza el borrado por l
 
 Aquí es donde se cobra la arquitectura en capas de la sesión 3: vamos a testear `coursesService.updateCourse(courseId, actor, data)` — la misma firma de las sesiones 4 y 5, con `actor = { id, role }` — **sin tocar la base de datos ni Express**, mockeando `coursesRepository`.
 
+**Qué es un mock.** Un *mock* (o *test double*) sustituye una dependencia real —aquí, el repositorio— por funciones falsas: devuelven lo que les digáis y apuntan cómo las llamaron. El servicio no sabe que el repositorio es falso, así que lo probamos sin base de datos.
+
+| API | Qué hace |
+|---|---|
+| `vi.mock(ruta)` | todas las funciones del módulo pasan a ser mocks (por defecto devuelven `undefined`) |
+| `vi.mocked(fn)` | la misma función, tipada como mock (solo para TypeScript) |
+| `.mockResolvedValue(x)` | al llamarla devuelve una promesa que resuelve a `x` |
+| `await expect(promesa).rejects.…` | la promesa tiene que fallar (el servicio lanzó) |
+| `Awaited<ReturnType<typeof f>>` · `as never` | «lo que devuelve `f` tras el `await`» · «TypeScript, fíate»: objeto parcial a propósito |
+
+Lo de TypeScript es solo para que compile: en un unitario no necesitamos un `Course` completo, solo los campos que la función usa (`instructorId`).
+
 **Sintaxis clave:**
 
 - `describe` agrupa tests relacionados (normalmente por función o módulo).
 - `it` (o `test`, son alias) define un caso concreto.
-- `expect(valor).matcher(esperado)` — matchers comunes: `.toBe()` (igualdad estricta), `.toEqual()` (igualdad profunda), `.toMatchObject()` (contiene al menos esos campos), `.toHaveBeenCalledWith()`.
+- `expect(valor).matcher(esperado)` — matchers comunes: `.toBe()` (igualdad estricta), `.toEqual()` (igualdad profunda), `.toMatchObject()` (contiene al menos esos campos), `.toHaveBeenCalledWith()` (con qué se llamó el mock) y `.not.toHaveBeenCalled()` (que no se llamó).
 
 ### 4.1 `vi.mock` para sustituir el módulo del repositorio
 
@@ -368,6 +404,8 @@ Recordad la sesión 3: `app.ts` exporta la app de Express **sin** `app.listen()`
 
 ### 5.2 Helpers: usuarios reales y tokens
 
+Completad `test/helpers.ts`: estos imports arriba, junto al de `prisma`, y las funciones al final.
+
 ```ts
 // test/helpers.ts (continuación)
 import jwt from 'jsonwebtoken';
@@ -451,7 +489,7 @@ describe('GET /api/v1/courses', () => {
 Con `createUser` tenemos tokens válidos sin pasar por el login en cada test.
 
 ```ts
-// test/courses.routes.test.ts (continuación)
+// test/courses.routes.test.ts — añade al final del fichero
 describe('POST /api/v1/courses', () => {
   const body = { title: 'Nuevo curso', price: 49.99 };
 
@@ -498,10 +536,19 @@ describe('PATCH /api/v1/courses/:id (ownership)', () => {
 
 Qué cubre cada uno: `401` (autenticación, sesión 4), `403` (RBAC), `201` con `instructorId` sacado de `req.user` y no del body (sesión 4), `400` por el `strictObject` de la sesión 5, y ownership comprobando que **el precio no cambió** en la DB — igual que en el unitario, lo importante no es solo el código de estado sino que no se escribió nada.
 
-### 6.1 El login: mismo error para email y contraseña
+### 6.1 El login: fichero nuevo `test/auth.routes.test.ts`
+
+El login va en su propio fichero, con sus imports y su `beforeEach(resetDb)` a nivel de fichero. Primero el caso feliz (`createUser` devuelve también la contraseña en claro, y como guarda un hash Argon2id real, el login se prueba de verdad); después, el mismo error para email y contraseña.
 
 ```ts
-// test/auth.routes.test.ts (extracto; mismo beforeEach(resetDb) a nivel de fichero)
+// test/auth.routes.test.ts — fichero nuevo
+import request from 'supertest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { app } from '../src/app.js';
+import { createUser, resetDb } from './helpers.js';
+
+beforeEach(resetDb);
+
 describe('POST /api/v1/auth/login', () => {
   it('devuelve un token con credenciales correctas', async () => {
     const { user, password } = await createUser('STUDENT');
@@ -541,6 +588,8 @@ npm test   # 3 ficheros, 14 tests en verde, ~2-3 s
 npm test   # otra vez: mismo resultado (nada residual entre ejecuciones)
 ```
 
+14 = 4 unitarios + 8 de `courses.routes.test.ts` (3 GET, 4 POST, 1 PATCH) + 2 de `auth.routes.test.ts`.
+
 > 🧑‍🏫 **Profesor:** ante cualquier `401` inesperado en esta sección, primera pregunta: *"¿el token se firma con el mismo `JWT_SECRET` que verifica la app?"* — en el repo ambos salen de `.env.test`, pero quien escriba un secreto a mano en un test, o ponga `sub` como número, ve `401` en todos los tests protegidos aunque el resto esté bien. Haz que todos ejecuten `npm test` dos veces seguidas: es la forma más rápida de detectar un test que depende de datos que dejó otro. Y que comprueben que su DB de desarrollo sigue intacta (`npm run db:studio`).
 
 ---
@@ -548,7 +597,8 @@ npm test   # otra vez: mismo resultado (nada residual entre ejecuciones)
 ## 7. Cobertura y CI (mención, 5 min)
 
 ```bash
-npm run test:coverage
+npm run test:coverage            # informe en coverage/
+echo "coverage" >> .gitignore      # que no acabe en git
 ```
 
 La cobertura dice **qué líneas se ejecutaron** durante los tests, no si la lógica es correcta — un test sin ningún `expect` útil puede dar 100% de cobertura y no comprobar nada. Es una métrica de guía, no un objetivo en sí mismo. (La práctica de ahora lo demuestra.) La configuración es el bloque `coverage` de `vitest.config.ts` (§3.4).
@@ -559,13 +609,15 @@ La cobertura dice **qué líneas se ejecutaron** durante los tests, no si la ló
 
 ## 8. Práctica final: auditar una suite generada por IA (45 min)
 
-**Punto de control:** quien no tenga la suite en verde, `git stash -u` (o commit de lo suyo en una rama) y `git checkout s6-checkpoint` — trae los 3 ficheros de test resueltos. Arranque completo desde ahí en §1 (`cp .env.test.example .env.test`, `npx prisma generate`, `npm test`).
+**Punto de control:** quien no tenga la suite en verde, receta «Cambiar de rama» de §1 con `origin/s6-checkpoint` — trae los 3 ficheros de test resueltos — y después `cp .env.test.example .env.test` y `npm test`.
+
+**El fichero de la IA**, `s6-tests.ia.test.ts`, no está en ninguna rama del repo: lo tenéis en el canal de la clase.
 
 Le pedimos a un asistente de IA *"Escribe tests para coursesService.updateCourse"* y nos dio `s6-tests.ia.test.ts`. Pasa en verde. La pregunta es otra: **¿protege de algo?**
 
 **Enunciado para el alumno:**
 
-1. Copiad `s6-tests.ia.test.ts` a `src/services/` y lanzad `npm test` → verde.
+1. Descargad `s6-tests.ia.test.ts` (canal de la clase) a `src/services/` y lanzad `npm test` → verde.
 2. Romped el ownership en `src/services/courses.service.ts`: `if (!isOwner && !isAdmin)` → `if (isOwner && !isAdmin)`. Lanzad `npm test` otra vez.
 3. ¿Qué tests de la IA siguen en verde con el código roto? Para cada uno, explicad por qué no vale (qué comprueba realmente).
 4. Reescribid el fichero (o añadid tests) hasta que la mutación haga fallar al menos uno. Después, deshaced la mutación.
@@ -573,7 +625,7 @@ Le pedimos a un asistente de IA *"Escribe tests para coursesService.updateCourse
 
 **Criterio de "hecho":** la suite está en verde con el código correcto **y** al menos un test vuestro falla con la mutación aplicada.
 
-> 🧑‍🏫 **Profesor:** ≈35 min de trabajo + 10 de puesta en común. Resultado verificado: con la mutación, los **3 tests de la IA siguen pasando**, mientras que la suite de referencia (`courses.service.test.ts`) falla 2. Lo que deben encontrar (detalle en `ia-review/CLAVE-PROFESOR.md`, S6): (1) "llama al repositorio" comprueba implementación, no comportamiento, y su `.catch(() => {})` se traga cualquier fallo; (2) "devuelve el curso actualizado" es tautológico: llama al mock y comprueba lo que devuelve el mock, sin ejecutar el servicio; (3) "lanza un error si algo va mal" usa `toThrow(AppError)`, que no distingue 403 de 404, y solo prueba el caso "no existe". Falta el 403 de no-dueño, el caso ADMIN y el `not.toHaveBeenCalled()`. Las referencias de la sección 4 son la solución; no las enseñes hasta que hayan intentado el paso 4. Cierre de la práctica con la lección de hoy, no con un mensaje genérico sobre la IA: **verde ≠ protegido** — cobertura alta y suite en verde no dicen nada si la mutación no hace fallar ningún test; la mutación es la prueba barata de que un test vale. **Antes de la sesión:** del 2 al 9 de diciembre el bloque de IA Aplicada trabaja con Copilot en modo agente (el mismo que "generó" este fichero); confirma con coordinación que allí no auditan ya tests generados, porque si lo hacen esta práctica sería una repetición y convendría cambiar el foco (por ejemplo, hacer el paso 5 obligatorio).
+> 🧑‍🏫 **Profesor:** ≈35 min de trabajo + 10 de puesta en común. Resultado verificado: con la mutación, los **3 tests de la IA siguen pasando**, mientras que la suite de referencia falla 3: 2 en `courses.service.test.ts` (el 403 y el del dueño: `isOwner && !isAdmin` deja pasar al no-dueño y bloquea al dueño) y el PATCH 403 de `courses.routes.test.ts`. Ojo, no es la mutación de §4.3 (`&& → ||`, que rompía dueño y ADMIN). Comparte en el canal `ia-review/s6-tests.ia.test.ts` y el enunciado al empezar la sección. Lo que deben encontrar (detalle en `ia-review/CLAVE-PROFESOR.md`, S6): (1) "llama al repositorio" comprueba implementación, no comportamiento, y su `.catch(() => {})` se traga cualquier fallo; (2) "devuelve el curso actualizado" es tautológico: llama al mock y comprueba lo que devuelve el mock, sin ejecutar el servicio; (3) "lanza un error si algo va mal" usa `toThrow(AppError)`, que no distingue 403 de 404, y solo prueba el caso "no existe". Falta el 403 de no-dueño, el caso ADMIN y el `not.toHaveBeenCalled()`. Las referencias de la sección 4 son la solución; no las enseñes hasta que hayan intentado el paso 4. Cierre de la práctica con la lección de hoy, no con un mensaje genérico sobre la IA: **verde ≠ protegido** — cobertura alta y suite en verde no dicen nada si la mutación no hace fallar ningún test; la mutación es la prueba barata de que un test vale. **Antes de la sesión:** del 2 al 9 de diciembre el bloque de IA Aplicada trabaja con Copilot en modo agente (el mismo que "generó" este fichero); confirma con coordinación que allí no auditan ya tests generados, porque si lo hacen esta práctica sería una repetición y convendría cambiar el foco (por ejemplo, hacer el paso 5 obligatorio).
 
 ---
 
@@ -596,11 +648,11 @@ Preguntas de cierre para lanzar a la clase (no las respondas tú, que las respon
 
 - [ ] Repo `academia-api` con `s6-start` (= S5 resuelta), `s6-checkpoint` (= `s6-end`, para la práctica) y `s6-end` publicados; `s6-end` solo se destapa al cierre
 - [ ] Decidido y comunicado cómo se reparte el repo (GitHub o zip)
-- [ ] `npm test` probado en tu máquina desde un clon limpio: `s6-checkpoint` → `npm install` → `cp .env.test.example .env.test` → `docker compose up -d` → `npx prisma generate` → `npm test`: 3 ficheros, 14 tests en verde, dos ejecuciones seguidas, DB de desarrollo intacta
+- [ ] `npm test` probado en tu máquina desde un clon limpio: `git switch -c mi-s6 origin/s6-checkpoint` → `npm install` → `cp .env.test.example .env.test` → `docker compose up -d` → `npx prisma generate` → `npm test`: 3 ficheros, 14 tests en verde, dos ejecuciones seguidas, DB de desarrollo intacta
 - [ ] Plan B probado: lo mismo con `npx prisma dev` en vez de Docker
 - [ ] `.env.test.example` en el repo (con `JWT_SECRET` y `NODE_ENV="test"` propios de test, nunca los de desarrollo)
 - [ ] Guarda comprobada con un fichero de test presente: `.env.test` apuntando a `academia` → aborta con "DATABASE_URL de test no termina en _test" (sin tests, Vitest sale antes con "No test files found")
-- [ ] `ia-review/s6-tests.ia.test.ts` listo para repartir y `CLAVE-PROFESOR.md` (S6) a mano; mutación probada (3 tests IA en verde, referencia con 2 fallos)
+- [ ] `ia-review/s6-tests.ia.test.ts` listo para repartir y `CLAVE-PROFESOR.md` (S6) a mano; mutación probada (3 tests IA en verde; referencia con 3 fallos: 2 unitarios + el PATCH de integración)
 - [ ] Confirmado con coordinación que el bloque de IA Aplicada (2–9 dic, Copilot en modo agente) no audita ya tests generados
 - [ ] Enunciado de la práctica final (sección 8) copiable en el canal de la clase
-- [ ] Recordatorio enviado unos días antes: Node ≥ 24, Docker arrancado (o plan B), `git fetch --tags` para tener `s6-start` y `s6-checkpoint`
+- [ ] Recordatorio enviado unos días antes: Node ≥ 24, Docker arrancado (o plan B), `git fetch origin` para tener las ramas `origin/s6-start` y `origin/s6-checkpoint` (son ramas, no tags)

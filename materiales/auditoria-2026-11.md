@@ -155,7 +155,7 @@ los documentos antes de registrarlos.
 | ID | Hallazgo | Cómo se resolvió |
 |---|---|---|
 | R1 | La carrera de aforo **no se reproduce en local** sin latencia entre lectura y escritura | La demo simula `latencyMs: 100`: READ COMMITTED → 2 inscritos / 1 plaza, siempre |
-| R2 | Con `@prisma/adapter-pg`, el fallo de serialización llega como `DriverAdapterError` con `cause.kind === 'TransactionWriteConflict'` (SQLSTATE 40001), **no** como `P2034` | `isSerializationFailure` contempla ambos; se enseña como "verifica contra la realidad" |
+| R2 | Con `@prisma/adapter-pg`, el fallo de serialización llega como `DriverAdapterError` con `cause.kind === 'TransactionWriteConflict'` (SQLSTATE 40001) si Postgres aborta en el COMMIT, y como `P2034` si aborta en una sentencia (corregido el 13 nov tras la simulación: 3 de 4 frente a 1 de 4) | `isSerializationFailure` contempla ambos; se enseña como "verifica contra la realidad" |
 | R3 | `include` = 2 queries (`IN (...)`), no un JOIN; `relationLoadStrategy: 'join'` es preview en Prisma 7 | Demo 4 → 2 → 1 queries (N+1 / include / `_count`) |
 | R4 | npm 11 bloquea los scripts de instalación (Prisma engines, esbuild, argon2): salen avisos `allow-scripts` | Inocuo para este stack (verificado); nota en S1 |
 | R5 | `npm i typescript` instala TypeScript 7 (nativo) | Compila todo sin cambios; nota en S1 |
@@ -186,7 +186,7 @@ exposición sin actividad, cero deberes obligatorios.
 | S5 | 65 · **28 %** · 11+10 · 35 / 35–50 | 50 · 56 % · 6 · 40 (5 minilabs) |
 | S6 | 68 · 58 % · 12 · 40 / 25–40 | 50 · 58 % · 6 · 45 |
 
-\* S4 cuenta el live-coding como manos en el teclado (el alumno teclea a la vez).
+\* S4 cuenta el live-coding como manos en el teclado. **Corregido el 13 nov:** la simulación de alumno mostró que `requireAuth` no se puede teclear a la vez (se proyecta 5 min); el dato real ronda el 35 %. Ver `simulacion-alumno/`.
 
 **Recuperación:** los alumnos trabajan en un clon de `academia-api` en su propia
 rama. Cada sesión tiene `sN-start` (inicio) y `sN-checkpoint` (lo hecho en clase

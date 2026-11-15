@@ -49,7 +49,7 @@
         <p class="meta">Miércoles 25 de noviembre · Proyecto guía: Academ<span class="brand-ia">IA</span></p>
         <p class="teacher-name">Emilio Carrión</p>
         <aside class="notes">
-          10 min: no lo expliques tú. Pide a 2-3 personas al azar "¿qué es un ORM?" y "¿qué hace prisma migrate dev… y qué ya no hace en Prisma 7?" (ya no genera el cliente) para detectar quién se quedó atrás el lunes. Quien no terminó la práctica o llega roto no recupera ahora: commit de lo suyo y git checkout -b mi-s2 s2-start + reset + generate + seed (slide de recuperación). No construyas sobre una base rota.
+          10 min: no lo expliques tú. Pide a 2-3 personas al azar "¿qué es un ORM?" y "¿qué hace prisma migrate dev… y qué ya no hace en Prisma 7?" (ya no genera el cliente) para detectar quién se quedó atrás el lunes. Quien no terminó la práctica o llega roto recupera ahora con la receta "Cambiar de rama" (slide 5): commit de lo suyo, git fetch origin, git switch -c mi-s2 origin/s2-start, npm install, generate, migrate dev y npm run seed. No construyas sobre una base rota.
         </aside>
       </section>
 
@@ -125,12 +125,14 @@
       <!-- Repaso y punto de partida -->
       <section>
         <span class="badge badge-codigo">Código</span>
-        <h2>¿Proyecto roto? <code>s2-start</code></h2>
-        <pre><code data-trim class="language-bash">git add -A &amp;&amp; git commit -m "wip"
-git checkout -b mi-s2 s2-start
-npx prisma migrate reset --force
-npx prisma generate   # Prisma 7: migrate ya NO genera el cliente
-npm run seed</code></pre>
+        <h2>¿Proyecto roto? Cambiar de rama</h2>
+        <pre><code data-trim class="language-bash" style="font-size:0.62em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
+git fetch origin
+git switch -c mi-s2 origin/s2-start   # checkpoint: mi-s2-cp origin/s2-checkpoint
+npm install
+npx prisma generate
+npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed</code></pre>
+        <p>Y al final, siempre: <code>npm run seed</code> · Traer un solo fichero: <code>git checkout origin/s2-checkpoint -- ruta/del/fichero</code></p>
         <p>Antes de la demo del aforo habrá un segundo rescate: <code>s2-checkpoint</code></p>
         <aside class="notes">
           15:30–15:40 (10 min). No lo hagas tú: pide a 2-3 personas al azar
@@ -143,6 +145,10 @@ npm run seed</code></pre>
           Quien no tenga el proyecto funcionando: estos comandos, ahora, no a
           mitad de sesión. Cada alumno trabaja en su clon de academia-api, en
           su propia rama (el commit "wip" guarda lo suyo antes de cambiar).
+          Las ramas del curso solo existen como remotas en un clon: por eso
+          origin/ (sin él, "not a commit"). npm install porque quien viene de su
+          propio npm init no tiene el lockfile de la rama. npm run seed lo
+          crearon en la S1 (tsx src/seed-manual.ts); en s2-start ya existe.
           Plan B (sin Docker, con npx prisma dev): todo lo de hoy les funciona
           excepto la demo del aforo; avísales ya de que esa la verán en el
           proyector.
@@ -338,60 +344,102 @@ ALTER TABLE "Enrollment" ADD CONSTRAINT "Enrollment_userId_fkey"
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Código · seed 1/4</span>
         <h2>Seed idempotente: <code>upsert</code></h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">async function upsertUser(
-  email: string,
-  name: string,
-  role: 'STUDENT' | 'INSTRUCTOR' | 'ADMIN',
-) {
+        <pre><code data-trim data-line-numbers="8-12" class="language-typescript">// src/seed-manual.ts — sustituye entero el de la sesión 1
+import { prisma } from './db.js';
+
+const PLACEHOLDER = 'hashed-password-placeholder'; // sesión 4: Argon2id
+
+async function upsertUser(email: string, name: string,
+  role: 'STUDENT' | 'INSTRUCTOR' | 'ADMIN') {
   return prisma.user.upsert({
     where: { email },
     update: {},
     create: { email, name, password: PLACEHOLDER, role },
   });
 }</code></pre>
+        <p><code>'STUDENT' | 'INSTRUCTOR' | 'ADMIN'</code> = tipo unión: solo acepta uno de esos tres textos</p>
         <aside class="notes">
           src/seed-manual.ts se puede ejecutar tantas veces como quieras:
-          usuarios y categorías con upsert. En main(): marta (INSTRUCTOR) y
-          luis, sara, omar (STUDENT) con upsertUser.
+          usuarios y categorías con upsert (si existe, no lo toca; si no, lo
+          crea). El fichero de la S1 se sustituye entero por estas cuatro
+          slides, en orden. PLACEHOLDER es un texto fijo hasta que en la
+          sesión 4 guardemos el hash de verdad.
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
-        <h2>Seed: resetear los cursos de Marta</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// Course no tiene campo único aparte del id:
-// reseteamos los cursos de Marta
-await prisma.enrollment.deleteMany({
-  where: { course: { instructorId: marta.id } },
-});
-await prisma.course.deleteMany({
-  where: { instructorId: marta.id },
-});</code></pre>
+        <span class="badge badge-codigo">Código · seed 2/4</span>
+        <h2>Seed: usuarios y categorías</h2>
+        <pre><code data-trim data-line-numbers class="language-typescript">// sigue en src/seed-manual.ts
+async function main() {
+  const marta = await upsertUser('marta@academia.dev', 'Marta', 'INSTRUCTOR');
+  const students = await Promise.all([
+    upsertUser('luis@academia.dev', 'Luis', 'STUDENT'),
+    upsertUser('sara@academia.dev', 'Sara', 'STUDENT'),
+    upsertUser('omar@academia.dev', 'Omar', 'STUDENT'),
+  ]);
+
+  const [backend, databases] = await Promise.all(
+    ['Backend', 'Bases de datos'].map((name) =>
+      prisma.category.upsert({ where: { name }, update: {}, create: { name } }),
+    ),
+  );</code></pre>
+        <p><code>Promise.all</code> lanza todas a la vez y devuelve los resultados en el mismo orden: <code>students[0]</code> es Luis</p>
         <aside class="notes">
-          Primero las inscripciones, por el RESTRICT. Después se crean 'TypeScript
-          desde cero' (ts), 'Prisma avanzado' (prismaAdv) y 'SQL para backend'.
+          main() sigue abierta: se cierra en la slide 4/4. students es un
+          array de tres usuarios (Luis, Sara, Omar, en ese orden).
+          [backend, databases] desestructura el array de dos categorías.
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Código · seed 3/4</span>
+        <h2>Seed: resetear y crear los cursos de Marta</h2>
+        <pre><code data-trim data-line-numbers="2-4|5-10" class="language-typescript">  // sigue dentro de main(). Course no tiene campo único aparte del id:
+  // reseteamos los cursos de Marta (primero sus inscripciones, por el RESTRICT)
+  await prisma.enrollment.deleteMany({ where: { course: { instructorId: marta.id } } });
+  await prisma.course.deleteMany({ where: { instructorId: marta.id } });
+
+  // create, no createMany: necesitamos el id de cada curso
+  const ts = await prisma.course.create({ data: { title: 'TypeScript desde cero', price: 49.99,
+    published: true, level: 'BEGINNER', instructorId: marta.id, categoryId: backend.id } });
+  const prismaAdv = await prisma.course.create({ data: { title: 'Prisma avanzado', price: 79.99,
+    published: true, level: 'ADVANCED', instructorId: marta.id, categoryId: databases.id } });
+  await prisma.course.create({ data: { title: 'SQL para backend', price: 39.99,
+    published: false, level: 'INTERMEDIATE', instructorId: marta.id, categoryId: databases.id } });</code></pre>
+        <p>Sin <code>categoryId</code> el filtro por <code>Backend</code> de luego devuelve <code>[]</code></p>
+        <aside class="notes">
+          En la S1 los cursos se creaban con createMany, que solo devuelve
+          { count }: aquí hace falta el id de ts y prismaAdv para las
+          inscripciones, así que create uno a uno. Primero se borran las
+          inscripciones, por el ON DELETE RESTRICT que vimos en el SQL.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Código · seed 4/4</span>
         <h2>Seed: inscripciones en los 3 estados</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// Inscripciones cubriendo los 3 estados
-// (cada par usuario-curso es único)
-await prisma.enrollment.createMany({
-  data: [
-    { userId: students[0].id, courseId: ts.id, status: 'ACTIVE' },
-    { userId: students[1].id, courseId: ts.id,
-      status: 'COMPLETED', grade: 9 },
-    { userId: students[2].id, courseId: prismaAdv.id,
-      status: 'CANCELLED' },
-  ],
-});</code></pre>
+        <pre><code data-trim data-line-numbers class="language-typescript">  // sigue dentro de main(): cada par usuario-curso es único
+  await prisma.enrollment.createMany({
+    data: [
+      { userId: students[0].id, courseId: ts.id, status: 'ACTIVE' },
+      { userId: students[1].id, courseId: ts.id, status: 'COMPLETED', grade: 9 },
+      { userId: students[2].id, courseId: prismaAdv.id, status: 'CANCELLED' },
+    ],
+  });
+
+  console.log('Seed OK:', await prisma.course.count(), 'cursos,',
+    await prisma.enrollment.count(), 'inscripciones');
+} // fin de main()
+
+main().finally(() => prisma.$disconnect());</code></pre>
         <aside class="notes">
           Cada estado cubierto: nos servirá luego para ver que _count cuenta
-          también las CANCELLED.
+          también las CANCELLED. Aquí createMany sí vale: no necesitamos los
+          ids de las inscripciones. Versión completa en
+          s2-checkpoint:src/seed-manual.ts por si alguien se pierde.
         </aside>
       </section>
 
@@ -400,6 +448,7 @@ await prisma.enrollment.createMany({
         <h2>El seed corre dos veces</h2>
         <pre><code data-trim class="language-bash">npm run seed   # Seed OK: 3 cursos, 3 inscripciones
 npm run seed   # Seed OK: 3 cursos, 3 inscripciones</code></pre>
+        <p><code>npm run seed</code> = <code>tsx src/seed-manual.ts</code> (el script que creaste en la sesión 1)</p>
         <p>¿Y si quitamos el primer <code>deleteMany</code>?</p>
         <aside class="notes">
           Que lo ejecuten dos veces seguidas: la segunda, sin errores. El
@@ -413,6 +462,7 @@ npm run seed   # Seed OK: 3 cursos, 3 inscripciones</code></pre>
       <section class="slide-section">
         <span class="section-number">03</span>
         <h2>Queries con relaciones</h2>
+        <p>Todo en <code>src/playground/queries.ts</code> · ejecuta con <code>npx tsx src/playground/queries.ts</code></p>
         <aside class="notes">
           16:45–17:00 (15 min de exposición) + 17:00–17:20 (20 min, tu turno).
           Todo en src/playground/queries.ts (npx tsx
@@ -424,14 +474,20 @@ npm run seed   # Seed OK: 3 cursos, 3 inscripciones</code></pre>
       <section>
         <span class="badge badge-codigo">Código</span>
         <h2><code>include</code>: relaciones completas</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">const withEnrollments = await prisma.course.findFirst({
-  include: { enrollments: { include: { user: true } } },
-});
-console.log(
-  'include →',
-  withEnrollments?.title,
-  withEnrollments?.enrollments.map((e) => e.user.name),
-);</code></pre>
+        <pre><code data-trim data-line-numbers="4-6" class="language-typescript">// src/playground/queries.ts (todo lo de esta sección va dentro de main)
+import { prisma } from '../db.js';
+
+async function main() {
+  const withEnrollments = await prisma.course.findFirst({
+    include: { enrollments: { include: { user: true } } },
+  });
+  console.log('include →', withEnrollments?.title,
+    withEnrollments?.enrollments.map((e) => e.user.name));
+  // ...las siguientes queries, aquí
+}
+
+main().finally(() => prisma.$disconnect());</code></pre>
+        <p>Salida: <code>include → TypeScript desde cero [ 'Luis', 'Sara' ]</code></p>
         <aside class="notes">
           include = "todo el modelo + esta relación". Anidable: el curso, sus
           inscripciones y el usuario de cada una.
@@ -470,18 +526,24 @@ console.log(
       <section>
         <span class="badge badge-codigo">Código</span>
         <h2>Inscribir a Omar: <code>upsert</code> + <code>connect</code></h2>
-        <pre><code data-trim data-line-numbers="2|4-7" class="language-typescript">const enrollment = await prisma.enrollment.upsert({
+        <pre><code data-trim data-line-numbers="2-3|5|7-10" class="language-typescript">// sigue en main() de src/playground/queries.ts
+const omar = await prisma.user.findUniqueOrThrow({ where: { email: 'omar@academia.dev' } });
+const sql = await prisma.course.findFirstOrThrow({ where: { title: 'SQL para backend' } });
+const enrollment = await prisma.enrollment.upsert({
   where: { userId_courseId: { userId: omar.id, courseId: sql.id } },
   update: {},
   create: {
     user: { connect: { id: omar.id } },
     course: { connect: { id: sql.id } },
   },
-});</code></pre>
+});
+console.log('connect →', enrollment);</code></pre>
         <aside class="notes">
           connect relaciona con registros que YA existen; sale en el código,
-          no nos paramos más. Omar y "SQL para backend" vienen del seed
-          (findUniqueOrThrow por email y findFirstOrThrow por título).
+          no nos paramos más. Omar y "SQL para backend" vienen del seed:
+          findUniqueOrThrow por email (es @unique) y findFirstOrThrow por
+          título (no es único: el primero que encuentre). Los ...OrThrow lanzan
+          error si no hay fila, en vez de devolver null.
           userId_courseId es la clave que Prisma genera a partir de
           @@unique([userId, courseId]): el índice único sirve también para
           buscar. Si preguntan: existe connectOrCreate (relacionar si existe,
@@ -494,14 +556,17 @@ console.log(
         <span class="badge badge-practica">Tu turno · 20 min</span>
         <h2>queries.ts y el <code>P2002</code></h2>
         <ol>
-          <li><code>include</code>, <code>select</code>, <code>_count</code>, el filtro <code>where: { category: { name: 'Backend' } }</code> y el <code>upsert</code></li>
-          <li>Cambia el <code>upsert</code> por un <code>create</code> y ejecuta el script dos veces</li>
+          <li><code>include</code>, <code>select</code>, <code>_count</code>, el <code>upsert</code> y el filtro:<br><code>const inBackend = await prisma.course.findMany({ where: { category: { name: 'Backend' } } });</code><br><code>console.log('filtro →', inBackend.map((c) =&gt; c.title));</code> → <code>[ 'TypeScript desde cero' ]</code></li>
+          <li>Cambia el <code>upsert</code> por un <code>create</code> y ejecuta el script</li>
           <li>Vuelve a poner el <code>upsert</code></li>
         </ol>
-        <p class="done-criteria">✓ Hecho cuando: la 2ª ejecución da P2002 y en meta sale Enrollment_userId_courseId_key</p>
+        <p class="done-criteria">✓ Hecho cuando: el filtro da <code>[ 'TypeScript desde cero' ]</code> · la ejecución con <code>create</code> da P2002 y en meta sale Enrollment_userId_courseId_key</p>
         <aside class="notes">
           El P2002 lo provocan ellos, no tú: prisma.enrollment.create({ data:
-          { user: { connect: … }, course: { connect: … } } }). Que lean el
+          { user: { connect: … }, course: { connect: … } } }). Como el upsert
+          ya inscribió a Omar, la primera ejecución con create ya revienta
+          (si alguien ejecutó npm run seed justo antes, será la segunda).
+          Si el filtro da [], su seed no asigna categoryId (slide seed 3/4). Que lean el
           error entero (PrismaClientKnownRequestError) y localicen el nombre
           del índice que vimos en el SQL. Por eso el repo usa upsert.
           Guárdate el detalle: aquí el driver adapter SÍ traduce el error de
@@ -549,6 +614,7 @@ const next = await prisma.course.findMany({
 });
 console.log('cursor →', first.map((c) => c.id),
   '→', next.map((c) => c.id));</code></pre>
+        <p><code>first.at(-1)!</code>: el <code>!</code> le dice a TypeScript «esto no es <code>undefined</code>, confía en mí»</p>
         <aside class="notes">
           La primera página va SIN cursor; las siguientes, desde el último id
           visto. Pregunta: "¿por qué skip: 1?" → porque cursor es inclusivo:
@@ -615,7 +681,8 @@ console.log('cursor →', first.map((c) => c.id),
       <section>
         <span class="badge badge-seguridad">Código de IA</span>
         <h2>«Inscribir respetando el aforo»</h2>
-        <pre><code data-trim class="language-typescript">export async function enrollStudent(userId: number, courseId: number) {
+        <pre><code data-trim class="language-typescript">// guarda el fichero del canal en src/playground/s2-listado-y-aforo.ia.ts
+export async function enrollStudent(userId: number, courseId: number) {
   const course = await prisma.course.findUnique({
     where: { id: courseId },
   });
@@ -628,7 +695,7 @@ console.log('cursor →', first.map((c) => c.id),
         <aside class="notes">
           Prompt 2: "Función para inscribir a un alumno respetando el aforo
           maxSeats". Fichero: materiales/ia-review/s2-listado-y-aforo.ia.ts
-          (import { prisma } from '../db.js'). No señales el fallo todavía.
+          (ya trae import { prisma } from '../db.js'): compártelo en el canal. No señales el fallo todavía.
         </aside>
       </section>
 
@@ -649,7 +716,7 @@ console.log('cursor →', first.map((c) => c.id),
         <span class="badge badge-seguridad">Código de IA</span>
         <h2>Lo que falla en <code>enrollStudent</code></h2>
         <ol>
-          <li>Lectura y escritura separadas, sin transacción: las dos leen «0 de 1» y las dos inscriben</li>
+          <li>Lectura y escritura separadas: las dos leen «0 de 1» y las dos inscriben (¿y si lo metemos en una transacción? ahora lo vemos)</li>
           <li><code>count({ where: { courseId } })</code> cuenta también las <code>CANCELLED</code></li>
           <li><code>new Error('Course full')</code> genérico: en la API sería un 500, no un 409</li>
         </ol>
@@ -662,13 +729,16 @@ console.log('cursor →', first.map((c) => c.id),
       <section>
         <span class="badge badge-codigo">Código</span>
         <h2>✗ «Pues lo meto en una transacción»</h2>
-        <pre><code data-trim class="language-typescript">return prisma.$transaction(async (tx) => {
+        <pre><code data-trim class="language-typescript">// src/services/enrollments.service.ts · enrollStudentNaive
+// (viene en s2-checkpoint: solo léelo)
+return prisma.$transaction(async (tx) => {
+  // ...course = findUnique; si no existe, NotFoundError
   const taken = await tx.enrollment.count({
     where: { courseId, status: 'ACTIVE' },
   });
-  await sleep(latencyMs);
+  await sleep(latencyMs); // simula el tiempo entre leer y escribir
   if (taken >= course.maxSeats)
-    throw new ConflictError('Curso completo');
+    throw new ConflictError('Curso completo'); // 409 (src/errors.ts)
   return tx.enrollment.create({
     data: { userId, courseId, status: 'ACTIVE' },
   });
@@ -686,7 +756,7 @@ console.log('cursor →', first.map((c) => c.id),
         </aside>
       </section>
 
-      <section class="solucion">
+      <section>
         <span class="badge badge-concepto">Concepto</span>
         <h2>Por qué la transacción no basta</h2>
         <ul>
@@ -694,6 +764,7 @@ console.log('cursor →', first.map((c) => c.id),
           <li>READ COMMITTED: ninguna ha confirmado cuando la otra cuenta → las dos ven 0</li>
           <li><code>@@unique</code> no ayuda: son dos alumnos distintos</li>
         </ul>
+        <p>El fallo es <strong>leer y escribir por separado con READ COMMITTED</strong>, con o sin <code>$transaction</code></p>
         <aside class="notes">
           Con READ COMMITTED, cada transacción ve lo confirmado al ejecutar
           cada sentencia. Conecta con la pregunta abierta del code-along (@@unique):
@@ -743,26 +814,31 @@ for (let attempt = 1; ; attempt++) {
 
       <section>
         <span class="badge badge-seguridad">Verifica</span>
-        <h2>La doc dice P2034; la realidad, otra cosa</h2>
+        <h2>La doc dice P2034; la realidad, dos formas</h2>
         <div class="compare-grid compare-2">
           <div class="card">
-            <h3>Documentación</h3>
-            <p>Conflicto de serialización → <code>P2034</code></p>
-            <p class="card-note">PrismaClientKnownRequestError</p>
+            <h3>PostgreSQL aborta en una sentencia</h3>
+            <p><code>PrismaClientKnownRequestError</code> con <code>code === 'P2034'</code></p>
+            <p class="card-note">Lo que dice la documentación · en nuestras pruebas, 1 de 4</p>
           </div>
           <div class="card card-accent">
-            <h3>Con @prisma/adapter-pg</h3>
+            <h3>PostgreSQL aborta en el COMMIT</h3>
             <p><code>DriverAdapterError</code> con <code>cause.kind === 'TransactionWriteConflict'</code></p>
-            <p class="card-note">Adapter obligatorio en Prisma 7</p>
+            <p class="card-note">Con @prisma/adapter-pg · en nuestras pruebas, 3 de 4</p>
           </div>
         </div>
-        <p>Un reintento que solo mire <code>P2034</code> no reintenta nunca</p>
+        <p>Un reintento que solo mire <code>P2034</code> falla la mayoría de las veces: <code>isSerializationFailure</code> mira los dos</p>
         <aside class="notes">
           UN MINUTO, no más: se cuenta, no se desarrolla. Momento "verifica, no
           te fíes": el asistente (y la documentación) te darán P2034 con total
           seguridad; lo que hay que hacer es provocar el error y hacer
-          console.log(err). Por eso isSerializationFailure del repo mira los
-          dos casos. Contraste con el P2002 de queries.ts: el P2002 sí llegaba
+          console.log(err). Según dónde aborte PostgreSQL la transacción
+          llega de una forma u otra: en una sentencia (count/create) →
+          P2034; en el COMMIT → DriverAdapterError. Medido: 4 rondas, 1 P2034
+          y 3 DriverAdapterError; dentro del servicio real de race.ts salió
+          DriverAdapterError las 6 veces. Por eso isSerializationFailure del
+          repo mira los dos casos. Ojo: el comentario del repo ("sin adapter,
+          como P2034") se queda corto; vale lo de esta slide. Contraste con el P2002 de queries.ts: el P2002 sí llegaba
           traducido. Si preguntan por SELECT … FOR UPDATE: es otra solución
           válida (bloqueo pesimista), pero Prisma no la expone sin SQL crudo;
           no la desarrolles hoy.
@@ -772,25 +848,24 @@ for (let attempt = 1; ; attempt++) {
       <section class="slide-demo">
         <span class="badge badge-demo">Demo guiada · en tu portátil</span>
         <h2>Punto de control: <code>s2-checkpoint</code></h2>
-        <pre><code data-trim class="language-bash">git add -A &amp;&amp; git commit -m "wip"
-git checkout -b mi-s2-checkpoint s2-checkpoint
-npx prisma migrate reset --force
+        <pre><code data-trim class="language-bash" style="font-size:0.62em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
+git fetch origin
+git switch -c mi-s2-cp origin/s2-checkpoint     # mi-s2 ya existe: otro nombre
+npm install
 npx prisma generate
-npm run seed</code></pre>
-        <ol>
-          <li>Ejecuta <code>npx tsx src/playground/race.ts</code></li>
-          <li>Localiza las dos diferencias en <code>enrollments.service.ts</code></li>
-          <li>En <code>race.ts</code>, pon <code>latencyMs: 0</code> y ejecuta varias veces</li>
-        </ol>
+npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed</code></pre>
+        <p>Y al final: <code>npm run seed</code> · ¿Vas al día? Trae solo lo que no has escrito tú:</p>
+        <pre><code data-trim class="language-bash" style="font-size:0.62em; white-space:pre-wrap">git fetch origin
+git checkout origin/s2-checkpoint -- src/services src/errors.ts src/playground/race.ts src/playground/n-plus-one.ts</code></pre>
         <aside class="notes">
-          18:20–18:35 (15 min, manos en el teclado). Quien vaya al día y no
-          quiera cambiar de rama: git checkout s2-checkpoint -- src/services
-          src/errors.ts src/playground/race.ts src/playground/n-plus-one.ts
-          (no toca su queries.ts). Paso 2: el isolationLevel y el bucle de
-          reintento. Paso 3: con latencyMs: 0 muchos verán 1 inscrito en la
-          ingenua y concluirán que funciona. Es la lección: que no lo veas en
-          local no significa que no exista; en producción la ventana se abre
-          sola. Que vuelvan a poner el 100.
+          18:20–18:35 (15 min, manos en el teclado). Es la receta "Cambiar de
+          rama" de la slide 5 con origin/s2-checkpoint; la rama se llama
+          mi-s2-cp porque quien rescató al principio ya tiene mi-s2. Si su
+          migración es la suya (no la del repo), migrate dev detecta la
+          diferencia y pide reset: que lo acepten (migrate reset y npm run
+          seed). La vía "al día" no toca su queries.ts ni su seed.
+          n-plus-one.ts del checkpoint solo trae el contador y la versión
+          N+1 (4 queries): no destripa la práctica.
           PLAN B (npx prisma dev, sin Docker): la demo NO les funciona. PGlite
           serializa las conexiones: la ingenua no sobrevende y la
           Serializable falla con el código 25001. Que miren tu pantalla; no
@@ -798,9 +873,9 @@ npm run seed</code></pre>
         </aside>
       </section>
 
-      <section class="solucion slide-demo">
-        <span class="badge badge-demo">Demo en vivo</span>
-        <h2>npx tsx src/playground/race.ts</h2>
+      <section class="slide-demo">
+        <span class="badge badge-demo">Demo guiada · en tu portátil</span>
+        <h2><code>npx tsx src/playground/race.ts</code></h2>
         <div class="compare-grid compare-2">
           <div class="callout callout-bad">
             <p class="callout-label">✗ Ingenua</p>
@@ -814,12 +889,47 @@ npm run seed</code></pre>
 → 1 inscritos / 1 plaza</code></pre>
           </div>
         </div>
+        <ol class="ol-dense">
+          <li>Ejecuta y comprueba las dos líneas (el orden inscrito/rechazado puede variar)</li>
+          <li>Localiza las dos diferencias en <code>src/services/enrollments.service.ts</code></li>
+          <li>En <code>race.ts</code>, cambia los dos <code>latencyMs: 100</code> por <code>0</code> y ejecuta varias veces</li>
+        </ol>
         <aside class="notes">
           Salida real: "Ingenua : inscrito | inscrito → 2 inscritos / 1 plaza"
           y "Serializable: inscrito | rechazado (Curso completo) → 1 inscritos /
-          1 plaza". El orden de inscrito/rechazado en la segunda línea puede
-          variar. Contrástalo con las predicciones de las parejas. Captura de
-          respaldo preparada (para el Plan B).
+          1 plaza". Contrástalo con las predicciones de las parejas. Paso 2:
+          el isolationLevel y el bucle de reintento. Paso 3: con latencyMs: 0
+          casi todos verán 1 inscrito en la ingenua: es la slide siguiente.
+          Captura de respaldo preparada (para el Plan B).
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">Concepto</span>
+        <h2>Con <code>latencyMs: 0</code>… ¿la transacción ayuda? <strong>No</strong></h2>
+        <div class="compare-grid compare-3 grid-dense">
+          <div class="card">
+            <h3>✗ IA, sin transacción</h3>
+            <p>Sobrevende <strong>9 de 10</strong> veces incluso sin latencia</p>
+          </div>
+          <div class="card">
+            <h3>✗ Ingenua, con <code>$transaction</code></h3>
+            <p>Sin latencia suele dar 1/1; con 100 ms, 2/1</p>
+          </div>
+          <div class="card card-accent">
+            <h3>✓ Serializable + reintento</h3>
+            <p>1/1 siempre, con o sin latencia</p>
+          </div>
+        </div>
+        <p>La transacción no lo arregla: solo cambia los tiempos y la ventana se ve menos. El fallo sigue ahí: <strong>leer y escribir por separado con READ COMMITTED</strong>. Lo cierra <code>Serializable</code></p>
+        <p>Que no lo veas en local no significa que no exista: en producción la ventana se abre sola</p>
+        <aside class="notes">
+          Cifras medidas: la enrollStudent de la IA, 10 rondas con
+          Promise.allSettled y latencia 0 → sobreventa en 9/10. La ingenua de
+          race.ts con latencyMs 0, 12 ejecuciones → 1/1 las 12. Si alguien
+          concluye "la transacción ayuda", esta slide es para desmontarlo:
+          el BEGIN y la conexión propia de cada transacción cambian los
+          tiempos y, por casualidad, separan las dos peticiones; no las aíslan. Que vuelvan a poner el 100.
         </aside>
       </section>
 
@@ -850,26 +960,34 @@ npm run seed</code></pre>
         <aside class="notes">
           Prompt 1: "Lista los estudiantes con cuántas inscripciones tiene cada
           uno". Pide predicciones: ¿cuántas queries lanzará con los 3 alumnos
-          del seed? ¿Y con include? (Muchos dirán 1 con un JOIN.) No ejecutes
-          todavía n-plus-one.ts: el 4 → 2 → 1 lo descubren en la práctica.
+          del seed? ¿Y con include? (Muchos dirán 1 con un JOIN.) Puedes
+          ejecutar n-plus-one.ts del checkpoint para confirmar el 4 de la
+          N+1 ("❌ N+1 (query por alumno): 4 queries"): ya solo trae esa
+          versión. El 2 y el 1 lo descubren ellos en la práctica.
         </aside>
       </section>
 
       <section>
         <span class="badge badge-codigo">Código</span>
         <h2>Contar queries: logging por eventos</h2>
-        <pre><code data-trim class="language-typescript">const prisma = new PrismaClient({
+        <pre><code data-trim data-line-numbers="2-4|6-9|11-12" class="language-typescript">// src/playground/list-students.ts
+import 'dotenv/config';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '../../generated/prisma/client.js'; // dos ../
+
+const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
   log: [{ emit: 'event', level: 'query' }],
 });
 
 let queries = 0;
 prisma.$on('query', () => { queries++; });</code></pre>
+        <p>Un cliente propio: el <code>prisma</code> de <code>db.ts</code> no cuenta queries</p>
         <aside class="notes">
-          Es lo que hace src/playground/n-plus-one.ts (en el checkpoint), con
-          sus imports: 'dotenv/config', PrismaPg de @prisma/adapter-pg y
-          PrismaClient de ../../generated/prisma/client.js. Es un cliente
-          propio: el prisma de db.js no cuenta queries. include no hace un
+          Es lo que hace src/playground/n-plus-one.ts (en el checkpoint).
+          Desde src/playground el cliente generado está dos niveles arriba:
+          ../../generated/prisma/client.js, con .js. Es un cliente propio: el
+          prisma de db.js no cuenta queries. include no hace un
           JOIN: 2 queries fijas (filas principales + relacionadas con WHERE …
           IN (...)). Si alguien ha leído sobre relationLoadStrategy: 'join':
           en Prisma 7 es una preview feature (relationJoins) y falla si no se
@@ -880,7 +998,8 @@ prisma.$on('query', () => { queries++; });</code></pre>
       <section>
         <span class="badge badge-codigo">Código</span>
         <h2>Medir una función</h2>
-        <pre><code data-trim class="language-typescript">async function measure(label: string, fn: () => Promise&lt;unknown&gt;) {
+        <pre><code data-trim class="language-typescript">// sigue en src/playground/list-students.ts
+async function measure(label: string, fn: () => Promise&lt;unknown&gt;) {
   queries = 0;
   const result = await fn();
   console.log(`${label}: ${queries} queries`, JSON.stringify(result));
@@ -900,9 +1019,9 @@ prisma.$on('query', () => { queries++; });</code></pre>
           <li>Crea <code>src/playground/list-students.ts</code> con el cliente que cuenta y <code>measure</code></li>
           <li>Copia <code>listStudents</code> de la IA (con <strong>este</strong> <code>prisma</code>) y mídela</li>
           <li>Reescríbela con <code>include</code> y con <code>_count</code>, devolviendo lo mismo</li>
-          <li>Extra: crea un cuarto alumno y vuelve a medir las tres</li>
+          <li>Extra: crea un cuarto alumno, vuelve a medir las tres y bórralo (el seed no lo borra)</li>
         </ol>
-        <p>¿Atascado? <code>s2-start</code> al empezar · <code>s2-checkpoint</code> ahora</p>
+        <p>¿Los arrays salen en distinto orden? ¿Qué le falta a <code>findMany</code>? · ¿Atascado con el contador? <code>n-plus-one.ts</code> del checkpoint lo tiene</p>
         <p class="done-criteria">✓ Hecho cuando: imprime 4 → 2 → 1 queries y las tres devuelven el mismo array</p>
         <aside class="notes">
           18:45–19:15. Circula por la sala. Bloqueos típicos: (a) medir con el
@@ -910,19 +1029,25 @@ prisma.$on('query', () => { queries++; });</code></pre>
           ERR_MODULE_NOT_FOUND; (c) olvidar npx prisma generate tras la
           migración (prisma.enrollment "no existe"); (d) la versión con
           include devuelve el array de inscripciones en vez del número — no
-          "devuelve lo mismo". Si alguien se atasca montando el contador,
-          n-plus-one.ts del checkpoint lo tiene; su trabajo es medir la
-          función de la IA y reescribirla. Extra: la de la IA pasa a 5, las
-          suyas no se mueven.
+          "devuelve lo mismo"; (e) sin orderBy cada versión devuelve los
+          alumnos en un orden distinto (la de _count suele salir en otro
+          orden) y "el mismo array" falla: orderBy: { id: 'asc' } en las
+          tres. Si alguien se atasca montando el contador, n-plus-one.ts del
+          checkpoint lo tiene (solo con la versión N+1); su trabajo es medir
+          la función de la IA y reescribirla. Extra: la de la IA pasa a 5, las
+          suyas no se mueven. Que borren el alumno extra al terminar (Prisma
+          Studio o prisma.user.delete por email): el seed solo resetea los
+          cursos de Marta y si no, desde ahí todo da 5/2/1.
         </aside>
       </section>
 
       <section class="solucion">
         <span class="badge badge-codigo">Código</span>
         <h2>✓ <code>_count</code>: el número lo calcula la DB</h2>
-        <pre><code data-trim class="language-typescript">async function listStudentsCount() {
+        <pre><code data-trim data-line-numbers="4" class="language-typescript">async function listStudentsCount() {
   const students = await prisma.user.findMany({
     where: { role: 'STUDENT' },
+    orderBy: { id: 'asc' }, // sin orden, cada versión puede devolverlos en otro orden
     select: { name: true, _count: { select: { enrollments: true } } },
   });
   return students.map((s) => ({
@@ -932,7 +1057,10 @@ prisma.$on('query', () => { queries++; });</code></pre>
         <aside class="notes">
           19:15–19:30: puesta en común. La versión con include es igual con
           include: { enrollments: true } y s.enrollments.length (en el doc,
-          §9.1): 2 queries.
+          §9.1): 2 queries. El orderBy va en las tres (también en la de la
+          IA): sin él PostgreSQL no garantiza orden y la de _count devolvía
+          los alumnos en otro orden. Solución completa en s2-end:
+          src/playground/list-students.ts.
         </aside>
       </section>
 
@@ -983,7 +1111,8 @@ prisma.$on('query', () => { queries++; });</code></pre>
           controlador/servicio/repositorio, validación con Zod y errores
           centralizados; ConflictError/NotFoundError → 409/404 (src/errors.ts
           pasará a src/errors/app-error.ts). Punto de partida común: rama
-          s3-start = final de hoy. s2-end se destapa ahora, al cierre. No hay
+          origin/s3-start = final de hoy (= s2-end, que trae además la
+          solución de la práctica en src/playground/list-students.ts). No hay
           tarea para casa.
         </aside>
       </section>

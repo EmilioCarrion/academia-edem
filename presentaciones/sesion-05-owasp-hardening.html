@@ -149,36 +149,62 @@
           Anúncialo así: "hoy estos tres dejan de ser 'cosas que
           mencionamos' y pasan a tener nombre, categoría y solución
           concreta". Últimos 3 min: que todos tengan la API respondiendo;
-          quien no, a s5-start (siguiente slide) ahora.
+          quien no, a origin/s5-start (siguiente slide) ahora.
         </aside>
       </section>
 
       <section>
         <span class="badge badge-codigo">Tu rama</span>
-        <h2>Puntos de rescate de hoy</h2>
-        <pre><code data-trim class="language-bash">git add -A &amp;&amp; git commit -m "wip"  # guarda lo tuyo ANTES
-git checkout -b mi-s5 s5-start     # o s5-checkpoint
+        <h2>Cambiar de rama</h2>
+        <pre><code data-trim class="language-bash" style="font-size:0.62em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
+git fetch origin
+git switch -c mi-s5 origin/s5-start   # checkpoint: mi-s5-cp origin/s5-checkpoint
 npm install
-npx prisma migrate reset --force
-npx prisma generate                # Prisma 7: migrate ya NO genera
-npm run seed</code></pre>
+npx prisma generate
+npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed</code></pre>
         <ul>
-          <li><code>s5-start</code>: al empezar, si llegas con el proyecto roto</li>
-          <li><code>s5-checkpoint</code>: antes de la práctica, si vas atrasado</li>
+          <li><code>origin/s5-start</code>: al empezar, si llegas roto · <code>origin/s5-checkpoint</code>: antes de la práctica</li>
+          <li>Traer un solo fichero: <code>git checkout origin/s5-checkpoint -- ruta/del/fichero</code></li>
           <li>Minilabs: <strong>commit al acabar cada uno</strong> · Windows: Git Bash</li>
         </ul>
         <aside class="notes">
-          s5-start = final de la sesión 4 (auth, roles, ownership en cursos
-          y GET /users/:id/enrollments construido pero SIN proteger).
-          s5-checkpoint = todo lo de clase hasta la práctica (Helmet, CORS,
+          En un clon las ramas solo existen como remotas: por eso origin/
+          delante siempre (sin él, git dice "not a commit"). Si el commit
+          dice "nothing to commit", no pasa nada: sigue. origin/s5-start = final de
+          la sesión 4 (auth, roles, ownership en cursos y GET
+          /users/:id/enrollments construido pero SIN proteger).
+          origin/s5-checkpoint = todo lo de clase hasta la práctica (Helmet, CORS,
           rate limiters, TRUST_PROXY, select del instructor, búsqueda
           segura); le faltan exactamente BOLA y strictObject, marcados con
           // Práctica:. Hoy los minilabs se construyen uno sobre otro desde
-          s5-start: si alguien cambia al checkpoint con cambios sin
-          commitear, pierde su trabajo. Por eso: commit tras cada minilab.
-          npm install hace falta en el checkpoint (trae helmet, cors y
-          express-rate-limit). Los curl de hoy funcionan tal cual en Git
-          Bash; los GET también en el navegador.
+          origin/s5-start: commit tras cada minilab. npm install hace falta en el
+          checkpoint (trae helmet, cors y express-rate-limit). Hoy no hay
+          migraciones nuevas: la base de la sesión 4 sirve tal cual.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-codigo">Tu terminal</span>
+        <h2>Una variable <code>API</code> para toda la sesión</h2>
+        <p>Defínela <strong>una vez</strong>, en la terminal donde lanzas los <code>curl</code>:</p>
+        <pre><code data-trim class="language-bash"># Git Bash / macOS / Linux
+export API=http://localhost:3000/api/v1
+# PowerShell
+$env:API = "http://localhost:3000/api/v1"; $API = $env:API</code></pre>
+        <ul>
+          <li>Todos los <code>curl</code> de hoy usan <code>$API</code>, y <code>npx tsx checks/s5.ts</code> lee esa misma <code>API</code></li>
+          <li>¿El 3000 ocupado? <code>PORT=3001 npm run dev</code> y pon <code>3001</code> en <code>API</code></li>
+          <li>Flags de <code>curl</code> (<code>-s</code>, <code>-i</code>, <code>-D -</code>, <code>-o</code>, <code>-w</code>): <strong>chuleta de la sesión 3</strong></li>
+        </ul>
+        <aside class="notes">
+          2 min, antes de que hagan falta los curl. Sin export, la variable
+          existe en la shell pero npx tsx checks/s5.ts no la ve (y el
+          script cae al 3000 por defecto). En PowerShell, $env:API la ven
+          los procesos hijos y $API la usa la propia shell; los curl
+          multilínea de hoy están escritos para Git Bash (en PowerShell,
+          curl.exe y las diferencias de la chuleta de la S3). Si abren otra
+          terminal, hay que volver a definirla. En PowerShell el puerto se
+          cambia con $env:PORT = "3001"; npm run dev.
         </aside>
       </section>
 
@@ -428,7 +454,7 @@ app.patch('/api/v1/courses/:id', requireAuth,
       <section>
         <span class="badge badge-practica">Minilab 1 · 2ª parte</span>
         <h2><code>z.object()</code> y un campo inventado</h2>
-        <pre><code data-trim class="language-bash">API=http://localhost:3000/api/v1
+        <pre><code data-trim class="language-bash"># $API: la de la slide «Tu terminal»
 curl -s -H 'Content-Type: application/json' \
   -d '{"email":"marta@academia.dev","password":"Passw0rd!"}' \
   $API/auth/login
@@ -436,9 +462,11 @@ TOKEN=pega-aqui-el-token
 curl -i -X PATCH -H 'Content-Type: application/json' \
   -H "Authorization: Bearer $TOKEN" \
   -d '{"price":20,"instructorId":999}' $API/courses/ID</code></pre>
-        <p><code>ID</code>: el primer curso del listado (es de Marta). ¿<code>200</code> o <code>400</code>? ¿Ha cambiado el <code>instructorId</code>?</p>
+        <p><code>TOKEN</code>: solo lo que va entre comillas tras <code>"token":</code> · <code>ID</code>: el primer curso del listado (es de Marta). ¿<code>200</code> o <code>400</code>? ¿Ha cambiado el <code>instructorId</code>?</p>
         <aside class="notes">
-          Marta es INSTRUCTOR; copian el token de la respuesta del login.
+          Marta es INSTRUCTOR; copian el token de la respuesta del login
+          (la respuesta sale sin salto de línea, pegada al prompt: que no
+          copien las comillas ni el prompt).
           Si usan un curso de otro instructor → 403 del ownership de ayer
           (también vale como repaso). Resultado esperado: 200, el precio
           cambia y el instructorId sigue siendo el de Marta. Lo comentamos
@@ -508,9 +536,12 @@ curl -i -X PATCH -H 'Content-Type: application/json' \
       <section>
         <span class="badge badge-demo">Live coding</span>
         <h2>Escribimos juntos: <code>search</code> en el repositorio</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">const escapeLike = (s: string) =&gt;
+        <pre><code data-trim data-line-numbers class="language-typescript">// src/repositories/courses.repository.ts
+// 1) arriba, tras los imports y FUERA del objeto
+const escapeLike = (s: string) =&gt;
   s.replace(/[\\%_]/g, (c) =&gt; '\\' + c);
 
+// 2) DENTRO de coursesRepository, tras findMany
 search: (q: string) =&gt;
   prisma.$queryRaw&lt;{ id: number; title: string }[]&gt;`
     SELECT id, title FROM "Course"
@@ -532,18 +563,21 @@ search: (q: string) =&gt;
       <section>
         <span class="badge badge-demo">Live coding</span>
         <h2>Las otras capas, ya conocidas</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// schemas/course.schema.ts
+        <pre><code data-trim data-line-numbers class="language-typescript">// src/schemas/course.schema.ts (añade)
 export const searchQuerySchema = z.object({
   q: z.string().trim().min(2).max(50),
 });
-// services/courses.service.ts
+// src/services/courses.service.ts (dentro de coursesService)
 searchCourses: (q: string) =&gt; coursesRepository.search(q),
-// controllers/courses.controller.ts
+// src/controllers/courses.controller.ts: amplía el import
+import { idParamSchema, listCoursesQuerySchema, searchQuerySchema }
+  from '../schemas/course.schema.js';
+// … y dentro de coursesController
 search: async (req: Request, res: Response) =&gt; {
   const { q } = searchQuerySchema.parse(req.query);
   res.status(200).json(await coursesService.searchCourses(q));
 },
-// routes/courses.routes.ts: ANTES de '/:id'
+// src/routes/courses.routes.ts: ANTES de '/:id'
 coursesRouter.get('/search', coursesController.search);</code></pre>
         <aside class="notes">
           Schema, servicio, controlador y ruta, como en la sesión 3. La
@@ -558,6 +592,7 @@ coursesRouter.get('/search', coursesController.search);</code></pre>
         <pre><code data-trim class="language-bash">curl -s "$API/courses/search?q=Type"
 curl -s --get --data-urlencode "q=' OR '1'='1" $API/courses/search
 curl -s --get --data-urlencode "q=%%" $API/courses/search</code></pre>
+        <p><code>--get --data-urlencode</code>: <code>curl</code> codifica el texto (comillas, espacios, <code>%</code>) y lo añade como <code>?q=…</code> a un <code>GET</code></p>
         <p>Después, quita <code>escapeLike</code> un momento y repite el de <code>%%</code>: ¿qué sale?</p>
         <p class="done-criteria">✓ Hecho cuando: <code>' OR '1'='1</code> → <code>[]</code> y <code>%%</code> → <code>[]</code> con <code>escapeLike</code></p>
         <aside class="notes">
@@ -611,7 +646,8 @@ npm install -D @types/cors</code></pre>
       <section>
         <span class="badge badge-codigo">Código</span>
         <h2><code>loginRateLimiter</code></h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">import { rateLimit } from 'express-rate-limit';
+        <pre><code data-trim data-line-numbers class="language-typescript">// src/middlewares/rate-limit.ts (fichero nuevo)
+import { rateLimit } from 'express-rate-limit';
 import { config } from '../config.js';
 const skip = () =&gt; config.NODE_ENV === 'test';
 
@@ -639,7 +675,8 @@ export const loginRateLimiter = rateLimit({
       <section>
         <span class="badge badge-codigo">Código</span>
         <h2><code>registerRateLimiter</code></h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// Registro: el 409 de "email ya registrado" permite enumerar
+        <pre><code data-trim data-line-numbers class="language-typescript">// sigue en src/middlewares/rate-limit.ts
+// Registro: el 409 de "email ya registrado" permite enumerar
 // usuarios; limitar los intentos hace esa enumeración lenta y cara.
 export const registerRateLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hora
@@ -661,23 +698,24 @@ export const registerRateLimiter = rateLimit({
       <section>
         <span class="badge badge-codigo">Código</span>
         <h2>Límite general y dónde se aplica cada uno</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">export const generalRateLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  limit: 100,
-  standardHeaders: 'draft-8',
-  legacyHeaders: false,
-  skip,
+        <pre><code data-trim data-line-numbers class="language-typescript">// sigue en src/middlewares/rate-limit.ts
+export const generalRateLimiter = rateLimit({
+  windowMs: 60 * 1000, limit: 100,
+  standardHeaders: 'draft-8', legacyHeaders: false, skip,
 });
 
+// src/routes/auth.routes.ts: añade el import y los limitadores
+import { loginRateLimiter, registerRateLimiter }
+  from '../middlewares/rate-limit.js';
 authRouter.post('/register', registerRateLimiter,
   validateBody(registerSchema), authController.register);
 authRouter.post('/login', loginRateLimiter,
-  validateBody(loginSchema), authController.login);
-
-app.use('/api/v1', generalRateLimiter);</code></pre>
+  validateBody(loginSchema), authController.login);</code></pre>
+        <p>El general va en <code>src/app.ts</code>, <strong>antes</strong> de <code>express.json()</code>: siguiente slide</p>
         <aside class="notes">
           Estricto en login y registro (src/routes/auth.routes.ts), general
-          para toda la API (src/app.ts, antes de express.json()).
+          para toda la API (src/app.ts, antes de express.json(), en la
+          slide siguiente junto con trust proxy).
         </aside>
       </section>
 
@@ -685,12 +723,17 @@ app.use('/api/v1', generalRateLimiter);</code></pre>
         <span class="badge badge-seguridad">trust proxy</span>
         <h2>Contar por la IP correcta</h2>
         <ul>
-          <li>Detrás de un proxy, sin <code>trust proxy</code> todas las peticiones traen la IP del proxy</li>
-          <li>Un <strong>número</strong> de saltos, nunca <code>true</code>: se podría falsificar <code>X-Forwarded-For</code></li>
+          <li>Tras un proxy, sin <code>trust proxy</code> todo trae la IP del proxy</li>
+          <li>Un <strong>número</strong> de saltos, nunca <code>true</code> (falsificable)</li>
         </ul>
-        <pre><code data-trim class="language-typescript">TRUST_PROXY: z.coerce.number().int().min(0).default(0),
-
-app.set('trust proxy', config.TRUST_PROXY);</code></pre>
+        <pre><code data-trim class="language-typescript">// src/config.ts: dentro de envSchema
+TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+// src/app.ts: dos imports nuevos y dos líneas
+import { config } from './config.js';
+import { generalRateLimiter } from './middlewares/rate-limit.js';
+app.set('trust proxy', config.TRUST_PROXY); // tras express()
+app.use('/api/v1', generalRateLimiter); // antes de express.json()</code></pre>
+        <p>En <code>.env.example</code>: <code>TRUST_PROXY=0</code> (el default; <code>.env</code> no cambia)</p>
         <aside class="notes">
           El limitador cuenta por req.ip. En producción la API suele estar
           detrás de un proxy o load balancer: sin decirle a Express que
@@ -708,7 +751,7 @@ app.set('trust proxy', config.TRUST_PROXY);</code></pre>
       <section>
         <span class="badge badge-practica">Minilab 3 · 10 min</span>
         <h2>Provoca el <code>429</code></h2>
-        <p><code>rate-limit.ts</code> · limitadores en <code>auth.routes.ts</code> · <code>TRUST_PROXY</code> y, en <code>app.ts</code>, <code>trust proxy</code> arriba y el general antes de <code>express.json()</code></p>
+        <p>Con lo de las tres slides anteriores hecho · <code>for … done</code> repite el <code>curl</code> 6 veces · <code>-o /dev/null -w …</code>: solo el código (chuleta S3)</p>
         <pre><code data-trim class="language-bash">for i in 1 2 3 4 5 6; do
   curl -s -o /dev/null -w "%{http_code}\n" \
     -H 'Content-Type: application/json' \
@@ -776,15 +819,15 @@ done</code></pre>
       <section>
         <span class="badge badge-codigo">Código</span>
         <h2>Orígenes desde la configuración</h2>
-        <pre><code data-trim class="language-typescript">// Orígenes del frontend autorizados por CORS, separados por comas
+        <pre><code data-trim class="language-typescript">// src/config.ts: dentro de envSchema
+// Orígenes del frontend autorizados por CORS, separados por comas
 CORS_ORIGINS: z.string().default('http://localhost:5173')
   .transform((s) =&gt; s.split(',').map((o) =&gt; o.trim())),
 
+// src/app.ts
+import cors from 'cors';
 app.use(cors({ origin: config.CORS_ORIGINS }));</code></pre>
-        <ul>
-          <li>Sin <code>credentials: true</code>: Academ<span class="brand-ia">IA</span> no usa cookies, el token va en <code>Authorization</code></li>
-          <li>✗ Lo de la IA, <code>origin: '*'</code> con <code>credentials: true</code>: el navegador lo rechaza</li>
-        </ul>
+        <p>Sin <code>credentials: true</code>: no usamos cookies, el token va en <code>Authorization</code>. ✗ Lo de la IA (<code>'*'</code> + <code>credentials</code>): el navegador lo rechaza</p>
         <aside class="notes">
           La lista de orígenes sale de src/config.ts, no del código; la
           línea de app.use va en src/app.ts. Preflight: con Authorization o
@@ -795,24 +838,43 @@ app.use(cors({ origin: config.CORS_ORIGINS }));</code></pre>
       </section>
 
       <section>
-        <span class="badge badge-practica">Minilab 4 · 6 min</span>
-        <h2>CORS en tu API</h2>
+        <span class="badge badge-practica">Minilab 4 · 6 min · 1/2</span>
+        <h2>CORS en tu API: impleméntalo</h2>
+        <ol>
+          <li><code>CORS_ORIGINS</code> en el <code>envSchema</code> de <code>src/config.ts</code> (slide anterior)</li>
+          <li>En <code>.env.example</code>: <code>CORS_ORIGINS="http://localhost:5173"</code></li>
+          <li>En <code>src/app.ts</code>, el import arriba y <code>cors</code> <strong>antes</strong> del limitador general:</li>
+        </ol>
+        <pre><code data-trim class="language-typescript">// src/app.ts
+import cors from 'cors'; // con los demás imports
+// … justo antes de app.use('/api/v1', generalRateLimiter)
+app.use(cors({ origin: config.CORS_ORIGINS }));</code></pre>
+        <aside class="notes">
+          El default de CORS_ORIGINS es http://localhost:5173, así que en
+          .env no hace falta tocar nada; .env.example lo documenta para
+          quien despliegue. config ya está importado desde el Minilab 3.
+          Error típico: import { cors } (con llaves): cors se importa por
+          defecto.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-practica">Minilab 4 · 2/2</span>
+        <h2>CORS en tu API: compruébalo</h2>
         <pre><code data-trim class="language-bash">curl -s -D - -o /dev/null \
   -H "Origin: http://localhost:5173" $API/courses
 curl -s -D - -o /dev/null \
   -H "Origin: https://evil.example" $API/courses
 curl -s -H "Origin: https://evil.example" $API/courses</code></pre>
-        <p>Y el tercero: ¿<code>curl</code> ha recibido los cursos?</p>
+        <p><code>-D -</code>: imprime las cabeceras · <code>-o /dev/null</code>: tira el cuerpo (chuleta S3). Y el tercero: ¿<code>curl</code> ha recibido los cursos?</p>
         <p class="done-criteria">✓ Hecho cuando: <code>5173</code> recibe <code>Access-Control-Allow-Origin</code> y <code>evil.example</code> no</p>
         <aside class="notes">
-          Primero CORS_ORIGINS en config.ts y app.use(cors(...)) en app.ts,
-          antes del limitador general. El tercer curl es el momento de la
+          El tercer curl es el momento de la
           sección: deja que alguien diga en voz alta "pero si me ha
           devuelto los datos". Es el malentendido 2 en vivo: CORS solo le
           dice al navegador si el JS de evil.example puede leer la
           respuesta. Commit al acabar.
-        </aside>
-      </section>
+        </aside>      </section>
 
       <section>
         <span class="badge badge-seguridad">El token</span>
@@ -888,7 +950,7 @@ curl -s -H "Origin: https://evil.example" $API/courses</code></pre>
         <h2>Helmet: antes y después</h2>
         <ol>
           <li><strong>Antes</strong> de tocar nada: <code>curl -s -D - -o /dev/null $API/courses</code></li>
-          <li><code>app.use(helmet())</code> y <code>app.ts</code> en el orden de la siguiente slide</li>
+          <li>En <code>src/app.ts</code>: <code>import helmet from 'helmet';</code>, <code>app.use(helmet())</code> y todo en el orden de la siguiente slide</li>
           <li>Repite el <code>curl</code> (o DevTools → Network → Headers)</li>
         </ol>
         <p class="done-criteria">✓ Hecho cuando: desaparece <code>X-Powered-By</code> y aparece <code>nosniff</code></p>
@@ -896,7 +958,7 @@ curl -s -H "Origin: https://evil.example" $API/courses</code></pre>
           Que apunten las cabeceras de antes: X-Powered-By: Express está
           ahí. Proyecta la siguiente slide mientras reordenan. Commit al
           acabar: con esto, quien va al día tiene lo mismo que
-          s5-checkpoint.
+          origin/s5-checkpoint.
         </aside>
       </section>
 
@@ -904,19 +966,21 @@ curl -s -H "Origin: https://evil.example" $API/courses</code></pre>
         <span class="badge badge-codigo">Código</span>
         <h2><code>src/app.ts</code> al final de hoy</h2>
         <p>Cabeceras → CORS → límite → parseo del body → rutas → errores</p>
-        <pre><code data-trim data-line-numbers class="language-typescript">export const app = express();
+        <pre><code data-trim data-line-numbers class="language-typescript">// src/app.ts · imports nuevos de hoy (más los de siempre)
+import cors from 'cors';
+import helmet from 'helmet';
+import { config } from './config.js';
+import { generalRateLimiter } from './middlewares/rate-limit.js';
 
+export const app = express();
 app.set('trust proxy', config.TRUST_PROXY);
-
 app.use(helmet());
 app.use(cors({ origin: config.CORS_ORIGINS }));
 app.use('/api/v1', generalRateLimiter);
 app.use(express.json({ limit: '100kb' }));
-
 app.use('/api/v1/auth', authRouter);
 app.use('/api/v1/courses', coursesRouter);
 app.use('/api/v1/users', usersRouter);
-
 app.use(errorHandler); // siempre el último</code></pre>
         <aside class="notes">
           En el fichero, el comentario encima de los app.use dice: "El orden
@@ -1009,30 +1073,45 @@ app.use(errorHandler); // siempre el último</code></pre>
         <span class="badge badge-practica">Práctica · 40 min</span>
         <h2>Hardening final de Academ<span class="brand-ia">IA</span></h2>
         <ol>
-          <li><strong>BOLA</strong> en <code>GET /users/:id/enrollments</code> → <code>403</code></li>
-          <li><code>createCourseSchema</code> → <code>z.strictObject()</code></li>
-          <li><code>npx tsx checks/s5.ts</code>, con la API arrancada</li>
+          <li><strong>BOLA</strong> en <code>GET /users/:id/enrollments</code> (<code>src/controllers/enrollments.controller.ts</code>): solo el propio usuario o un <code>ADMIN</code>; cualquier otro → <code>403</code></li>
+          <li><code>createCourseSchema</code> (<code>src/schemas/course.schema.ts</code>) → <code>z.strictObject()</code></li>
+          <li><code>npx tsx checks/s5.ts</code>, con la API arrancada (siguiente slide)</li>
         </ol>
-        <p>¿Atrasado? Commit y <code>s5-checkpoint</code>. ¿En tu rama? Tráete el script:</p>
-        <pre><code data-trim class="language-bash">git checkout s5-checkpoint -- checks/s5.ts</code></pre>
-        <p class="done-criteria">✓ Hecho cuando: <code>npx tsx checks/s5.ts</code> termina en <code>16 ok, 0 fallos</code></p>
+        <p>¿Atrasado? Receta «Cambiar de rama» con <code>origin/s5-checkpoint</code> (si <code>mi-s5</code> ya existe, otro nombre: <code>mi-s5-cp</code>). Solo le faltan estas dos piezas, marcadas con <code>// Práctica:</code></p>
         <aside class="notes">
           18:35–19:15. 1) Solo el propio usuario o un ADMIN; cualquier
           otro, 403. 2) updateCourseSchema sigue siendo su .partial():
-          ¿qué da ahora el PATCH del Minilab 1? Desde el checkpoint, antes de tocar nada, el script
-          da 14 ok, 2 fallos: exactamente los dos puntos (marcados con
-          // Práctica:). AVISA: se ejecuta UNA vez; el último bloque agota
-          los intentos de login de su IP 15 min. Para repetirlo, reiniciar
-          la API. Si hicieron el Minilab 3 sin reiniciar, el script no
-          puede hacer login ("No se pudo hacer login con los usuarios del
-          seed"): reiniciar. Si sale un ✗, que lean el mensaje: imprime lo
-          que esperaba y lo que llegó. Errores típicos: comparar
+          ¿qué da ahora el PATCH del Minilab 1? Errores típicos: comparar
           req.user.sub con userId (→ Luis recibe 403 en las suyas); olvidar
           el import de ForbiddenError (../errors/app-error.js). Si alguien
           acaba pronto: que lea checks/s5.ts y explique cómo comprueba el
           BOLA, o que repase la checklist en su código.
         </aside>
       </section>
+
+      <section>
+        <span class="badge badge-practica">Práctica · comprobación</span>
+        <h2><code>checks/s5.ts</code>: una vez por arranque</h2>
+        <pre><code data-trim class="language-bash"># en tu rama el script aún no está: tráetelo
+git checkout origin/s5-checkpoint -- checks/s5.ts
+npx tsx checks/s5.ts   # lee la misma API que tus curl</code></pre>
+        <ul>
+          <li><strong>Una vez por arranque</strong> (agota los logins de tu IP 15 min). «<em>El limitador de login te ha bloqueado (429)…</em>» → <code>Ctrl+C</code>, <code>npm run dev</code> y otra vez</li>
+          <li>Línea base, antes de tocar nada: <code>14 ok, 2 fallos</code></li>
+        </ul>
+        <p class="done-criteria">✓ Hecho cuando: <code>npx tsx checks/s5.ts</code> termina en <code>16 ok, 0 fallos</code></p>
+        <aside class="notes">
+          En origin/s5-start el script aún no existe (ERR_MODULE_NOT_FOUND): hay
+          que traerlo con la primera línea. Desde el checkpoint, o desde
+          su rama con los cinco minilabs, antes de tocar nada da 14 ok, 2
+          fallos: PATCH con instructorId → 400 y Luis → Sara 403. Si
+          hicieron el Minilab 3 sin reiniciar, el script se para con el
+          mensaje del 429: reiniciar. Si lo lanzan al principio para ver el
+          rojo, reiniciar antes del segundo intento. Si sale un ✗, que lean
+          el mensaje: imprime lo que esperaba y lo que llegó. Si su API no
+          está en el 3000, el script usa la variable API (export en Git
+          Bash, $env:API en PowerShell).
+        </aside>      </section>
 
       <section class="solucion">
         <span class="badge badge-codigo">Pista · solo tras intentarlo</span>
@@ -1069,7 +1148,7 @@ if (currentUserId(req) !== userId &amp;&amp; req.user!.role !== 'ADMIN') {
 export const updateCourseSchema = createCourseSchema.partial();</code></pre>
         <p>El <code>PATCH</code> del Minilab 1 → <code>400</code>, el error en <code>formErrors</code></p>
         <aside class="notes">
-          19:15–19:20: destapa s5-end y proyecta las dos piezas.
+          19:15–19:20: destapa origin/s5-end y proyecta las dos piezas.
           src/schemas/course.schema.ts. z.object() ya DESCARTA en silencio
           los campos no declarados; z.strictObject() los RECHAZA con 400:
           el cliente se entera de que { instructorId: 999 } no se va a

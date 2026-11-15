@@ -11,7 +11,8 @@
 > **Carga de la sesión**
 > - **Conceptos core (5):** autenticación vs autorización (`401`/`403`) · hashing con Argon2id + salt · JWT con algoritmo fijado y qué va en el payload · `requireAuth` *fail-closed* (auditado de código de IA) · RBAC + ownership.
 > - **Solo mención:** bcrypt (legado), HS256 vs RS256, user enumeration y `DUMMY_HASH`, refresh tokens, OAuth2.
-> - **Manos en el teclado:** 138 de 215 min lectivos (**64 %**): 62 min de *code-along*, 30 min de ejercicio por parejas y 46 min de práctica.
+> - **Manos en el teclado (estimación honesta):** unos 114 de 215 min lectivos (**≈ 53 %**). Los 62 min de *code-along* no son todos de teclear: hay explicación, demo y curl entre medias (≈ 43 min reales: 15 de `password.ts` + seed, 20 de config + auth, 8 de `requireRole` + rutas). A eso se suman 25 min del ejercicio por parejas (los 5 de puesta en común son de mirar) y los 46 min de práctica.
+> - **`requireAuth` no es un *code-along*:** cada pareja escribe su versión corregida. Lo que necesita el resto de la sesión es el **contrato** (§6.1), que está visible en el deck. Quien no llegue se lo trae con `git checkout origin/s4-checkpoint -- src/middlewares/require-auth.ts`.
 > - **Práctica final:** 46 min, con red de seguridad en `s4-checkpoint`. Sin deberes: la sesión 5 es mañana.
 
 ---
@@ -49,7 +50,7 @@ El jueves dejamos la API de AcademIA completamente abierta. Hoy la cerramos: sol
 | 18:32–19:18 | 46 min | Práctica: ownership + inscripciones (desde `s4-checkpoint` si hace falta) | **Práctica** |
 | 19:18–19:30 | 12 min | Cierre: `getOwnedCourse` de referencia, resumen y adelanto sesión 5 | |
 
-**% práctico:** 62 (code-along) + 30 (parejas) + 46 (práctica) = 138 min de 215 lectivos (240 − 25 de descanso) = **64 %**. Ningún tramo de exposición pasa de 20 min seguidos (15:40–16:00 y 18:12–18:32).
+**% práctico:** 62 (code-along) + 30 (parejas) + 46 (práctica) = 138 min de 215 lectivos (240 − 25 de descanso) en formato práctico. Con las manos en el teclado de verdad son unos 114 min (**≈ 53 %**, ver "Carga de la sesión"). Ningún tramo de exposición pasa de 20 min seguidos (15:40–16:00 y 18:12–18:32).
 
 > 🧑‍🏫 **Profesor:** *code-along* significa que los alumnos teclean a la vez que tú, no que miran. Es la parte frágil de la sesión: es una cadena (`config` → seed → login → `requireAuth` → `requireRole`) y si un eslabón se rompe, no funciona nada de lo siguiente. No pares la clase por un alumno atascado: la red de seguridad es `s4-checkpoint`, justo antes de la práctica (§9). Si vas justo de tiempo, recorta los 10 min de refresh tokens/OAuth antes que la práctica.
 
@@ -59,31 +60,30 @@ El jueves dejamos la API de AcademIA completamente abierta. Hoy la cerramos: sol
 
 Cada uno trabaja en **su clon de `academia-api`, en su propia rama**. Las ramas `s4-*` son el punto de rescate: no hace falta llegar con todo perfecto.
 
-**Arrancar la sesión** (todos):
+**Arrancar la sesión** (todos, con `docker compose up -d` levantado). Receta **"Cambiar de rama"**. En un clon, las ramas `s4-*` solo existen como remotas (`origin/s4-*`):
 
 ```bash
-git checkout s4-start
+git add -A && git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
+git fetch origin
+git switch -c mi-s4 origin/s4-start   # checkpoint: mi-s4-cp origin/s4-checkpoint
 npm install
-docker compose up -d
-```
-
-**¿Llegas roto del jueves?** Además de lo anterior, deja la base de datos como recién creada:
-
-```bash
-npx prisma migrate reset --force
 npx prisma generate
-npm run seed
+npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed
 ```
 
-**Antes de la práctica**, si algo de la cadena de hoy no te funciona: `git checkout s4-checkpoint` y repite `npm install` + los tres comandos de arriba (ver §9). Antes de cualquier `checkout`, guarda lo tuyo con un commit en tu rama.
+Hoy no hay migraciones nuevas, así que `migrate dev` no debería pedir reset.
 
-> ⚠️ **Desde que creamos `src/config.ts` (y en `s4-checkpoint` / `s4-end`), la app NO arranca sin un `JWT_SECRET` válido de al menos 32 caracteres en tu `.env`.** El valor de ejemplo de `.env.example` es corto a propósito. Genera el tuyo con el comando de §5.1.
+**Traer un solo fichero** de otra rama, sin cambiar de rama: `git checkout origin/s4-checkpoint -- ruta/del/fichero`.
+
+**Antes de la práctica**, si algo de la cadena de hoy no te funciona, salta a `origin/s4-checkpoint` con la misma receta (ver §9).
+
+> ⚠️ **Desde que creamos `src/config.ts` (y en `s4-checkpoint` / `s4-end`), la app NO arranca sin un `JWT_SECRET` válido de al menos 32 caracteres en tu `.env`.** Genera el tuyo con el comando de §5.1. Ojo: `npm run dev` (`tsx watch`) **no recarga `.env`**: después de tocarlo, Ctrl+C y vuelve a lanzar `npm run dev`.
 
 ---
 
 ## 1. Repaso sesión 3 (10 min)
 
-> 🧑‍🏫 **Profesor:** retoma literalmente la pregunta con la que cerraste el jueves: *"¿qué pasaría si publico esta API tal cual está en internet ahora mismo?"* Deja que enumeren ellos los problemas: cualquiera crea cursos a nombre de cualquier instructor (el `instructorId` viene en el body), cualquiera inscribe a cualquier alumno (el `userId` también), cualquiera borra cualquier cosa, no hay forma de saber "quién" hace una petición. Esa lista es literalmente el temario de hoy. Mientras hablan, que hagan el `git checkout s4-start` de §0.
+> 🧑‍🏫 **Profesor:** retoma literalmente la pregunta con la que cerraste el jueves: *"¿qué pasaría si publico esta API tal cual está en internet ahora mismo?"* Deja que enumeren ellos los problemas: cualquiera crea cursos a nombre de cualquier instructor (el `instructorId` viene en el body), cualquiera inscribe a cualquier alumno (el `userId` también), cualquiera borra cualquier cosa, no hay forma de saber "quién" hace una petición. Esa lista es literalmente el temario de hoy. Mientras hablan, que hagan el cambio de rama de §0.
 
 ---
 
@@ -138,8 +138,10 @@ Por lo mismo, **nunca comparéis con `===`** el hash de la contraseña recibida 
 ### 3.3 Implementación (code-along)
 
 ```bash
-npm install argon2
+npm install argon2   # si npm 11 avisa de "allow-scripts", es inofensivo
 ```
+
+Con npm 11 puede salir un aviso `npm warn allow-scripts argon2@0.45.2 (install: …)`. Es inofensivo: argon2 trae binarios precompilados y funciona igual.
 
 > 🧑‍🏫 **Profesor:** con npm 11 puede aparecer un aviso de que se ha bloqueado el *install script* de `argon2`. No pasa nada: el paquete (0.45) trae binarios precompilados para macOS, Linux y Windows y funciona igual. Compruébalo antes de clase en tu máquina.
 
@@ -157,7 +159,7 @@ export const verifyPassword = (plain: string, hash: string) => argon2.verify(has
 **El seed tenía contraseñas de mentira** (`hashed-password-placeholder`): con eso no se puede hacer login nunca. Lo actualizamos para que guarde hashes reales y añadimos los usuarios que necesitamos para probar roles y ownership:
 
 ```ts
-// src/seed-manual.ts (fragmento)
+// src/seed-manual.ts (fragmento): cambia la cabecera (sustituye a const PLACEHOLDER), upsertUser y el inicio de main
 import { prisma } from './db.js';
 import { hashPassword } from './services/password.js';
 
@@ -208,7 +210,7 @@ eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiI0MiIsInJvbGUiOiJTVFVERU5UIn0.4f2a1c...
 ```
 
 - **Header**: algoritmo de firma (`HS256` en nuestro caso).
-- **Payload (claims)**: los datos — en nuestro caso `{ sub: "42", role: "STUDENT", iat: ..., exp: ... }`. Ojo: `sub` es un **string** por estándar (RFC 7519), aunque nuestro id sea un número.
+- **Payload (claims)**: los datos. En el ejemplo, `{ sub: "42", role: "STUDENT" }`; nuestro `jwt.sign` añade además `iat` (emitido) y `exp` (caduca), así que los tokens reales los llevan. Ojo: `sub` es un **string** por estándar (RFC 7519), aunque nuestro id sea un número.
 - **Signature**: firma criptográfica del header+payload con una clave secreta del servidor. Es lo que garantiza que el token no se ha modificado.
 
 ### 4.1 ⚠️ El malentendido más peligroso: JWT no es secreto
@@ -223,7 +225,12 @@ eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiI0MiIsInJvbGUiOiJTVFVERU5UIn0.4f2a1c...
 
 ### 4.2 Fijad siempre el algoritmo
 
-**Al firmar y al verificar.** Si el servidor acepta "el algoritmo que diga el header", un atacante puede mandar un token con `alg: none` (sin firma) o jugar con la confusión entre algoritmos. `checks/s4.ts` lo prueba con un token `alg: none`.
+**Al firmar y al verificar.** Si el servidor acepta "el algoritmo que diga el header", un atacante puede mandar un token con `alg: none` (sin firma) o jugar con la confusión entre algoritmos.
+
+- Al firmar: `jwt.sign(payload, secret, { algorithm: 'HS256', ... })`.
+- Al verificar: `jwt.verify(token, secret, { algorithms: ['HS256'] })` (en plural: lista de algoritmos aceptados).
+
+Lo verás en `checks/s4.ts`, en la práctica: prueba un token `alg: none`.
 
 *Mención:* hoy usamos **HS256** (simétrica: una sola clave secreta firma y verifica), válido cuando el mismo servicio emite y verifica. **RS256** (asimétrica: la privada firma, la pública verifica) tiene sentido cuando varios microservicios verifican tokens sin poder emitirlos.
 
@@ -236,15 +243,19 @@ eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiI0MiIsInJvbGUiOiJTVFVERU5UIn0.4f2a1c...
 ### 5.1 La clave secreta va en variables de entorno, y se valida al arrancar
 
 ```bash
-# Genera uno propio (el comando está también en .env.example)
+# 1. Genera tu secreto
 node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 ```
 
 ```
-# .env
-DATABASE_URL="postgresql://academia:academia@localhost:5432/academia"
+# 2. .env (no se sube a git): añade el valor real
 JWT_SECRET="<pega aquí el valor generado>"
+
+# 3. .env.example (sí se sube): añade la línea, sin valor
+JWT_SECRET=
 ```
+
+En `s4-start`, `.env.example` solo trae `DATABASE_URL`: la línea `JWT_SECRET=` la añades tú, para que quien clone el repo sepa que hace falta.
 
 En vez de leer `process.env.JWT_SECRET!` por todo el código (el `!` solo calla a TypeScript, no comprueba nada), centralizamos la configuración y la validamos con Zod **al arrancar**:
 
@@ -263,24 +274,28 @@ const envSchema = z.object({
 export const config = envSchema.parse(process.env);
 ```
 
-`dotenv` se carga ahora aquí; `src/db.ts` deja de importar `dotenv/config` y usa `config.DATABASE_URL`.
+`dotenv` se carga ahora aquí, así que `src/db.ts` deja de importar `dotenv/config` y usa `config.DATABASE_URL`:
 
-> ⚠️ **A partir de aquí, sin un `JWT_SECRET` de ≥ 32 caracteres en `.env` no arranca nada** (ni `npm run dev` ni `npm run seed`, que también importa `db.ts`).
+```ts
+// src/db.ts: borra import 'dotenv/config' y cambia estas dos líneas
+import { config } from './config.js';
+const adapter = new PrismaPg({ connectionString: config.DATABASE_URL });
+```
 
-> 🧑‍🏫 **Profesor:** conecta con la sesión 1 — ya insistimos en que `.env` va en `.gitignore` desde el primer commit. Este es el motivo por el que importaba: si el `JWT_SECRET` se filtra en un repo público, cualquiera puede **firmar tokens válidos suplantando a cualquier usuario**, incluido un `ADMIN`. Es de los secretos más críticos de toda la aplicación. Demo rápida: borra `JWT_SECRET` del `.env`, arranca, y enseña que la app se niega a arrancar con un mensaje claro. El valor de ejemplo de `.env.example` (`CAMBIA-ESTO`) es corto a propósito: con él la app **tampoco arranca**, así que nadie se queda con un secreto público copiado del ejemplo. Que cada uno genere el suyo con el comando del propio fichero — y comprueba con la mano levantada que todos arrancan antes de seguir.
+Sin este cambio, el seed (que solo importa `db.ts`) no pasaría por `config.ts` y la regla de abajo no se cumpliría.
+
+> ⚠️ **A partir de aquí, sin un `JWT_SECRET` de ≥ 32 caracteres en `.env` no arranca nada** (ni `npm run dev` ni `npm run seed`, que también importa `db.ts`). Con un secreto corto, `npm run seed` se para con `ZodError … "JWT_SECRET debe tener al menos 32 caracteres"`. Y recuerda: `tsx watch` no recarga `.env`; tras corregirlo, Ctrl+C y `npm run dev` otra vez.
+
+> 🧑‍🏫 **Profesor:** conecta con la sesión 1 — ya insistimos en que `.env` va en `.gitignore` desde el primer commit. Este es el motivo por el que importaba: si el `JWT_SECRET` se filtra en un repo público, cualquiera puede **firmar tokens válidos suplantando a cualquier usuario**, incluido un `ADMIN`. Es de los secretos más críticos de toda la aplicación. Demo rápida: borra `JWT_SECRET` del `.env`, arranca, y enseña que la app se niega a arrancar con un mensaje claro. Al reponerlo hay que relanzar `npm run dev` (tsx watch no vigila `.env`). En `s4-checkpoint` el `.env.example` trae `JWT_SECRET="CAMBIA-ESTO"` con el comando en un comentario: corto a propósito, con él la app **tampoco arranca**, así que nadie se queda con un secreto público copiado del ejemplo. Comprueba con la mano levantada que todos arrancan antes de seguir.
 
 ### 5.2 Registro y login
-
-```bash
-npm install jsonwebtoken
-npm install -D @types/jsonwebtoken
-```
 
 ```ts
 // src/schemas/auth.schema.ts
 import { z } from 'zod';
 
-const email = z.email().trim().toLowerCase(); // "Ana@X.com " y "ana@x.com" son el mismo usuario
+// Limpia y DESPUÉS valida: " Ana@X.com " → "ana@x.com" (al revés, 400)
+const email = z.string().trim().toLowerCase().pipe(z.email());
 
 export const registerSchema = z.object({
   email,
@@ -297,7 +312,13 @@ export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 ```
 
-(Zod 4: `z.email()` sustituye al antiguo `z.string().email()`, que está deprecado.)
+**El orden importa:** primero se limpia (`trim`, `toLowerCase`) y después se valida con `.pipe(z.email())`. Con `z.email().trim()` el email se valida antes de recortar y `" Ana@X.com "` da `400 Invalid email address`. (Zod 4: `z.email()` sustituye al antiguo `z.string().email()`, que está deprecado.)
+
+El servicio usa `jsonwebtoken`, así que instálalo antes:
+
+```bash
+npm install jsonwebtoken && npm install -D @types/jsonwebtoken
+```
 
 ```ts
 // src/services/auth.service.ts
@@ -345,6 +366,8 @@ export const authService = {
 
 **Mención — user enumeration.** Login devuelve el **mismo** `401 Invalid credentials` tanto si el email no existe como si la contraseña es incorrecta, y tarda lo mismo gracias a `DUMMY_HASH`: así un atacante no puede averiguar qué emails están registrados. Register, en cambio, devuelve `409` si el email existe — trade-off de UX consciente que retomamos mañana en la sesión 5.
 
+El `await` de `DUMMY_HASH` está a nivel de módulo: en ESM (`"type": "module"`) se puede usar `await` fuera de una función, y se calcula una vez al arrancar.
+
 > 🧑‍🏫 **Profesor:** pregunta *"¿por qué no decir 'ese email no existe' para ayudar al usuario?"* antes de dar la respuesta. Sin `DUMMY_HASH`, si el email no existe y no se hashea nada, la respuesta llega en 1 ms en vez de en 50 ms, y **el tiempo** delata el email; `checks/s4.ts` mide los dos tiempos. El `select` explícito de `register` evita devolver el hash: es más robusto que hacer destructuring después, porque el hash nunca sale de la base de datos. Todo esto es mención: no lo conviertas en un bloque propio.
 
 **Controlador y rutas** (recordatorio de la sesión 3: en Express 5 un handler `async` que lanza llega solo al `errorHandler`):
@@ -377,10 +400,12 @@ authRouter.post('/register', validateBody(registerSchema), authController.regist
 authRouter.post('/login', validateBody(loginSchema), authController.login);
 ```
 
+¿Vas tarde? Tráete el controlador y las rutas ya hechos: `git checkout origin/s4-checkpoint -- src/controllers/auth.controller.ts src/routes/auth.routes.ts`.
+
 Y montarlo en `app.ts` (si no, las rutas no existen y todo da 404):
 
 ```ts
-// src/app.ts (fragmento)
+// src/app.ts: añade el import y monta el router antes de los demás
 import { authRouter } from './routes/auth.routes.js';
 
 app.use('/api/v1/auth', authRouter);
@@ -399,6 +424,29 @@ curl -X POST http://localhost:3000/api/v1/auth/login \
 # → {"token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."}
 ```
 
+Sin `-H "Content-Type: application/json"` el body no se parsea y la respuesta es `400`. **En Windows**, lanza los `curl` de hoy desde **Git Bash**: PowerShell y cmd no entienden `\` ni las comillas simples.
+
+**Guardar un token en una variable** (la usamos en §7.1):
+
+```bash
+# bash / zsh / Git Bash: pega el token SIN las comillas del JSON
+TOKEN_LUIS=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+echo $TOKEN_LUIS
+
+# o directamente desde el login (bash / zsh / Git Bash)
+TOKEN_LUIS=$(curl -s -X POST http://localhost:3000/api/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"luis@academia.dev","password":"Passw0rd!"}' \
+  | node -pe "JSON.parse(require('fs').readFileSync(0)).token")
+```
+
+```powershell
+# PowerShell
+$TOKEN_LUIS = (Invoke-RestMethod -Method Post -ContentType 'application/json' -Uri http://localhost:3000/api/v1/auth/login -Body '{"email":"luis@academia.dev","password":"Passw0rd!"}').token
+```
+
+Úsala como `-H "Authorization: Bearer $TOKEN_LUIS"`. La variable vive solo en esa terminal, y el token caduca a los 15 min: si de pronto da `401 Invalid or expired token`, repite el login.
+
 > 🧑‍🏫 **Profesor:** sin `-H "Content-Type: application/json"`, `express.json()` no parsea el body y la validación devuelve `400`. Es el error número uno al probar con `curl`; dilo antes de que pase.
 
 ---
@@ -407,7 +455,7 @@ curl -X POST http://localhost:3000/api/v1/auth/login \
 
 Hoy no escribimos `requireAuth` desde cero: os damos uno que ha generado un asistente de IA (`s4-require-auth.ia.ts`, en el canal de la clase) con el prompt *"Middleware de Express que compruebe el JWT del header Authorization y deje el usuario en req.user. Que no rompa si algo falla."*
 
-**Tarea, por parejas:** audítalo como si fuera una pull request de un compañero. Para cada fallo: **qué permite a un atacante** y cómo lo arreglas. Después escribid la versión corregida en `src/middlewares/require-auth.ts`.
+**Tarea, por parejas:** audítalo como si fuera una pull request de un compañero. Para cada fallo: **qué permite a un atacante** y cómo lo arreglas. Después escribid la versión corregida en `src/middlewares/require-auth.ts`, cumpliendo el **contrato** de §6.1. No es un *code-along*: cada pareja escribe la suya.
 
 ```ts
 // s4-require-auth.ia.ts (extracto)
@@ -433,6 +481,36 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
 export function signToken(user: { id: number; role: string }) {
   return jwt.sign({ sub: user.id, role: user.role, password: undefined }, SECRET);
 }
+```
+
+### 6.1 El contrato: lo que debe exportar `require-auth.ts`
+
+Lo usan `requireRole` (§7.1), los controladores de la práctica y `checks/s4.ts`. Tu implementación de `requireAuth` es cosa tuya; estos nombres y tipos, no:
+
+```ts
+// src/middlewares/require-auth.ts: contrato (lo usan las secciones siguientes)
+import type { NextFunction, Request, Response } from 'express';
+export type AuthPayload = { sub: string; role: 'STUDENT' | 'INSTRUCTOR' | 'ADMIN' };
+declare global {          // amplía los tipos de Express en toda la app:
+  namespace Express {     // req.user existe y está tipado, sin "as any"
+    interface Request { user?: AuthPayload }
+  }
+}
+export function requireAuth(req: Request, _res: Response, next: NextFunction) {
+  /* vuestra versión corregida: verify, algoritmo fijado, 401 si algo falla */
+}
+// ! = "aquí req.user existe": solo se usa en rutas detrás de requireAuth
+export const currentUserId = (req: Request) => Number(req.user!.sub);
+```
+
+- **`declare global { namespace Express { … } }`** amplía la interfaz `Request` de Express para todo el proyecto (*declaration merging*). Así `req.user` existe y está tipado, sin `as any`.
+- **El `!`** (*non-null assertion*) le dice a TypeScript que `req.user` no es `undefined`. No comprueba nada en tiempo de ejecución: por eso solo es seguro en rutas que pasan antes por `requireAuth`.
+- En la referencia, `AuthPayload` sale de `z.infer<typeof authPayloadSchema>`. Es el mismo tipo.
+
+**¿No lo tienes igual al acabar el ejercicio?** Tráete la referencia sin cambiar de rama:
+
+```bash
+git checkout origin/s4-checkpoint -- src/middlewares/require-auth.ts
 ```
 
 > 🧑‍🏫 **Profesor:** dinámica de la clave (`ia-review/CLAVE-PROFESOR.md`, S4): **12 min** auditoría por parejas → **13 min** corregir → **5 min** puesta en común proyectando la versión de referencia de abajo. Los 8 fallos esperados: (1) `jwt.decode` no comprueba la firma → cualquiera fabrica un token `ADMIN`; (2) `x-user-role` → escalada de privilegios con una cabecera; (3) `catch { next() }` es *fail-open*, debe ser *fail-closed* (401); (4) `|| 'secret'` → secreto público si falta la variable, debe fallar al arrancar (`config.ts`); (5) sin `algorithms` ni `algorithm`; (6) sin `expiresIn`, el token vale para siempre; (7) `sub: user.id` numérico; (8) `(req as any).user` sin validar el payload. Si una pareja encuentra 5 o más, va bien. Si una pareja se atasca: *"¿qué hace exactamente `jwt.decode`?"*.
@@ -488,7 +566,7 @@ export const currentUserId = (req: Request) => Number(req.user!.sub);
 - **Lanza** `UnauthorizedError` en vez de responder a mano: la respuesta tiene el mismo formato que el resto de errores de la API.
 - **`currentUserId(req)`** convierte `sub` a número en un solo sitio. Comparar `"42" === 42` da `false` sin ningún error: así es como se rompe un ownership en silencio.
 
-Si tu versión corregida difiere, alinéala con esta: la práctica y `checks/s4.ts` cuentan con ella (y es la que trae `s4-checkpoint`).
+Si tu versión corregida difiere, alinéala con esta (o tráetela con `git checkout origin/s4-checkpoint -- src/middlewares/require-auth.ts`): la práctica y `checks/s4.ts` cuentan con ella.
 
 > 🧑‍🏫 **Profesor:** cierra la puesta en común con la lección de hoy, no con un discurso general sobre IA: *"`decode` lee, `verify` comprueba; y lo que no rompe, deja pasar"*. Error típico al probar: alguien copia el token con comillas incluidas desde la respuesta JSON del login, o le falta el prefijo `Bearer `. El mensaje `Missing or malformed token` sirve de pista rápida para depurar; el de token inválido, en cambio, es deliberadamente genérico.
 
@@ -514,7 +592,10 @@ export const requireRole = (...roles: AuthPayload['role'][]) =>
 ```
 
 ```ts
-// src/routes/courses.routes.ts (fragmento)
+// src/routes/courses.routes.ts (fragmento): añade estos imports arriba
+import { requireAuth } from '../middlewares/require-auth.js';
+import { requireRole } from '../middlewares/require-role.js';
+
 // Lectura pública
 coursesRouter.get('/', coursesController.list);
 coursesRouter.get('/:id', coursesController.get);
@@ -537,7 +618,7 @@ curl -X POST http://localhost:3000/api/v1/courses \
   -H "Content-Type: application/json" \
   -d '{"title":"Sin token","price":10}'
 
-# Con token de un STUDENT (luis@) → 403
+# Con token de un STUDENT (luis@, en $TOKEN_LUIS: ver §5.2) → 403
 curl -X POST http://localhost:3000/api/v1/courses \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $TOKEN_LUIS" \
@@ -555,7 +636,16 @@ Y hay un agujero previo: si `instructorId` sigue viniendo en el body, cualquier 
 El controlador pasa al servicio un `Actor` (lo justo para decidir permisos):
 
 ```ts
-// src/controllers/courses.controller.ts (fragmento)
+// src/services/courses.service.ts: añade arriba
+import type { AuthPayload } from '../middlewares/require-auth.js';
+export type Actor = { id: number; role: AuthPayload['role'] };
+```
+
+```ts
+// src/controllers/courses.controller.ts (fragmento): imports y actorOf
+import { currentUserId } from '../middlewares/require-auth.js';
+import { coursesService, type Actor } from '../services/courses.service.js';
+
 const actorOf = (req: Request): Actor => ({ id: currentUserId(req), role: req.user!.role });
 
   update: async (req: Request, res: Response) => {
@@ -596,28 +686,32 @@ Dónde guardar el token en el cliente lo vemos mañana en la sesión 5.
 
 **Punto de partida:** lo hecho en clase, que es exactamente `s4-checkpoint`. **Si algo de la cadena no te funciona, no lo depures ahora: salta al checkpoint.**
 
+Receta "Cambiar de rama", hacia `origin/s4-checkpoint`. Usa un nombre de rama nuevo, porque `mi-s4` ya lo creaste al empezar:
+
 ```bash
-# guarda antes lo tuyo con un commit en tu rama
-git checkout s4-checkpoint
+git add -A && git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
+git fetch origin
+git switch -c mi-s4-cp origin/s4-checkpoint     # nombre nuevo: mi-s4 ya existe
 npm install
-npx prisma migrate reset --force
 npx prisma generate
-npm run seed
-npm run dev                  # deja la API arrancada
+npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed
+npm run seed && npm run dev                     # deja la API arrancada
 
 # en otra terminal
 npx tsx checks/s4.ts         # → 12 ok, 7 fallos
 ```
 
+Hoy no hay migraciones nuevas: no hace falta reset, basta con `npm run seed` (es idempotente y actualiza los hashes).
+
 > ⚠️ **Necesitas un `JWT_SECRET` válido (≥ 32 caracteres) en `.env`** o no arranca ni la API ni el seed (§5.1).
 
 Con `s4-checkpoint` el script da **12 ok, 7 fallos**: los 12 que pasan son lo que hemos hecho juntos; los 7 que fallan son justo esta práctica. `s4-checkpoint` todavía tiene las versiones de la sesión 3 de: `createCourseSchema` con `instructorId` en el body, el servicio de cursos sin ownership, el controlador de cursos, las inscripciones con `userId` en el body (`enrollment.schema.ts`) y la ruta de usuarios sin `requireAuth`.
 
-Si has seguido en tu propia rama y te funciona todo, quédate en ella y tráete solo el script: `git checkout s4-checkpoint -- checks`.
+Si has seguido en tu propia rama y te funciona todo, quédate en ella y tráete solo el script: `git checkout origin/s4-checkpoint -- checks` (sin `origin/` falla en un clon: `fatal: invalid reference`).
 
 **Enunciado:**
 
-1. **`instructorId` sale del body.** Quítalo de `createCourseSchema` (y el `.omit()` de `updateCourseSchema` ya no hace falta). En `coursesController.create`, ponlo desde el usuario autenticado con `currentUserId(req)`. El tipo `CreateCourseInput` pasa a ser el del schema `& { instructorId: number }`.
+1. **`instructorId` sale del body.** Quítalo de `createCourseSchema` (y el `.omit()` de `updateCourseSchema` ya no hace falta). En `coursesController.create`, ponlo desde el usuario autenticado con `currentUserId(req)`. El tipo `CreateCourseInput` pasa a ser `z.infer<typeof createCourseSchema> & { instructorId: number }`. Sin este cambio, los checks dan verde igual (tsx no comprueba tipos), pero `npm run typecheck` falla en `courses.repository.ts`.
 2. **Ownership en el servicio.** `updateCourse(courseId, actor, data)` y `deleteCourse(courseId, actor)` solo permiten al instructor dueño o a un `ADMIN` (`404` si no existe, `403` si no es tuyo). Pista: una función privada `getOwnedCourse(courseId, actor)` que cargue el curso y compruebe permisos (los 3 pasos de §7.2), reutilizada por las dos. Pasa el `actor` desde el controlador con `actorOf(req)`.
 3. **Inscripciones del usuario autenticado.** `enrollmentsController.create` usa `currentUserId(req)` en vez de `req.body.userId`; borra `enrollment.schema.ts` y su `validateBody` en la ruta.
 4. **`GET /users/:id/enrollments`**: añade `requireAuth`. Solo eso — **no** compruebes todavía que el `:id` sea el tuyo (lo dejamos abierto a propósito para la sesión 5; deja un comentario que lo diga). El script no comprueba este paso: pruébalo tú, sin token debe dar `401`.
@@ -625,13 +719,14 @@ Si has seguido en tu propia rama y te funciona todo, quédate en ella y tráete 
 
 ```bash
 npx tsx checks/s4.ts
+npm run typecheck
 ```
 
 El script registra un usuario, prueba login (incluido el tiempo con email inexistente), un token `alg: none`, que el `instructorId` del curso creado es el del token, `PATCH` del curso con el token de Pablo (`403`), de Marta (`200`) y del ADMIN (`200`), inscripción como STUDENT (`201`) e INSTRUCTOR (`403`), y `DELETE` con el token de Pablo (`403`).
 
-**Criterio de "hecho":** `npx tsx checks/s4.ts` termina con **`19 ok, 0 fallos`**.
+**Criterio de "hecho":** `npx tsx checks/s4.ts` termina con **`19 ok, 0 fallos`** y `npm run typecheck` no da errores.
 
-> 🧑‍🏫 **Profesor:** `checks/s4.ts` viene en `s4-checkpoint` (no en `s4-start`); es TypeScript, así que funciona igual en Windows. Los 7 fallos del checkpoint caen en cascada del `POST /courses` como INSTRUCTOR, que da `400` mientras `instructorId` siga siendo obligatorio en el schema: en cuanto hacen el paso 1, varios se ponen en verde a la vez — buen refuerzo para el alumno medio. Fallos más frecuentes, en orden: (a) olvidar `npm run seed` o no tener `JWT_SECRET` → los logins fallan y el script se para; (b) comparar `course.instructorId === req.user.sub` (número contra string) → el dueño recibe `403` — si alguien lo tiene, es el momento de volver a `currentUserId`; (c) ownership solo en `update` y no en `delete` → falla el último check; (d) `instructorId` sigue en el schema → el POST da 400. Si van muy justos, prioriza los pasos 1 y 2: son el punto pedagógico más importante de hoy.
+> 🧑‍🏫 **Profesor:** `checks/s4.ts` viene en `s4-checkpoint` (no en `s4-start`); es TypeScript, así que funciona igual en Windows. Los 7 fallos del checkpoint caen en cascada del `POST /courses` como INSTRUCTOR, que da `400` mientras `instructorId` siga siendo obligatorio en el schema: en cuanto hacen el paso 1, varios se ponen en verde a la vez — buen refuerzo para el alumno medio. Fallos más frecuentes, en orden: (a) olvidar `npm run seed` o no tener `JWT_SECRET` → los logins fallan y el script se para; (b) comparar `course.instructorId === req.user.sub` (número contra string) → el dueño recibe `403` — si alguien lo tiene, es el momento de volver a `currentUserId`; (c) ownership solo en `update` y no en `delete` → falla el último check; (d) `instructorId` sigue en el schema → el POST da 400; (e) no cambiar `CreateCourseInput` → 19/0 pero `typecheck` falla. Si van muy justos, prioriza los pasos 1 y 2: son el punto pedagógico más importante de hoy.
 
 ---
 
@@ -692,7 +787,7 @@ Resumen pedido a los alumnos:
 
 - [ ] Repo `academia-api` distribuido a los alumnos (GitHub o zip, **pendiente de decidir**) con `s4-start` y `s4-checkpoint`; `s4-end` preparada para publicar al cierre
 - [ ] Verificado en tu máquina: `npx tsx checks/s4.ts` da `12 ok, 7 fallos` en `s4-checkpoint` y `19 ok, 0 fallos` en `s4-end`
-- [ ] `.env` propio con un `JWT_SECRET` de ≥ 32 caracteres (y `.env.example` con el comando para generarlo, sin el valor real)
+- [ ] `.env` propio con un `JWT_SECRET` de ≥ 32 caracteres (en `s4-start` el `.env.example` no lo trae: lo añaden los alumnos en §5.1)
 - [ ] `npm install argon2` probado en tu máquina con npm 11 (aviso de install script bloqueado = normal)
 - [ ] `ia-review/s4-require-auth.ia.ts` listo para pegar en el canal + `CLAVE-PROFESOR.md` (S4) a mano
 - [ ] Ejemplo de JWT ya generado para pegar en jwt.io en la demo en vivo (sección 4)

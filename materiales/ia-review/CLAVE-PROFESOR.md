@@ -18,10 +18,11 @@ aceptar código que no sabes revisar. Hoy habéis revisado."*
 
 ---
 
-## S1 · `s1-crud.ia.ts` — CRUD (sustituye el CRUD dictado de §7, 30 min)
+## S1 · `s1-crud.ia.ts` — CRUD (sustituye el CRUD dictado de §7, 35 min)
 
-**Dinámica:** 5 min revisión individual con la checklist → 5 min en parejas →
-ejecutarlo → 10 min corregirlo en `src/crud.ts` → 10 min puesta en común.
+**Dinámica:** 5 min presentación del código → 5 min revisión individual con la
+checklist → 5 min en parejas → 15 min ejecutarlo, escribir `db.ts` y corregirlo en
+`src/crud.ts` → 5 min puesta en común (igual que el doc §7).
 
 | # | Fallo | Por qué importa | Comprobado |
 |---|---|---|---|
@@ -56,6 +57,17 @@ es `Serializable` + reintento (`enrollStudent` en `academia-api`). La carrera
 solo se ve con latencia entre lectura y escritura: la demo la simula con
 `latencyMs: 100`.
 
+**Ojo al comparar con la versión ingenua:** la función de la IA (sin transacción)
+sobrevende casi siempre incluso sin latencia, mientras que la ingenua con
+`$transaction` solo sobrevende con `latencyMs`. Que nadie concluya "la transacción
+ayuda": lo que importa es leer y escribir por separado con READ COMMITTED; con
+latencia real, las dos sobrevenden.
+
+**El error del reintento:** llega como `P2034` si Postgres aborta en una sentencia
+y como `DriverAdapterError` (`cause.kind === 'TransactionWriteConflict'`) si aborta
+en el COMMIT (1 de 4 frente a 3 de 4 en la simulación del 13 nov). Por eso
+`isSerializationFailure` mira los dos.
+
 ---
 
 ## S3 · `s3-repo-servicio.ia.ts` — repositorio + controlador (sustituye la mitad de la práctica)
@@ -65,7 +77,7 @@ solo se ve con latencia entre lectura y escritura: la demo la simula con
 | 1 | `findMany` sin `orderBy` | Paginación no determinista | lectura |
 | 2 | `pageSize` sin tope | `?pageSize=1000000` → consulta enorme (API4) | lectura |
 | 3 | `findUniqueOrThrow` en `findById` | `P2025` → si el errorHandler no lo mapea, **500** en vez de 404 | ✓ mapeo en `error-handler.ts` |
-| 4 | `Number(req.params.id)` sin validar | `/courses/abc` → `NaN` → error de Prisma → 500 | ✓ `checks/s3.sh` |
+| 4 | `Number(req.params.id)` sin validar | `/courses/abc` → `NaN` → error de Prisma → 500 | ✓ `checks/s3.ts` |
 | 5 | `create(data: any)` con `req.body` directo | Sin validación: cualquier campo llega a Prisma (anticipa mass assignment, S5) | lectura |
 | 6 | No filtra `published` en el listado | Se publican borradores | lectura |
 | 7 | `create` responde 200 y `remove` 200 + `{ ok: true }` | Deberían ser 201 y 204 | lectura |
@@ -81,7 +93,7 @@ atacante*.
 
 | # | Fallo | Qué permite |
 |---|---|---|
-| 1 | `jwt.decode` en vez de `jwt.verify` | **No comprueba la firma**: cualquiera fabrica un token con `role: 'ADMIN'` (`checks/s4.sh` lo prueba contra la versión buena) |
+| 1 | `jwt.decode` en vez de `jwt.verify` | **No comprueba la firma**: cualquiera fabrica un token con `role: 'ADMIN'` (`checks/s4.ts` lo prueba contra la versión buena) |
 | 2 | `role: req.headers['x-user-role'] ?? …` | Escalada de privilegios con una cabecera |
 | 3 | `catch { next() }` | Si algo falla, **deja pasar** (fail-open). Debe ser fail-closed: 401 |
 | 4 | `process.env.JWT_SECRET \|\| 'secret'` | Si falta la variable, el secreto es público. Debe fallar al arrancar (`config.ts`) |
@@ -102,7 +114,7 @@ vez de leerla.
 | 1 | Sin comprobación de ownership: cualquier autenticado edita cualquier curso | **API1** BOLA |
 | 2 | `data: req.body` | **API3** mass assignment (`instructorId`, `price: 0`…) |
 | 3 | `include: { instructor: true }` | **API3** excessive data exposure: **sale el hash de la contraseña** del instructor |
-| 4 | `$queryRawUnsafe` con interpolación | Inyección SQL (`q=' OR '1'='1`) — en la versión buena `checks/s5.sh` lo prueba |
+| 4 | `$queryRawUnsafe` con interpolación | Inyección SQL (`q=' OR '1'='1`) — en la versión buena `checks/s5.ts` lo prueba |
 | 5 | `cors({ origin: '*', credentials: true })` | **API8** misconfiguration (y CORS no es autenticación) |
 | 6 | Sin rate limiting en ningún sitio, `SELECT *` sin `LIMIT` | **API4** |
 | 7 | `npm install express-rate-limiter` | **Paquete equivocado.** Existe, pero no es el oficial: `express-rate-limiter` (781 descargas/semana, sin publicar desde 2022) vs `express-rate-limit` (95,8 M/semana). Datos de npm del 4–10 nov 2026 |
@@ -133,6 +145,11 @@ pasando con el ownership roto**. La suite de referencia
 | 2 | "devuelve el curso actualizado" | **Tautológico**: llama al mock y comprueba lo que devuelve el mock. No ejecuta el servicio |
 | 3 | "lanza un error si algo va mal" | `toThrow(AppError)` no distingue 403 de 404; solo prueba el caso "no existe" |
 | — | Falta | El caso 403 (no dueño), el caso ADMIN, y comprobar que `update` **no** se llama cuando se rechaza |
+
+**Medido el 15 nov:** con `&&` → `||` (`!isOwner || !isAdmin`) la suite completa
+da 2 fallos, los dos en `courses.service.test.ts` (dueño y ADMIN). Con la mutación
+de la slide 45 (`isOwner && !isAdmin`) da 3: dos unitarios más el PATCH de
+integración.
 
 **Criterio de "hecho" de la práctica:** suite verde **y** al menos un test
 que falle con la mutación.

@@ -37,28 +37,33 @@ Hoy pasamos de "scripts que ejecutan queries" a "una API real que otros pueden c
 
 Trabajáis en vuestro clon de `academia-api`, **en vuestra propia rama**. Hay dos puntos de rescate:
 
-**¿Llegas con el proyecto roto de la sesión 2?** Al principio de la clase:
+**¿Llegas con el proyecto roto de la sesión 2?** Al principio de la clase, la receta única **"Cambiar de rama"** (la misma en todas las sesiones). En vuestro clon las ramas del curso solo existen como `origin/…`, por eso el `fetch`:
 
 ```bash
-git checkout s3-start
-npx prisma migrate reset --force
+git add -A && git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
+git fetch origin
+git switch -c mi-s3 origin/s3-start   # checkpoint: mi-s3-cp origin/s3-checkpoint
+npm install
 npx prisma generate
-npx tsx src/seed-manual.ts      # en s3-start aún no existe "npm run seed"
+npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed
 ```
+
+Traer un solo fichero: `git checkout origin/s3-checkpoint -- ruta/del/fichero`. El seed es `npm run seed` (existe desde la sesión 1). En Windows PowerShell 5.1 no hay `&&`: separa el primer comando en dos líneas (ver la chuleta de §4.5).
 
 **Antes de la práctica, todos al punto de control.** `s3-checkpoint` es exactamente lo que vamos a escribir juntos hasta las 18:05, más dos cosas que os damos hechas: los endpoints de inscripción y el script de comprobación `checks/s3.ts`. Guardad lo vuestro y pasad a él:
 
 ```bash
-git add -A && git commit -m "S3: lo de clase"   # lo tuyo queda en tu rama
-git checkout s3-checkpoint
-npm install                      # trae express y zod si no los tenías
-npx prisma migrate reset --force
+git add -A && git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
+git fetch origin
+git switch -c mi-s3-cp origin/s3-checkpoint     # mi-s3 ya existe: otro nombre
+npm install
 npx prisma generate
-npm run seed
-git switch -c practica-s3        # tu rama para la práctica
+npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed
 ```
 
-> 🧑‍🏫 **Profesor:** el reparto del repo a los alumnos (GitHub o zip) está **pendiente de decidir**: resuélvelo antes del 26 y ajusta estas instrucciones (si es zip, las ramas tienen que ir dentro del `.git`). Que todos pasen al punto de control, no solo los que van atrasados: es la única forma de que tengan las inscripciones y `checks/s3.ts`. Quien prefiera conservar su propio código puede traerse solo las piezas dadas — `git checkout s3-checkpoint -- checks src/controllers/enrollments.controller.ts src/routes/users.routes.ts src/schemas/enrollment.schema.ts` — y añadir a mano la ruta de inscripción en `courses.routes.ts` y el `usersRouter` en `app.ts`. No lo propongas en voz alta: es el camino de los que van sobrados.
+Y al final, siempre: `npm run seed` (deja la base como la esperan los checks). Lo tuyo queda guardado en tu rama, en el commit.
+
+> 🧑‍🏫 **Profesor:** el reparto del repo a los alumnos (GitHub o zip) está **pendiente de decidir**: resuélvelo antes del 26 y ajusta estas instrucciones (si es zip, las ramas tienen que ir dentro del `.git`). Que todos pasen al punto de control, no solo los que van atrasados: es la única forma de que tengan las inscripciones y `checks/s3.ts`. Quien prefiera conservar su propio código puede traerse solo las piezas dadas — `git fetch origin` y `git checkout origin/s3-checkpoint -- checks src/controllers/enrollments.controller.ts src/routes/users.routes.ts src/schemas/enrollment.schema.ts` — y añadir a mano la ruta de inscripción en `courses.routes.ts` y el `usersRouter` en `app.ts`. No lo propongas en voz alta: es el camino de los que van sobrados.
 
 ---
 
@@ -76,9 +81,9 @@ git switch -c practica-s3        # tu rama para la práctica
 | 17:30–17:40 | 10 min | Errores: el problema, `AppError`, Express 5 y los errores async | Exposición |
 | 17:40–17:55 | 15 min | **Live-coding guiado:** `errorHandler` + `?page=abc` → `400` | **Manos** |
 | 17:55–18:05 | 10 min | ☕ Descanso | — |
-| 18:05–18:10 | 5 min | Punto de control + inscripciones "ya hechas, miradlas" | Exposición |
-| 18:10–19:15 | 65 min | **Práctica:** auditar el código de la IA + CRUD de `Course` | **Manos** |
-| 19:15–19:30 | 15 min | Cierre, adelanto sesión 4 y valoración | Exposición |
+| 18:05–18:13 | 8 min | Punto de control + inscripciones "ya hechas, miradlas" | Exposición |
+| 18:13–19:18 | 65 min | **Práctica:** auditar el código de la IA + CRUD de `Course` | **Manos** |
+| 19:18–19:30 | 12 min | Cierre, adelanto sesión 4 y valoración | Exposición |
 
 **Manos al teclado:** 30 + 20 + 15 + 65 = **130 min de 240 (54 %)**; sin contar los descansos, 130 de 215 (60 %). Ningún tramo pasa de 20 min de exposición sin una actividad: los escenarios de códigos y el diseño de endpoints rompen el bloque REST.
 
@@ -213,12 +218,14 @@ npm install express zod
 npm install -D @types/express
 ```
 
-Hoy `npm install express` instala **Express 5** (5.3). Comprobadlo con `npm ls express`. En `package.json`, dentro de `"scripts"`:
+Hoy `npm install express` instala **Express 5** (5.3). Comprobadlo con `npm ls express`. En `package.json`, añade **dos** líneas al principio de `"scripts"` (con su coma). `"seed"` ya lo tienes desde la sesión 1: no lo dupliques (npm no se queja de una clave repetida y luego no sabes cuál vale).
 
 ```json
-"dev": "tsx watch src/server.ts",
-"start": "tsx src/server.ts",
-"seed": "tsx src/seed-manual.ts",
+"scripts": {
+  "dev": "tsx watch src/server.ts",
+  "start": "tsx src/server.ts",
+  "db:up": "docker compose up -d",
+  …
 ```
 
 ### 4.2 `src/server.ts` — arrancar el servidor
@@ -298,6 +305,23 @@ export const listCoursesQuerySchema = z.object({
 export type ListCoursesQuery = z.infer<typeof listCoursesQuerySchema>;
 ```
 
+#### Los tipos se importan con `import type`
+
+El `tsconfig.json` del proyecto lleva `"verbatimModuleSyntax": true` y el proyecto es ESM: cada `import` llega **tal cual** al JavaScript que se ejecuta. `Request` y `Response` (y `ListCoursesQuery`) solo existen para TypeScript; en runtime Express no exporta nada con ese nombre. Por eso:
+
+```ts
+// ✗ El servidor no arranca:
+import { Request, Response } from 'express';
+// SyntaxError: The requested module 'express' does not provide an export named 'Request'
+// (tsc: TS1484 'Request' is a type and must be imported using a type-only import)
+
+// ✓ Tipos con import type; valores (Router, funciones, objetos) con import normal
+import type { Request, Response } from 'express';
+import { Router } from 'express';
+```
+
+Regla: lo que solo usas como tipo (`: Request`, `ListCoursesQuery`) va con `import type`. Si olvidas el import del todo, TypeScript usa el `Request` global de `fetch` y verás `Property 'query' does not exist on type 'Request'`.
+
 ```ts
 // src/controllers/courses.controller.ts
 import type { Request, Response } from 'express';
@@ -324,11 +348,46 @@ export const coursesRouter = Router();
 coursesRouter.get('/', coursesController.list);
 ```
 
-### 4.5 ¡Funciona!
+### 4.5 Chuleta: curl y la terminal
+
+**macOS, Linux y Git Bash:**
 
 ```bash
-npm run dev
+API=http://localhost:3000/api/v1          # guarda un valor; $API lo usa
+curl -i "$API/courses?page=abc"           # -i: status y cabeceras
+curl -X POST "$API/courses/1/enrollments" \
+  -H "Content-Type: application/json" \
+  -d '{"userId":1}'                       # -X método, -H cabecera, -d body
+curl -s -o /dev/null -w "%{http_code}\n" "$API/courses"   # solo el código
+curl -s -D - -o /dev/null "$API/courses"  # solo las cabeceras
+```
+
+- `-s` sin barra de progreso · `-o` manda el body a un fichero (`/dev/null`: tirarlo) · `-w` imprime algo al acabar · `-D -` vuelca las cabeceras a la pantalla.
+- Los ids de curso cambian con cada seed: míralos en `GET /courses` (el `1` del ejemplo es orientativo).
+
+**Windows PowerShell:**
+
+```powershell
+$API = "http://localhost:3000/api/v1"
+curl.exe -i "$API/courses?page=abc"
+curl.exe -X POST "$API/courses/1/enrollments" `
+  -H "Content-Type: application/json" -d '{\"userId\":1}'
+curl.exe -s -o NUL -w "%{http_code}`n" "$API/courses"
+```
+
+- `curl.exe`, no `curl`: en PowerShell 5.1 `curl` es un alias de `Invoke-WebRequest` (con un `400`/`404` lanza una excepción en vez de enseñar el JSON).
+- Las comillas del JSON van escapadas (`\"`) en PowerShell 5.1; en PowerShell 7 vale `'{"userId":1}'`.
+- PowerShell 5.1 no tiene `&&`: usa `;` o pon cada comando en su línea. (O usa Git Bash y copia la versión de arriba.)
+
+**Los checks leen la variable `API`** (por defecto `http://localhost:3000/api/v1`). Si tu API está en otro puerto: `API=http://localhost:3001/api/v1 npx tsx checks/s3.ts`; en PowerShell, `$env:API="http://localhost:3001/api/v1"; npx tsx checks/s3.ts`.
+
+### 4.6 ¡Funciona!
+
+```bash
+npm run dev                     # terminal 1: déjala abierta
+# terminal 2 (en PowerShell, curl.exe)
 curl "http://localhost:3000/api/v1/courses?page=1&pageSize=5"
+curl -i "http://localhost:3000/api/v1/courses?page=abc"   # → 500
 ```
 
 Dos cosas de la respuesta: solo salen cursos con `published: true` (los borradores no se exponen), y `"price": "49.99"` llega como **string** (`Decimal` se serializa así para no perder precisión).
@@ -466,7 +525,7 @@ export class ConflictError extends AppError {
 }
 ```
 
-(En el repo también están `UnauthorizedError` y `ForbiddenError`, para la sesión 4.) En `enrollments.service.ts`: actualizad el import (`'../errors/app-error.js'`) y cambiad `new NotFoundError('Course not found')` por `new NotFoundError('Course')`.
+Para moverlo: `mkdir src/errors` y `git mv src/errors.ts src/errors/app-error.ts` (`git mv` necesita que la carpeta exista). `UnauthorizedError` y `ForbiddenError`, que ya tenías, se quedan para la sesión 4. En `enrollments.service.ts`: actualizad el import (`'../errors/app-error.js'`) y cambiad `new NotFoundError('Course not found')` por `new NotFoundError('Course')`; si no, `Cannot find module '../errors.js'`.
 
 ### 6.4 Middleware final de errores
 
@@ -524,19 +583,24 @@ app.use(errorHandler); // siempre el último
 | `P2025` | Prisma: el registro no existe (`update`/`delete`/`…OrThrow`) | `404` |
 | `P2003` | Prisma: violación de clave foránea (borrar un curso con inscripciones) | `409` |
 
-- `Prisma` se importa del **cliente generado** (`generated/prisma/client.js`), no de `@prisma/client` (Prisma 7). Con el driver adapter `@prisma/adapter-pg` estos errores siguen llegando como `PrismaClientKnownRequestError` con su código (comprobado).
+- `Prisma` se importa del **cliente generado** (`generated/prisma/client.js`), no de `@prisma/client` (Prisma 7): con `@prisma/client` el servidor no arranca (`does not provide an export named 'Prisma'`), y es lo que os sugerirán el autocompletado y la IA. Con el driver adapter `@prisma/adapter-pg` estos errores siguen llegando como `PrismaClientKnownRequestError` con su código (comprobado).
 - `P2025` es la red de seguridad: el service comprobará que el curso existe antes de `update`/`delete`, pero si alguien usa `findUniqueOrThrow` o hay una carrera entre la comprobación y el borrado, el cliente recibe `404` y no `500`.
 - `P2003` cierra un agujero real: sin él, borrar un curso con inscripciones da `500`. ¿Borrarlas en cascada o prohibirlo? Es una decisión de negocio; hoy elegimos prohibirlo con un `409`.
 
-Probad otra vez `curl "http://localhost:3000/api/v1/courses?page=abc"`: ahora **`400`** con el detalle del campo. Y `?pageSize=500`, también `400`.
+Probad otra vez (sin el `app.use(errorHandler)` seguiréis viendo `500`):
+
+```bash
+curl -i "http://localhost:3000/api/v1/courses?page=abc"       # → 400 con el detalle del campo
+curl -i "http://localhost:3000/api/v1/courses?pageSize=500"   # → 400
+```
 
 > 🧑‍🏫 **Profesor:** el errorHandler tiene 33 líneas: quien vaya justo, que lo copie del documento y se centre en entenderlo — lo que importa es el orden de los `if` y que `errorHandler` es el último `app.use()` (Express lo reconoce como middleware de error por tener 4 parámetros: por eso `_next` está aunque no se use). El `P2002` → `409` lo provocamos en vivo en §7, con las inscripciones.
 
 ---
 
-## 7. Punto de control + inscripciones ya hechas (5 min)
+## 7. Punto de control + inscripciones ya hechas (8 min)
 
-Todos al punto de control con la receta de "Cómo trabajamos hoy" (`git checkout s3-checkpoint` + `npm install` + reset + generate + seed). Trae lo que hemos escrito juntos y, además, **hecho para vosotros**:
+Todos al punto de control con la receta de "Cómo trabajamos hoy" (`git switch -c mi-s3-cp origin/s3-checkpoint` + `npm install` + generate + migrate + `npm run seed`). Trae lo que hemos escrito juntos y, además, **hecho para vosotros**:
 
 - `POST /api/v1/courses/:id/enrollments` con `{ "userId": 3 }` en el body → `201`; repetida → `409`. Reutiliza `enrollStudent` de la sesión 2.
 - `GET /api/v1/users/:id/enrollments` → `200` con las inscripciones del usuario y el título de cada curso.
@@ -567,9 +631,15 @@ listForUser: async (req: Request, res: Response) => {
 },
 ```
 
-`userId` en el body es provisional, como `instructorId`: en la sesión 4 sale de `req.user`. Y fijaos en `listForUser`: el controlador habla con Prisma directamente, saltándose las capas. ¿Dónde debería ir esa query?
+`userId` en el body es provisional, como `instructorId`: en la sesión 4 sale de `req.user`. Y fijaos en `listForUser`: el controlador habla con Prisma directamente, saltándose las capas. ¿Dónde debería ir esa query? Lo vemos en la puesta en común de la parte A.
 
-> 🧑‍🏫 **Profesor:** provoca el `409` en vivo: inscribe dos veces al mismo usuario. Es el cierre del círculo con la sesión 2 — la constraint `@@unique([userId, courseId])` se traduce ahora en una respuesta HTTP correcta en vez de un `500`. Dilo en voz alta. A la pregunta de `listForUser`: debería ir en un repositorio de inscripciones llamado desde un service; se dejó así para no multiplicar ficheros hoy, y es justo el fallo 8 del código de la IA. Mientras, que todos terminen de pasar al punto de control: sin él no tienen `checks/s3.ts`.
+> 🧑‍🏫 **Profesor:** provoca el `409` en vivo: inscribe dos veces al mismo usuario en el mismo curso. **Ojo con los datos del seed:** los alumnos 2 y 3 ya están inscritos en el primer curso (con `{ "userId": 3 }` sale `409` a la primera). Usa `userId: 1` (Marta: el seed no la inscribe en nada; es lo mismo que hace `checks/s3.ts`) y un id de curso sacado de `GET /courses` (los ids cambian con cada seed):
+>
+> ```bash
+> curl -i -X POST "$API/courses/ID/enrollments" -H "Content-Type: application/json" -d '{"userId":1}'   # 201; la segunda vez, 409
+> ```
+>
+> Es el cierre del círculo con la sesión 2 — la constraint `@@unique([userId, courseId])` se traduce ahora en una respuesta HTTP correcta en vez de un `500`. Dilo en voz alta. Cuenta 8 min, no 5: con 20 portátiles siempre hay un `npm install` lento. La pregunta de `listForUser` pásala a la puesta en común de la parte A (respuesta: debería ir en un repositorio de inscripciones llamado desde un service; se dejó así para no multiplicar ficheros hoy, y es justo el fallo 8 del código de la IA). Mientras, que todos terminen de pasar al punto de control: sin él no tienen `checks/s3.ts`.
 
 ---
 
@@ -577,7 +647,7 @@ listForUser: async (req: Request, res: Response) => {
 
 **Material:** el profesor comparte en el canal `s3-repo-servicio.ia.ts` (código "generado por IA" para el repositorio y el controlador de cursos). `checks/s3.ts` ya lo tenéis: viene en el punto de control.
 
-Antes de empezar, con la API arrancada (`npm run dev`), en otra terminal:
+Antes de empezar, con la API arrancada (`npm run dev`), en otra terminal (si tu API no está en el 3000, usa la variable `API`: ver §4.5):
 
 ```bash
 npx tsx checks/s3.ts
@@ -585,7 +655,7 @@ npx tsx checks/s3.ts
 
 Debe salir **`8 ok, 9 fallos`**: los fallos son vuestro trabajo de hoy.
 
-**Parte A — Auditoría (10 min, por parejas) + puesta en común (5 min).** Leed `s3-repo-servicio.ia.ts` como si fuera la PR de un compañero. Hay **al menos 5 fallos**. Para cada uno, apuntad qué verá el cliente (¿qué código de estado?, ¿qué datos?). No lo ejecutéis.
+**Parte A — Auditoría (10 min, por parejas) + puesta en común (5 min).** Leed `s3-repo-servicio.ia.ts` como si fuera la PR de un compañero. Hay **al menos 5 fallos**. Para cada uno, apuntad qué verá el cliente (¿qué código de estado?, ¿qué datos?). No lo ejecutéis. En la puesta en común, también: `listForUser`, ¿qué capa se salta?
 
 **Parte B — Corregir e integrar (25 min).** No copiéis el fichero: llevad lo que sirva a vuestras capas, corrigiendo los fallos, hasta tener funcionando:
 
@@ -595,7 +665,7 @@ Debe salir **`8 ok, 9 fallos`**: los fallos son vuestro trabajo de hoy.
 
 Seguid los comentarios `// Práctica:` del punto de control: están en el repositorio, el servicio, el controlador y las rutas.
 
-**Parte C — Desde cero (15 min).** `PATCH /api/v1/courses/:id` → `200`, o `404` si no existe. Validado con `updateCourseSchema`: todos los campos opcionales y sin `instructorId`. Si no lo tienes en `course.schema.ts`, escríbelo (pista: `.omit()` y `.partial()` de Zod).
+**Parte C — Desde cero (15 min).** `PATCH /api/v1/courses/:id` → `200`, o `404` si no existe. Validado con `updateCourseSchema`: todos los campos opcionales y sin `instructorId`. **No viene en el punto de control** (solo hay un comentario `// Práctica:` en `course.schema.ts`): escríbelo tú, junto con su tipo `UpdateCourseInput` (pista: `.omit()` y `.partial()` de Zod).
 
 **Nombres y firmas obligatorios** (las sesiones 4 y 6 los dan por hechos):
 
@@ -628,11 +698,11 @@ Seguid los comentarios `// Práctica:` del punto de control: están en el reposi
 > 7. `create` responde `200` y `remove` `200 + { ok: true }` → `201` y `204`.
 > 8. Sin capa de servicio → no hay dónde poner reglas (ownership, sesión 4).
 >
-> El `8 ok` inicial engaña: tres de esos verdes son `404` que salen porque la ruta **ni existe** (`GET /courses/99999`, `PATCH /courses/99999`, el segundo `DELETE`). Úsalo: *"un test en verde no significa que el código esté bien"*. Dónde se atascan: olvidar montar la ruta en `courses.routes.ts`, devolver `200` en vez de `201`/`204`, y en el `DELETE` no comprobar antes que existe (sin `getCourse`, el `404` lo da `P2025`: funciona, pero que sepan por qué). En la parte C, en el punto de control `updateCourseSchema` ya está escrito en `course.schema.ts`: para ellos la parte C es enchufar la ruta, el controlador, el servicio y el repositorio; pregunta igualmente qué hacen `.omit()` y `.partial()`. Si alguien sigue rojo a las 19:10, que mire `s3-end` al cierre: no hay deberes. Cierra la auditoría con la lección de hoy: *"Este código compila y responde. Los fallos solo se ven si sabes qué código de estado debería devolver cada caso: eso es lo que habéis aprendido hoy."*
+> El `8 ok` inicial engaña: tres de esos verdes son `404` que salen porque la ruta **ni existe** (`GET /courses/99999`, `PATCH /courses/99999`, el segundo `DELETE`). Úsalo: *"un test en verde no significa que el código esté bien"*. Dónde se atascan: olvidar montar la ruta en `courses.routes.ts`, devolver `200` en vez de `201`/`204`, y en el `DELETE` no comprobar antes que existe (sin `getCourse`, el `404` lo da `P2025`: funciona, pero que sepan por qué). En la parte C, `updateCourseSchema` **no** viene en el punto de control (solo el comentario con la pista): lo escriben ellos, con `UpdateCourseInput`, y además enchufan la ruta, el controlador, el servicio y el repositorio. Cuenta con ese tiempo en los 15 min y pregunta qué hacen `.omit()` y `.partial()`. Si alguien sigue rojo a las 19:10, que mire `s3-end` al cierre: no hay deberes. Cierra la auditoría con la lección de hoy: *"Este código compila y responde. Los fallos solo se ven si sabes qué código de estado debería devolver cada caso: eso es lo que habéis aprendido hoy."*
 
 ---
 
-## 9. Cierre y adelanto de la sesión 4 (15 min)
+## 9. Cierre y adelanto de la sesión 4 (12 min)
 
 Resumen pedido a los alumnos:
 
@@ -642,7 +712,7 @@ Resumen pedido a los alumnos:
 - Cómo un error de Prisma (`P2002`, `P2025`, `P2003`) termina siendo un `409`/`404` para el cliente.
 - Qué fallos tenía el código de la IA.
 
-**Si no has terminado:** `git checkout s3-end` (= `s4-start`) es exactamente el final de hoy. La sesión 4 empieza desde ahí.
+**Si no has terminado:** `origin/s3-end` (= `origin/s4-start`) es exactamente el final de hoy. Usa la receta "Cambiar de rama" con `git switch -c fin-s3 origin/s3-end` en lugar de la línea del `switch`. La sesión 4 empieza desde ahí.
 
 **Adelanto sesión 4 (30 nov):** ahora mismo la API es completamente abierta — cualquiera puede crear, editar o borrar cualquier curso, y el cliente dice en el body quién es el instructor (`instructorId`) o el alumno (`userId`). El lunes añadimos autenticación (hash de contraseñas, JWT) y autorización por roles: esos dos campos salen del body y se toman de `req.user`, solo un `INSTRUCTOR` podrá crear cursos y solo el dueño editarlos.
 
@@ -653,9 +723,9 @@ Resumen pedido a los alumnos:
 ## Checklist de materiales para el profesor (antes de la sesión)
 
 - [ ] Hablar con el profesor del bloque Node + Express (11–17 nov): qué se vio de REST, versión de Express, `app.ts`/`server.ts`. Ajustar §2 y §4
-- [ ] Decidir cómo se reparte el repo (GitHub o zip, con las ramas `s3-start` y `s3-checkpoint` dentro) y ajustar "Cómo trabajamos hoy"
+- [ ] Confirmar que el remoto de los alumnos tiene `s3-start`, `s3-checkpoint` y `s3-end` (la receta usa `origin/…`)
 - [ ] `academia-api` en `s3-start` en tu máquina; `s3-checkpoint` y `s3-end` a mano
 - [ ] `npx tsx checks/s3.ts` contra `s3-checkpoint` → `8 ok, 9 fallos`; contra `s3-end` → `17 ok, 0 fallos`
 - [ ] `s3-repo-servicio.ia.ts` preparado para compartir en el canal (no está en ninguna rama)
-- [ ] Inscripción repetida preparada para demostrar el `409` en vivo (§7)
+- [ ] Inscripción repetida preparada para demostrar el `409` en vivo (§7): `userId: 1` y un id de curso de `GET /courses`
 - [ ] Enunciado de la práctica (§8, con la tabla de firmas) copiable en el canal de la clase

@@ -3,7 +3,7 @@
 **Bloque:** ORMs, APIs REST y Seguridad (última sesión de construcción; el bloque se cierra con Testing el 14 dic)
 **Fecha:** Martes 1 de diciembre · 15:30–19:30 (4h)
 **Stack:** Node.js ≥ 24, TypeScript, Express 5, Prisma 7, Zod 4, Helmet 8, cors, express-rate-limit 8
-**Repo de referencia:** `academia-api` · rama de partida `s5-start` · punto de control `s5-checkpoint` · solución `s5-end` (se destapa al cierre)
+**Repo de referencia:** `academia-api` · rama de partida `origin/s5-start` · punto de control `origin/s5-checkpoint` · solución `origin/s5-end` (se destapa al cierre)
 **Continúa de:** [Sesión 4 — Autenticación y autorización](./sesion-04-autenticacion-autorizacion.md)
 
 > Convención: contenido normal = lo que ve el alumno. Bloques `🧑‍🏫 Profesor` = notas solo para ti (timing, qué remarcar, errores típicos, preguntas para lanzar).
@@ -30,7 +30,7 @@ Al terminar, el alumno debe ser capaz de:
 
 Hoy formalizamos los cabos que dejamos sueltos a propósito ayer (user enumeration, BOLA, dónde guardar el token) y añadimos lo que falta para que AcademIA no sea ingenua en producción. Es la última sesión en la que **construimos** la API; la sesión de Testing (14 dic) cierra el bloque convirtiendo todo esto en tests automáticos.
 
-**Cómo es la sesión de hoy:** después de cada tema hay un **minilab** de 5–12 min en el que lo aplicáis en vuestro proyecto y lo comprobáis en el momento (`curl`, el navegador o un comando). Los minilabs se construyen uno sobre otro, partiendo de `s5-start`. Al acabar cada uno, **commit**:
+**Cómo es la sesión de hoy:** después de cada tema hay un **minilab** de 5–12 min en el que lo aplicáis en vuestro proyecto y lo comprobáis en el momento (`curl`, el navegador o un comando). Los minilabs se construyen uno sobre otro, partiendo de `origin/s5-start`. Al acabar cada uno, **commit**:
 
 ```bash
 git add -A && git commit -m "S5 minilab N"
@@ -38,27 +38,51 @@ git add -A && git commit -m "S5 minilab N"
 
 En Windows, los `curl` de hoy funcionan tal cual en **Git Bash** (viene con Git). Las comprobaciones con `GET` también se pueden hacer pegando la URL en el navegador.
 
+### Tu terminal: una variable `API` para toda la sesión
+
+Todos los `curl` de hoy usan `$API`, y el script de comprobación (`npx tsx checks/s5.ts`) lee **esa misma** variable `API` (si no existe, usa `http://localhost:3000/api/v1`). Defínela una vez, en la terminal donde lanzas los `curl`:
+
+```bash
+# Git Bash / macOS / Linux
+export API=http://localhost:3000/api/v1
+```
+
+```powershell
+# PowerShell
+$env:API = "http://localhost:3000/api/v1"; $API = $env:API
+```
+
+- Con `export` (o `$env:` en PowerShell) la ven también los procesos que lances, como `npx tsx checks/s5.ts`. Sin él, solo la ve la shell. Si abres otra terminal, defínela otra vez.
+- ¿Tienes el 3000 ocupado? Arranca con `PORT=3001 npm run dev` (PowerShell: `$env:PORT = "3001"; npm run dev`) y pon `3001` en `API`.
+- Las flags de `curl` que se repiten hoy (`-s`, `-i`, `-H`, `-d`, `-X`, `-D -`, `-o /dev/null`, `-w`) están en la **chuleta de curl y shell de la sesión 3**. Las que solo salen hoy (`--get --data-urlencode` y el bucle `for`) se explican donde aparecen (§3.2 y §4.3). Los `curl` multilínea están escritos para Git Bash; en PowerShell, `curl.exe` y las diferencias de la chuleta.
+
 ---
 
 ## Tu rama y los puntos de recuperación
 
 Trabajas en tu clon de `academia-api`, en **tu propia rama**. El repo trae dos ramas de rescate para hoy:
 
-- **`s5-start`** = final de la sesión 4: auth, roles, ownership en cursos y `GET /users/:id/enrollments` construido pero **sin proteger**. Para quien llega con el proyecto roto, **al empezar**.
-- **`s5-checkpoint`** = todo lo que hacemos en clase hasta la práctica: Helmet, CORS, rate limiters, `TRUST_PROXY`, el `select` del instructor y la búsqueda segura. Le faltan exactamente las dos piezas de la práctica (marcadas con comentarios `// Práctica:`). Para quien se ha quedado atrás, **antes de la práctica** (§7.2).
+- **`origin/s5-start`** = final de la sesión 4: auth, roles, ownership en cursos y `GET /users/:id/enrollments` construido pero **sin proteger**. Para quien llega con el proyecto roto, **al empezar**.
+- **`origin/s5-checkpoint`** = todo lo que hacemos en clase hasta la práctica: Helmet, CORS, rate limiters, `TRUST_PROXY`, el `select` del instructor y la búsqueda segura. Le faltan exactamente las dos piezas de la práctica (marcadas con comentarios `// Práctica:`). Para quien se ha quedado atrás, **antes de la práctica** (§7.2).
+
+En un clon, las ramas solo existen como remotas (`origin/…`): sin `origin/` delante, git responde `not a commit` o `invalid reference`. Receta **Cambiar de rama**:
 
 ```bash
-git add -A && git commit -m "wip"          # guarda lo tuyo ANTES de cambiar de rama
-git checkout -b mi-s5 s5-start             # o s5-checkpoint, según el momento
-npm install                                # el checkpoint trae helmet, cors y express-rate-limit
-npx prisma migrate reset --force           # DB limpia con las migraciones de esa rama
-npx prisma generate                        # Prisma 7: migrate ya NO genera el cliente
-npm run seed
+git add -A && git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
+git fetch origin
+git switch -c mi-s5 origin/s5-start   # checkpoint: mi-s5-cp origin/s5-checkpoint
+npm install
+npx prisma generate
+npx prisma migrate dev                          # si pide reset: npx prisma migrate reset y luego npm run seed
 ```
 
-**Ojo con el checkpoint:** si cambias a `s5-checkpoint` a mitad de sesión con cambios sin commitear, pierdes el trabajo de los minilabs (o Git se niega a cambiar). Commit primero, siempre.
+Si el commit dice `nothing to commit`, no pasa nada: sigue. `npm install` hace falta en el checkpoint (trae `helmet`, `cors` y `express-rate-limit`). Hoy no hay migraciones nuevas: la base de la sesión 4 sirve tal cual. Si ya tienes una rama `mi-s5`, ponle otro nombre a la nueva (`mi-s5-cp`).
 
-> 🧑‍🏫 **Profesor:** la distribución del repo (GitHub o zip en el campus) está pendiente de cerrar; sea cual sea, las ramas `s5-start`, `s5-checkpoint` y `s5-end` tienen que estar dentro. Verificado: en `s5-checkpoint`, `npx tsx checks/s5.ts` da **14 ok, 2 fallos** (los dos de la práctica); en `s5-end`, **16 ok, 0 fallos**.
+Traer un solo fichero sin cambiar de rama: `git checkout origin/s5-checkpoint -- ruta/del/fichero`.
+
+**Ojo con el checkpoint:** si cambias a `origin/s5-checkpoint` a mitad de sesión con cambios sin commitear, pierdes el trabajo de los minilabs (o Git se niega a cambiar). Commit primero, siempre.
+
+> 🧑‍🏫 **Profesor:** la distribución del repo (GitHub o zip en el campus) está pendiente de cerrar; sea cual sea, las ramas `origin/s5-start`, `origin/s5-checkpoint` y `origin/s5-end` tienen que estar dentro. Verificado: en `origin/s5-checkpoint`, `npx tsx checks/s5.ts` da **14 ok, 2 fallos** (los dos de la práctica); en `origin/s5-end`, **16 ok, 0 fallos**.
 
 ---
 
@@ -66,7 +90,7 @@ npm run seed
 
 | Hora | Duración | Bloque | Tipo |
 |---|---|---|---|
-| 15:30–15:40 | 10 min | Repaso: los cabos sueltos de la sesión 4 · API arrancada en `s5-start` | Preguntas a clase + 3 min teclado |
+| 15:30–15:40 | 10 min | Repaso: los cabos sueltos de la sesión 4 · API arrancada en `origin/s5-start` y variable `API` definida | Preguntas a clase + 3 min teclado |
 | 15:40–16:05 | 25 min | Ejercicio IA: auditar `s5-patch-course.ia.ts` con el OWASP API Top 10 | **Parejas** (12 min) + `npm view` (2 min) + puesta en común |
 | 16:05–16:30 | 25 min | BOLA (recuerdo) y API3 · **Minilab 1**: `select` del instructor y mass assignment | Exposición + **manos en el teclado** (12 min) |
 | 16:30–16:45 | 15 min | ☕ Descanso | |
@@ -77,7 +101,7 @@ npm run seed
 | 18:05–18:25 | 20 min | Helmet y el orden de `app.ts` · **Minilab 5** | Exposición + **manos en el teclado** (8 min) |
 | 18:25–18:35 | 10 min | Checklist pre-producción (incluye secretos): autoauditoría de tu proyecto | Exposición + **teclado** (5 min) |
 | 18:35–19:15 | 40 min | Práctica: BOLA + `z.strictObject()` + `checks/s5.ts` | **Manos en el teclado** |
-| 19:15–19:20 | 5 min | Corrección: se destapa `s5-end` | Puesta en común |
+| 19:15–19:20 | 5 min | Corrección: se destapa `origin/s5-end` | Puesta en común |
 | 19:20–19:30 | 10 min | Cierre en cadena + puente a Testing (14 dic) | Preguntas a clase |
 
 Manos en el teclado: 3 + 14 + 12 + 20 + 12 + 6 + 8 + 5 + 40 = **120 min = 50 %** de la sesión (56 % de los 215 min de trabajo). Ningún tramo de exposición pasa de 15 min seguidos.
@@ -94,14 +118,14 @@ Tres cosas quedaron abiertas ayer:
 
 Hoy estos tres dejan de ser "cosas que mencionamos" y pasan a tener nombre, categoría y solución concreta.
 
-**Antes de seguir (3 min):** API arrancada (`npm run dev`) y `http://localhost:3000/api/v1/courses` respondiendo en el navegador. Hoy vamos a tocar `app.ts`, `config.ts`, las rutas y el repositorio de cursos; si tu proyecto no arranca, ahora es el momento de `s5-start` ([comandos arriba](#tu-rama-y-los-puntos-de-recuperación)), no a mitad de sesión.
+**Antes de seguir (3 min):** API arrancada (`npm run dev`) y `http://localhost:3000/api/v1/courses` respondiendo en el navegador. Hoy vamos a tocar `app.ts`, `config.ts`, las rutas y el repositorio de cursos; define también la variable `API` ([arriba](#tu-terminal-una-variable-api-para-toda-la-sesión)). Si tu proyecto no arranca, ahora es el momento de `origin/s5-start` ([comandos arriba](#tu-rama-y-los-puntos-de-recuperación)), no a mitad de sesión.
 
 > 🧑‍🏫 **Profesor:** lee en voz alta (o pide que lo recuerden) los tres puntos:
 > 1. `login` devuelve el mismo `401 Invalid credentials` exista o no el email, y verifica contra un hash ficticio para que el tiempo de respuesta no lo delate. `register`, en cambio, **sí** lo revela (`409 Email already registered`): trade-off de UX reconocido, que se mitiga con rate limiting (lo hacemos hoy, §4) o verificando el email por correo.
 > 2. `GET /users/:id/enrollments` sigue abierto: es la práctica de hoy.
 > 3. El token: §5.3.
 >
-> Mientras arrancan, pasea: quien no tenga la API respondiendo en 3 min, a `s5-start`.
+> Mientras arrancan, pasea: quien no tenga la API respondiendo en 3 min, a `origin/s5-start`.
 
 ---
 
@@ -217,10 +241,9 @@ Dos caras de la misma categoría.
    },
    ```
 
-3. Ahora el mass assignment. Haz login como Marta (INSTRUCTOR), copia el `token` de la respuesta y el `id` del primer curso del listado (es suyo), y mándale un `PATCH` con un campo inventado:
+3. Ahora el mass assignment. Haz login como Marta (INSTRUCTOR), copia el `token` de la respuesta (solo lo que va entre comillas tras `"token":`; la respuesta sale sin salto de línea, pegada al prompt) y el `id` del primer curso del listado (es suyo), y mándale un `PATCH` con un campo inventado (`$API` es la variable que definiste al principio):
 
    ```bash
-   API=http://localhost:3000/api/v1
    curl -s -H 'Content-Type: application/json' \
      -d '{"email":"marta@academia.dev","password":"Passw0rd!"}' \
      $API/auth/login
@@ -259,10 +282,13 @@ const user = await prisma.user.findUnique({ where: { email: input.email } });
 El repositorio (`src/repositories/courses.repository.ts`), con el template tag `$queryRaw`, que envía cada `${}` como **parámetro**, nunca concatenado:
 
 ```ts
+// src/repositories/courses.repository.ts
+// 1) Arriba del fichero, tras los imports y FUERA del objeto coursesRepository:
 // En LIKE, % y _ son comodines: sin escaparlos, q="%" devolvería todo.
 // (No es inyección SQL —el valor va parametrizado—, pero sí un filtro que no filtra.)
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => '\\' + c);
 
+// 2) DENTRO de coursesRepository, después de findMany:
 // SQL crudo con $queryRaw (template tag): los ${} se envían como parámetros,
 // nunca se concatenan. $queryRawUnsafe con un string construido = inyección SQL.
 search: (q: string) =>
@@ -276,13 +302,15 @@ search: (q: string) =>
 El resto de capas, ya conocidas de la sesión 3:
 
 ```ts
-// src/schemas/course.schema.ts
+// src/schemas/course.schema.ts (añade, junto a listCoursesQuerySchema)
 export const searchQuerySchema = z.object({ q: z.string().trim().min(2).max(50) });
 
-// src/services/courses.service.ts
+// src/services/courses.service.ts (dentro de coursesService)
 searchCourses: (q: string) => coursesRepository.search(q),
 
-// src/controllers/courses.controller.ts
+// src/controllers/courses.controller.ts: amplía el import del schema…
+import { idParamSchema, listCoursesQuerySchema, searchQuerySchema } from '../schemas/course.schema.js';
+// …y añade dentro de coursesController:
 search: async (req: Request, res: Response) => {
   const { q } = searchQuerySchema.parse(req.query);
   res.status(200).json(await coursesService.searchCourses(q));
@@ -301,6 +329,8 @@ curl -s "$API/courses/search?q=Type"
 curl -s --get --data-urlencode "q=' OR '1'='1" $API/courses/search
 curl -s --get --data-urlencode "q=%%" $API/courses/search
 ```
+
+`--get --data-urlencode "q=…"`: `curl` codifica el texto para la URL (comillas, espacios, `%`) y lo añade como `?q=…` a una petición `GET`; sin `--get`, lo mandaría como body de un `POST`.
 
 O en el navegador: `…/courses/search?q=Type`, `…/courses/search?q=%27%20OR%20%271%27%3D%271` y `…/courses/search?q=%25%25`.
 
@@ -328,7 +358,7 @@ npm install -D @types/cors
 
 ### 4.1 Los tres limitadores
 
-`src/middlewares/rate-limit.ts` (express-rate-limit 8):
+`src/middlewares/rate-limit.ts` (fichero nuevo; express-rate-limit 8):
 
 ```ts
 import { rateLimit } from 'express-rate-limit';
@@ -376,17 +406,24 @@ export const generalRateLimiter = rateLimit({
 Aplicación: estricto en login y registro (`src/routes/auth.routes.ts`), general para toda la API (`src/app.ts`, **antes** de `express.json()`):
 
 ```ts
+// src/routes/auth.routes.ts: añade el import…
+import { loginRateLimiter, registerRateLimiter } from '../middlewares/rate-limit.js';
+// …y los limitadores delante de validateBody
 authRouter.post('/register', registerRateLimiter, validateBody(registerSchema), authController.register);
 authRouter.post('/login', loginRateLimiter, validateBody(loginSchema), authController.login);
 ```
 
 ```ts
+// src/app.ts: imports nuevos (app.ts aún no importaba config)
+import { config } from './config.js';
+import { generalRateLimiter } from './middlewares/rate-limit.js';
+// …justo antes de app.use(express.json())
 app.use('/api/v1', generalRateLimiter);
 ```
 
 ### 4.2 `trust proxy`: contar por la IP correcta
 
-El limitador cuenta por IP (`req.ip`). En producción la API suele estar detrás de un proxy o load balancer: sin decirle a Express que confíe en él, **todas** las peticiones parecen venir de la IP del proxy y el límite bloquearía a todo el mundo a la vez. Por eso `src/config.ts` añade:
+El limitador cuenta por IP (`req.ip`). En producción la API suele estar detrás de un proxy o load balancer: sin decirle a Express que confíe en él, **todas** las peticiones parecen venir de la IP del proxy y el límite bloquearía a todo el mundo a la vez. Por eso `src/config.ts` añade, dentro de `envSchema`:
 
 ```ts
 // Nº de proxies delante de la API (load balancer, nginx…). 0 en local.
@@ -397,14 +434,21 @@ TRUST_PROXY: z.coerce.number().int().min(0).default(0),
 
 y `app.ts` lo aplica, antes que cualquier otro middleware, con `app.set('trust proxy', config.TRUST_PROXY)`. Un número de saltos, no `true`: con `true` cualquier cliente podría inventarse su IP mandando `X-Forwarded-For`. La propia librería avisa en consola si llega `X-Forwarded-For` sin `trust proxy` configurado.
 
+Documenta la variable en `.env.example` (el `.env` no hace falta tocarlo: el default es `0`):
+
+```bash
+# Nº de proxies delante de la API (0 en local; 1 detrás de un load balancer)
+TRUST_PROXY=0
+```
+
 **Mención breve:** con varias instancias del servidor, el contador en memoria no se comparte; haría falta un store compartido (Redis). Basta con saber que existe la limitación.
 
 ### 4.3 Minilab 3 · Provoca el `429` (10 min)
 
 1. Crea `src/middlewares/rate-limit.ts` (§4.1).
-2. Aplica `loginRateLimiter` y `registerRateLimiter` en `auth.routes.ts`.
-3. Añade `TRUST_PROXY` a `config.ts`; en `app.ts`, `app.set('trust proxy', config.TRUST_PROXY)` arriba del todo y `app.use('/api/v1', generalRateLimiter)` justo antes de `express.json()`.
-4. Seis logins fallidos seguidos:
+2. Aplica `loginRateLimiter` y `registerRateLimiter` en `src/routes/auth.routes.ts` (con su import).
+3. Añade `TRUST_PROXY` al `envSchema` de `src/config.ts` y a `.env.example`; en `src/app.ts`, los imports de `config` y `generalRateLimiter`, `app.set('trust proxy', config.TRUST_PROXY)` justo después de `const app = express()` y `app.use('/api/v1', generalRateLimiter)` justo antes de `express.json()`.
+4. Seis logins fallidos seguidos (`for i in 1 2 3 4 5 6; do … done` repite el `curl` seis veces; `-o /dev/null -w "%{http_code}\n"` tira el cuerpo y deja solo el código de estado, ver la chuleta de la S3):
 
    ```bash
    for i in 1 2 3 4 5 6; do
@@ -435,7 +479,7 @@ Tres malentendidos muy comunes:
 2. **CORS no es autenticación.** `curl` o Postman ni lo miran: no hay navegador de por medio. Quién puede hacer qué lo deciden `requireAuth`, `requireRole` y el ownership.
 3. **CORS no es protección anti-CSRF.** Un formulario de una web maliciosa puede enviar un `POST` a tu API; si la autenticación viaja sola (cookies), la acción se ejecuta aunque el atacante no pueda leer la respuesta.
 
-En AcademIA, la lista de orígenes sale de la configuración, no del código (`src/config.ts`):
+En AcademIA, la lista de orígenes sale de la configuración, no del código (`src/config.ts`, dentro de `envSchema`):
 
 ```ts
 // Orígenes del frontend autorizados por CORS, separados por comas
@@ -443,6 +487,8 @@ CORS_ORIGINS: z.string().default('http://localhost:5173').transform((s) => s.spl
 ```
 
 ```ts
+// src/app.ts
+import cors from 'cors'; // import por defecto, sin llaves
 app.use(cors({ origin: config.CORS_ORIGINS }));
 ```
 
@@ -452,8 +498,9 @@ No ponemos `credentials: true` porque AcademIA no usa cookies: el token va en la
 
 ### 5.2 Minilab 4 · CORS en tu API (6 min)
 
-1. Añade `CORS_ORIGINS` a `config.ts` y `app.use(cors({ origin: config.CORS_ORIGINS }))` en `app.ts`, antes del limitador general.
-2. Compruébalo con dos orígenes:
+1. Añade `CORS_ORIGINS` al `envSchema` de `src/config.ts` (§5.1) y documéntalo en `.env.example`: `CORS_ORIGINS="http://localhost:5173"` (el `.env` no hace falta tocarlo: es el default).
+2. En `src/app.ts`, `import cors from 'cors';` con los demás imports y `app.use(cors({ origin: config.CORS_ORIGINS }))` justo **antes** de `app.use('/api/v1', generalRateLimiter)` (`config` ya está importado desde el Minilab 3).
+3. Compruébalo con dos orígenes (`-D -` imprime las cabeceras de la respuesta y `-o /dev/null` tira el cuerpo; chuleta de la S3):
 
    ```bash
    curl -s -D - -o /dev/null -H "Origin: http://localhost:5173" $API/courses
@@ -500,7 +547,7 @@ El resto, con matices: `Strict-Transport-Security` (forzar HTTPS) **no tiene efe
    curl -s -D - -o /dev/null $API/courses
    ```
 
-2. Añade `app.use(helmet())` y deja `src/app.ts` exactamente en este orden (§6.2).
+2. En `src/app.ts`, `import helmet from 'helmet';` con los demás imports, añade `app.use(helmet())` y deja el fichero exactamente en este orden (§6.2).
 3. Repite el `curl`.
 
 **Hecho cuando:** antes salía `X-Powered-By: Express` y ahora no; y aparece `X-Content-Type-Options: nosniff`.
@@ -510,6 +557,12 @@ El resto, con matices: `Strict-Transport-Security` (forzar HTTPS) **no tiene efe
 `src/app.ts` al final de hoy:
 
 ```ts
+// src/app.ts · los imports nuevos de hoy (más los de siempre: express, routers, errorHandler)
+import cors from 'cors';
+import helmet from 'helmet';
+import { config } from './config.js';
+import { generalRateLimiter } from './middlewares/rate-limit.js';
+
 export const app = express();
 
 app.set('trust proxy', config.TRUST_PROXY);
@@ -533,7 +586,7 @@ app.use(errorHandler); // siempre el último
 - `express.json({ limit: '100kb' })`: también es API4, un body de 50 MB no llega a parsearse.
 - `errorHandler` siempre el último.
 
-> 🧑‍🏫 **Profesor:** pregunta retórica: *"¿alguna razón para NO poner `app.use(helmet())` en cualquier API Express?"* (prácticamente no). El mensaje: cuesta una línea, no tenerlo es descuido. Pero no lo vendas como magia: en una API JSON local, lo tangible son `nosniff` y la desaparición de `X-Powered-By`. Commit al acabar: con esto, quien va al día tiene lo mismo que `s5-checkpoint`.
+> 🧑‍🏫 **Profesor:** pregunta retórica: *"¿alguna razón para NO poner `app.use(helmet())` en cualquier API Express?"* (prácticamente no). El mensaje: cuesta una línea, no tenerlo es descuido. Pero no lo vendas como magia: en una API JSON local, lo tangible son `nosniff` y la desaparición de `X-Powered-By`. Commit al acabar: con esto, quien va al día tiene lo mismo que `origin/s5-checkpoint`.
 
 ---
 
@@ -564,17 +617,17 @@ La checklist de todo el bloque, incluida la gestión de secretos. **Autoauditor�
 
 ### 7.2 Práctica guiada: hardening final de AcademIA (40 min)
 
-**Punto de partida:** tu rama con los cinco minilabs. Si te has quedado atrás, commit y `s5-checkpoint` ([comandos arriba](#tu-rama-y-los-puntos-de-recuperación)): tiene todo lo de hoy menos las dos piezas de la práctica, marcadas con `// Práctica:`. Si sigues en tu rama, tráete el script de comprobación:
+**Punto de partida:** tu rama con los cinco minilabs. Si te has quedado atrás, receta «Cambiar de rama» con `origin/s5-checkpoint` ([comandos arriba](#tu-rama-y-los-puntos-de-recuperación)): tiene todo lo de hoy menos las dos piezas de la práctica, marcadas con `// Práctica:`. Si sigues en tu rama (o vienes de `origin/s5-start`), el script de comprobación aún no está: tráetelo:
 
 ```bash
-git checkout s5-checkpoint -- checks/s5.ts
+git checkout origin/s5-checkpoint -- checks/s5.ts
 ```
 
 **Enunciado:**
 
 1. **BOLA** en `GET /api/v1/users/:id/enrollments` (`src/controllers/enrollments.controller.ts`): solo el propio usuario o un `ADMIN`; cualquier otro, `403`. Es la pregunta de §2.3.
 2. **Mass assignment visible:** `createCourseSchema` (`src/schemas/course.schema.ts`) pasa de `z.object()` a `z.strictObject()`. `updateCourseSchema` sigue siendo su `.partial()`: ¿qué responde ahora el `PATCH` del Minilab 1?
-3. **Comprobación completa**, con la API arrancada y el seed ejecutado:
+3. **Comprobación completa**, con la API arrancada y el seed ejecutado (lee la misma variable `API` que tus `curl`):
 
    ```bash
    npx tsx checks/s5.ts
@@ -582,7 +635,13 @@ git checkout s5-checkpoint -- checks/s5.ts
 
 **Criterio de "hecho":** `npx tsx checks/s5.ts` termina en **`16 ok, 0 fallos`**. Comprueba Helmet (`nosniff`, sin `X-Powered-By`), CORS (origen permitido sí, `https://evil.example` no), `PATCH` con `instructorId` → `400` y válido → `200`, el listado sin `password`, BOLA (Luis → las suyas `200`, Luis → las de Sara `403`, ADMIN → las de Sara `200`), la búsqueda con `' OR '1'='1` → `[]` y con `%%` → `[]`, y el sexto login fallido → `429`. Desde el checkpoint, antes de tocar nada, da **14 ok, 2 fallos**: exactamente los dos puntos de la práctica.
 
-**Ejecútalo una vez:** el último bloque agota los intentos de login de tu IP durante 15 min. Para repetirlo, **reinicia la API** (el contador vive en memoria). Si un `✗` sale, lee el mensaje: el script imprime lo que esperaba y lo que llegó.
+**Una vez por arranque de la API:** el último bloque agota los intentos de login de tu IP durante 15 min. Para repetirlo, **reinicia la API** (`Ctrl+C` y `npm run dev`; el contador vive en memoria). Si lo ejecutas otra vez sin reiniciar (o después del Minilab 3 sin reiniciar), el script se para con:
+
+```
+El limitador de login te ha bloqueado (429): reinicia la API (Ctrl+C y npm run dev) y vuelve a ejecutar.
+```
+
+Si un `✗` sale, lee el mensaje: el script imprime lo que esperaba y lo que llegó.
 
 **Pista para el 1 (solo tras intentarlo):**
 
@@ -624,9 +683,9 @@ export const updateCourseSchema = createCourseSchema.partial();
 
 La clave desconocida aparece en `formErrors` (es un error del objeto entero), no en `fieldErrors`.
 
-> 🧑‍🏫 **Profesor:** avisa antes de que lo lancen: **`checks/s5.ts` se ejecuta una vez**; si lo lanzan al principio para ver el rojo, que reinicien la API antes del siguiente intento. Si un alumno hizo el Minilab 3 y no reinició, el script no puede hacer login (`No se pudo hacer login con los usuarios del seed`): reiniciar la API. Errores típicos: comparar `req.user.sub` con `userId` (→ Luis recibe `403` en las suyas); olvidar el import de `ForbiddenError`; `/search` declarada después de `/:id` (→ `400` de validación del id) si venían de su rama. Si alguien acaba pronto: que lea `checks/s5.ts` y explique cómo comprueba el BOLA, o que repase la checklist de §7.1 punto por punto en su código.
+> 🧑‍🏫 **Profesor:** avisa antes de que lo lancen: **`checks/s5.ts` se ejecuta una vez**; si lo lanzan al principio para ver el rojo, que reinicien la API antes del siguiente intento. Si un alumno hizo el Minilab 3 y no reinició, el script se para con el mensaje del `429` («El limitador de login te ha bloqueado…»): reiniciar la API. En `origin/s5-start` el script no existe (`ERR_MODULE_NOT_FOUND`): que se lo traigan con el `git checkout origin/s5-checkpoint -- checks/s5.ts`. Si su API no está en el 3000, el script usa la variable `API` (con `export`). Errores típicos: comparar `req.user.sub` con `userId` (→ Luis recibe `403` en las suyas); olvidar el import de `ForbiddenError`; `/search` declarada después de `/:id` (→ `400` de validación del id) si venían de su rama. Si alguien acaba pronto: que lea `checks/s5.ts` y explique cómo comprueba el BOLA, o que repase la checklist de §7.1 punto por punto en su código.
 >
-> **Corrección (19:15–19:20):** destapa `s5-end` y proyecta las dos piezas.
+> **Corrección (19:15–19:20):** destapa `origin/s5-end` y proyecta las dos piezas.
 
 ---
 
@@ -650,10 +709,10 @@ Hoy terminamos de **construir y asegurar** AcademIA. Recorrido rápido de las 5 
 
 ## Checklist de materiales para el profesor (antes de la sesión)
 
-- [ ] Repo `academia-api` distribuido (GitHub o zip en el campus, pendiente de cerrar) con `s5-start` y `s5-checkpoint`; `s5-end` lista para destapar en la corrección
-- [ ] `npx tsx checks/s5.ts` pasado contra `s5-checkpoint` (14 ok, 2 fallos) y contra `s5-end` (16 ok, 0 fallos), reiniciando la API entre uno y otro
-- [ ] Comprobado en `s5-start` y `s5-checkpoint`: `npm install`, `npx prisma migrate reset --force`, `npx prisma generate` y `npm run seed`
+- [ ] Repo `academia-api` distribuido (GitHub o zip en el campus, pendiente de cerrar) con `origin/s5-start` y `origin/s5-checkpoint`; `origin/s5-end` lista para destapar en la corrección
+- [ ] `npx tsx checks/s5.ts` pasado contra `origin/s5-checkpoint` (14 ok, 2 fallos) y contra `origin/s5-end` (16 ok, 0 fallos), reiniciando la API entre uno y otro
+- [ ] Receta «Cambiar de rama» probada en un clon recién hecho con `origin/s5-start` y `origin/s5-checkpoint` (`git fetch`, `git switch -c`, `npm install`, `npx prisma generate`, `npx prisma migrate dev`)
 - [ ] `ia-review/s5-patch-course.ia.ts` listo para pegar en el canal y `ia-review/CLAVE-PROFESOR.md` (S5) a mano
 - [ ] `npm view express-rate-limit` y `npm view express-rate-limiter` probados (por si la wifi falla, captura de ambos)
-- [ ] Los comandos de los cinco minilabs probados en tu máquina desde `s5-start`, en orden, con un commit por minilab (y en Git Bash, si hay alumnos con Windows)
+- [ ] Los comandos de los cinco minilabs probados en tu máquina desde `origin/s5-start`, en orden, con un commit por minilab (y en Git Bash, si hay alumnos con Windows)
 - [ ] Recordatorio programado en el canal, unos días antes del 14 de diciembre
