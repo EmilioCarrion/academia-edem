@@ -697,21 +697,24 @@ expect(coursesRepository.update)
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Tu turno · 3 min</span>
         <h2>¿Protegen de algo? Rompe el código</h2>
+        <p style="font-size:0.75em"><strong>Prueba de mutación:</strong> metes un fallo a mano en el código. Si los tests <strong>fallan</strong>, te protegen; si siguen <strong>verdes</strong>, no protegen de ese fallo</p>
         <div class="compare-grid compare-2">
           <div class="callout callout-good">
-            <p class="callout-label">✓ courses.service.ts · <code>getOwnedCourse</code> (o como se llame en tu código)</p>
-            <pre><code data-trim class="language-typescript">if (!isOwner &amp;&amp; !isAdmin)
-  throw new ForbiddenError(
-    'You do not own this course');</code></pre>
+            <p class="callout-label">✓ Hoy · <code>getOwnedCourse</code> en courses.service.ts (o como se llame en tu código)</p>
+            <pre><code data-trim class="language-typescript">// ni dueño ni ADMIN → 403
+if (!isOwner &amp;&amp; !isAdmin)
+  throw new ForbiddenError(…);</code></pre>
           </div>
           <div class="callout callout-bad">
-            <p class="callout-label">✗ Mutación</p>
-            <pre><code data-trim class="language-typescript">if (!isOwner || !isAdmin)</code></pre>
+            <p class="callout-label">✗ 1 · Cambia <code>&amp;&amp;</code> por <code>||</code></p>
+            <pre><code data-trim class="language-typescript">// solo pasa quien es dueño Y ADMIN:
+// el dueño ya no edita su curso
+if (!isOwner || !isAdmin)</code></pre>
           </div>
         </div>
-        <p><code>npm test</code> → fallan 2 tests (dueño y ADMIN). Deshaced el cambio.</p>
+        <p style="font-size:0.75em"><strong>2 ·</strong> <code>npm test</code> → <strong>fallan 2</strong>: «actualiza cuando es el dueño» y «permite a un ADMIN». Que fallen es la buena noticia: han cazado el fallo<br><strong>3 ·</strong> Deshaz el cambio y <code>npm test</code> otra vez → todo verde</p>
         <aside class="notes">
           Prueba de mutación manual: la hacen todos. Un test que sigue verde
           con el código roto no está protegiendo nada — esta idea es la base
