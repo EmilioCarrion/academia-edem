@@ -148,13 +148,14 @@
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Código</span><span class="copy-id">📋 S4·01</span>
         <h2>Sigue en tu rama · receta «Cambiar de rama»</h2>
         <p class="done-criteria">Sigue en tu rama. Si los checks del inicio de la sesión fallan o vas tarde, usa la receta «Cambiar de rama»</p>
         <ul style="font-size:0.72em">
           <li>Checks del inicio: <code>npm run seed</code>, la API arrancada (<code>npm run dev</code>) y <code>npx tsx checks/s3.ts</code> → <strong>17 ok, 0 fallos</strong>; <code>npm run typecheck</code> sin errores</li>
+          <li><strong>Bloques para copiar: web del curso → Sesión 4 → Chuleta</strong> (cada uno con su 📋 S4·NN)</li>
         </ul>
-        <pre><code data-trim class="language-bash" style="font-size:0.56em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
+        <pre><code data-trim data-copia="S4-01" class="language-bash" style="font-size:0.56em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
 git fetch origin
 git switch -c mi-s4 origin/s4-start   # checkpoint: mi-s4-cp origin/s4-checkpoint
 npm install
@@ -174,7 +175,10 @@ npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma mi
           timestamp): es lo esperado, y después npm run seed. Avísales ya de que la cadena de hoy (config → seed → login
           → requireAuth → requireRole) es frágil y que, si se rompe, no
           depuren: antes de la práctica saltaremos todos los que lo
-          necesiten a s4-checkpoint.
+          necesiten a s4-checkpoint. Hoy el code-along es «copia, leemos
+          juntos y teclea lo ✍️»: que abran ya la chuleta de la S4 en la
+          web; cada slide de código dice qué 📋 copiar y qué líneas van a
+          mano.
         </aside>
       </section>
 
@@ -295,10 +299,10 @@ npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma mi
       </section>
 
       <section>
-        <span class="badge badge-codigo">Code-along</span>
+        <span class="badge badge-codigo">Code-along · a mano</span><span class="copy-id">📋 S4·02</span><span class="copy-id">📋 S4·03</span>
         <h2>src/services/password.ts</h2>
-        <pre><code data-trim class="language-bash">npm install argon2   # si npm 11 avisa de "allow-scripts", es inofensivo</code></pre>
-        <pre><code data-trim data-line-numbers class="language-typescript">// src/services/password.ts
+        <pre><code data-trim data-copia="S4-02" class="language-bash">npm install argon2   # si npm 11 avisa de "allow-scripts", es inofensivo</code></pre>
+        <pre><code data-trim data-line-numbers data-copia="S4-03" class="language-typescript">// src/services/password.ts
 import argon2 from 'argon2';
 
 // Argon2id: recomendación de OWASP (bcrypt, solo legado).
@@ -308,8 +312,11 @@ export const hashPassword = (plain: string) =>
 
 export const verifyPassword = (plain: string, hash: string) =>
   argon2.verify(hash, plain);</code></pre>
+        <p style="font-size:0.7em">✍️ A mano: el fichero entero (hash con Argon2id y verify, nunca <code>===</code>) · el <code>npm install</code>, copia 📋 S4·02</p>
         <aside class="notes">
-          Code-along: ellos teclean contigo. Antes: npm install argon2.
+          Code-along a mano: ellos teclean contigo password.ts entero (es
+          la idea). Si alguien se queda atrás, 📋 S4·03 en la web. Antes:
+          npm install argon2 (📋 S4·02).
           Con npm 11 puede aparecer un aviso de que se ha bloqueado el
           install script de argon2. No pasa nada: el paquete (0.45) trae
           binarios precompilados para macOS, Linux y Windows y funciona
@@ -318,27 +325,27 @@ export const verifyPassword = (plain: string, hash: string) =>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Code-along</span>
+        <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S4·04</span>
         <h2>Seed con contraseñas reales</h2>
-        <pre><code data-trim data-line-numbers="2,4-5,11-12,16-17" class="language-typescript">// src/seed-manual.ts (cambia la cabecera, upsertUser y el inicio de main)
+        <pre><code data-trim data-line-numbers="2-4,7,12-13" data-copia="S4-04" class="language-typescript" style="font-size:0.6em; white-space:pre-wrap">// src/seed-manual.ts (fichero completo: sustituye el tuyo)
 import { hashPassword } from './services/password.js';
-// en vez de const PLACEHOLDER = '...':
 export const SEED_PASSWORD = 'Passw0rd!';
 const passwordHash = await hashPassword(SEED_PASSWORD);
 
-async function upsertUser(email: string, name: string,
-  role: 'STUDENT' | 'INSTRUCTOR' | 'ADMIN') {
+async function upsertUser(email: string, name: string, role: 'STUDENT' | 'INSTRUCTOR' | 'ADMIN') {
   return prisma.user.upsert({
     where: { email },
-    update: { password: passwordHash, role }, // re-ejecutar = hashes nuevos
+    update: { password: passwordHash, role }, // re-ejecutar el seed actualiza los hashes antiguos
     create: { email, name, password: passwordHash, role },
   });
 }
-// en main(), justo después de crear a marta:
-await upsertUser('pablo@academia.dev', 'Pablo', 'INSTRUCTOR');
-await upsertUser('admin@academia.dev', 'Admin', 'ADMIN');</code></pre>
+// … en main(), después de marta:
+  await upsertUser('pablo@academia.dev', 'Pablo', 'INSTRUCTOR'); // segundo instructor: para probar ownership
+  await upsertUser('admin@academia.dev', 'Admin', 'ADMIN');</code></pre>
+        <p style="font-size:0.7em">Copia 📋 S4·04 de la web (fichero completo) y leemos lo nuevo: un solo hash real, el <code>update</code> del upsert y dos usuarios más</p>
         <aside class="notes">
-          El seed tenía contraseñas de mentira
+          Ya no se teclea: copian el fichero completo de la web
+          (📋 S4·04) y lo leemos juntos en esta slide. El seed tenía contraseñas de mentira
           (hashed-password-placeholder): con eso no se puede hacer login
           nunca. Lo actualizamos para que guarde hashes reales (import de
           hashPassword desde ./services/password.js). El update del upsert
@@ -369,7 +376,7 @@ await upsertUser('admin@academia.dev', 'Admin', 'ADMIN');</code></pre>
             <p><code>admin@</code></p>
           </div>
         </div>
-        <p>Todos <code>@academia.dev</code> con contraseña <code>Passw0rd!</code> · <code>npm run seed</code></p>
+        <p>Todos <code>@academia.dev</code> con contraseña <code>Passw0rd!</code> · <code>npm run seed</code> (📋 S4·05)</p>
         <aside class="notes">
           Si alguien tiene "Invalid credentials" con los usuarios del
           seed, casi siempre es que no ha vuelto a ejecutar npm run seed.
@@ -460,13 +467,11 @@ await upsertUser('admin@academia.dev', 'Admin', 'ADMIN');</code></pre>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Code-along</span>
+        <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S4·06</span><span class="copy-id">📋 S4·07</span>
         <h2>JWT_SECRET en <code>.env</code></h2>
-        <pre><code data-trim class="language-bash"># 1. Genera tu secreto
-node -e "console.log(require('crypto')
-  .randomBytes(32).toString('base64url'))"
-
-# 2. .env (no se sube a git): añade el valor real
+        <pre><code data-trim data-copia="S4-06" class="language-bash" style="white-space:pre-wrap"># 1. Genera tu secreto
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"</code></pre>
+        <pre><code data-trim data-copia="S4-07" class="language-bash"># 2. .env (no se sube a git): añade el valor real
 JWT_SECRET="&lt;pega aquí el valor generado&gt;"
 
 # 3. .env.example (sí se sube): añade la línea, sin valor
@@ -489,24 +494,25 @@ JWT_SECRET=</code></pre>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Code-along</span>
+        <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S4·08</span><span class="copy-id">📋 S4·09</span>
         <h2>src/config.ts: validar al arrancar</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// src/config.ts: si falta una variable o es insegura, no arranca
+        <pre><code data-trim data-line-numbers="5-9" data-copia="S4-08" class="language-typescript" style="white-space:pre-wrap">// src/config.ts
 import 'dotenv/config';
 import { z } from 'zod';
+// Si falta una variable o es insegura, la app no arranca (mejor que un 500 a medianoche).
 const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
-  JWT_SECRET: z.string()
-    .min(32, 'JWT_SECRET debe tener al menos 32 caracteres'),
-  NODE_ENV: z.enum(['development', 'test', 'production'])
-    .default('development'),
+  JWT_SECRET: z.string().min(32, 'JWT_SECRET debe tener al menos 32 caracteres'),
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
 });
-export const config = envSchema.parse(process.env);
-
-// src/db.ts: borra import 'dotenv/config' y cambia estas dos líneas
+export const config = envSchema.parse(process.env);</code></pre>
+        <pre><code data-trim data-copia="S4-09" class="language-typescript">// src/db.ts (fichero completo: ya no importa 'dotenv/config', usa config)
+// …
 import { config } from './config.js';
 const adapter = new PrismaPg({ connectionString: config.DATABASE_URL });</code></pre>
         <aside class="notes">
+          Se copian los dos ficheros completos (📋 S4·08 y S4·09); aquí
+          leemos la regla, no se teclea.
           En vez de leer process.env.JWT_SECRET! por todo el código (el !
           solo calla a TypeScript, no comprueba nada), centralizamos la
           configuración y la validamos con Zod al arrancar. dotenv se
@@ -519,9 +525,9 @@ const adapter = new PrismaPg({ connectionString: config.DATABASE_URL });</code><
       </section>
 
       <section>
-        <span class="badge badge-codigo">Code-along</span>
+        <span class="badge badge-codigo">Code-along</span><span class="copy-id">📋 S4·10</span>
         <h2>src/schemas/auth.schema.ts</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// src/schemas/auth.schema.ts
+        <pre><code data-trim data-line-numbers="4" data-copia="S4-10" class="language-typescript" style="font-size:0.64em">// src/schemas/auth.schema.ts
 import { z } from 'zod';
 
 // Limpia y DESPUÉS valida: " Ana@X.com " → "ana@x.com" (al revés, 400)
@@ -529,7 +535,7 @@ const email = z.string().trim().toLowerCase().pipe(z.email());
 
 export const registerSchema = z.object({
   email,
-  password: z.string().min(8).max(128), // tope: no hashear megas
+  password: z.string().min(8).max(128), // tope para no hashear megas de texto
   name: z.string().min(2).max(80),
 });
 export const loginSchema = z.object({
@@ -538,7 +544,10 @@ export const loginSchema = z.object({
 });
 export type RegisterInput = z.infer&lt;typeof registerSchema&gt;;
 export type LoginInput = z.infer&lt;typeof loginSchema&gt;;</code></pre>
+        <p style="font-size:0.7em">✍️ A mano: la línea <code>const email = …</code> (limpia y después valida) · el resto, copia 📋 S4·10</p>
         <aside class="notes">
+          Copian el fichero de la web y teclean solo la línea del email:
+          es la que enseña algo (el orden limpiar → validar).
           Zod 4: z.email() sustituye al antiguo z.string().email(), que
           está deprecado. Con z.email().trim() se validaba ANTES de
           recortar: " Ana@X.com " daba 400 Invalid email address. Con
@@ -549,10 +558,10 @@ export type LoginInput = z.infer&lt;typeof loginSchema&gt;;</code></pre>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Code-along</span>
+        <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S4·11</span><span class="copy-id">📋 S4·12</span>
         <h2>auth.service.ts (1/3): imports y <code>DUMMY_HASH</code></h2>
-        <pre><code data-trim class="language-bash">npm install jsonwebtoken &amp;&amp; npm install -D @types/jsonwebtoken</code></pre>
-        <pre><code data-trim data-line-numbers class="language-typescript">// src/services/auth.service.ts
+        <pre><code data-trim data-copia="S4-11" class="language-bash">npm install jsonwebtoken &amp;&amp; npm install -D @types/jsonwebtoken</code></pre>
+        <pre><code data-trim data-line-numbers="9-12" data-copia="S4-12" class="language-typescript" style="font-size:0.62em">// src/services/auth.service.ts
 import jwt from 'jsonwebtoken';
 import { config } from '../config.js';
 import { prisma } from '../db.js';
@@ -561,22 +570,24 @@ import type { LoginInput, RegisterInput } from '../schemas/auth.schema.js';
 import { hashPassword, verifyPassword } from './password.js';
 
 const ACCESS_TOKEN_TTL = '15m';
-// Hash de una contraseña que nadie tiene (lo usa login, en la 3/3)
+// … DUMMY_HASH: hash de una contraseña que nadie tiene (lo usa login, 3/3)
 const DUMMY_HASH = await hashPassword('dummy-password-for-timing');
-export const authService = { /* register (2/3) y login (3/3) */ };</code></pre>
+export const authService = {
+  // register (2/3) y login (3/3): los tecleas tú
+};</code></pre>
         <aside class="notes">
-          El fichero completo está en estas tres slides y en el documento
-          (§5.2). El await de DUMMY_HASH está a nivel de módulo: en ESM
-          ("type": "module") se puede usar await fuera de una función; se
-          calcula una vez al arrancar. Quien vaya tarde, que lo copie del
-          documento en vez de teclearlo.
+          El esqueleto se copia de la web (📋 S4·12): imports, TTL,
+          DUMMY_HASH y el objeto vacío. Lo leemos juntos; register y login
+          (2/3 y 3/3) son los que se teclean a mano. El await de DUMMY_HASH
+          está a nivel de módulo: en ESM ("type": "module") se puede usar
+          await fuera de una función; se calcula una vez al arrancar.
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Code-along</span>
+        <span class="badge badge-codigo">Code-along · a mano</span><span class="copy-id">📋 S4·13</span>
         <h2>auth.service.ts (2/3): register, 409 y sin hash</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">  // dentro de export const authService = { ... }
+        <pre><code data-trim data-line-numbers data-copia="S4-13" class="language-typescript" style="font-size:0.64em">  // dentro de export const authService = { ... }
   register: async (input: RegisterInput) => {
     const existing = await prisma.user
       .findUnique({ where: { email: input.email } });
@@ -591,7 +602,9 @@ export const authService = { /* register (2/3) y login (3/3) */ };</code></pre>
         createdAt: true }, // nunca el hash
     });
   },</code></pre>
+        <p style="font-size:0.7em">✍️ A mano: <code>register</code> entero · ¿vas tarde? copia 📋 S4·13</p>
         <aside class="notes">
+          A mano: register lo teclean contigo.
           El select explícito evita devolver el hash: es más robusto que
           hacer destructuring después, porque el hash nunca sale de la
           base de datos. El 409 es un trade-off de UX consciente: sí
@@ -601,9 +614,9 @@ export const authService = { /* register (2/3) y login (3/3) */ };</code></pre>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Code-along</span>
+        <span class="badge badge-codigo">Code-along · a mano</span><span class="copy-id">📋 S4·14</span>
         <h2>auth.service.ts (3/3): login con <code>DUMMY_HASH</code> y JWT</h2>
-        <pre><code data-trim data-line-numbers="4-6|8-13" class="language-typescript">  // dentro de authService, después de register
+        <pre><code data-trim data-line-numbers="4-6|8-13" data-copia="S4-14" class="language-typescript" style="font-size:0.62em">  // dentro de authService, después de register
   login: async (input: LoginInput) => {
     const user = await prisma.user.findUnique({ where: { email: input.email } });
     // Email inexistente: verificamos contra DUMMY_HASH → tarda lo mismo
@@ -617,8 +630,10 @@ export const authService = { /* register (2/3) y login (3/3) */ };</code></pre>
     );
     return { token };
   },</code></pre>
+        <p style="font-size:0.7em">✍️ A mano: <code>login</code> entero · ¿vas tarde? copia 📋 S4·14 (o el fichero: <code>git checkout origin/s4-checkpoint -- src/services/auth.service.ts</code>)</p>
         <aside class="notes">
-          Mención, no bloque propio: user enumeration. Pregunta "¿por qué
+          A mano: login lo teclean contigo; al acabar, que borren el
+          comentario del esqueleto. Mención, no bloque propio: user enumeration. Pregunta "¿por qué
           no decir 'ese email no existe' para ayudar al usuario?" →
           permitiría a un atacante enumerar qué emails están registrados.
           Login responde el mismo 401 exista o no el email; y sin
@@ -631,9 +646,9 @@ export const authService = { /* register (2/3) y login (3/3) */ };</code></pre>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Code-along</span>
+        <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S4·15</span>
         <h2>src/controllers/auth.controller.ts</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// src/controllers/auth.controller.ts
+        <pre><code data-trim data-line-numbers data-copia="S4-15" class="language-typescript">// src/controllers/auth.controller.ts
 import type { Request, Response } from 'express';
 import { authService } from '../services/auth.service.js';
 
@@ -645,19 +660,18 @@ export const authController = {
     res.status(200).json(await authService.login(req.body));
   },
 };</code></pre>
-        <p>¿Vas tarde? Tráete controlador y rutas hechos: <code>git checkout origin/s4-checkpoint -- src/controllers/auth.controller.ts src/routes/auth.routes.ts</code></p>
+        <p>Copia 📋 S4·15 de la web: el controlador solo traduce HTTP (201 / 200) y delega en el servicio</p>
         <aside class="notes">
-          Recordatorio de la sesión 3: en Express 5 un handler async que
-          lanza llega solo al errorHandler, sin try/catch. El checkout de
-          dos ficheros no toca nada más de su rama: es la forma de no
-          quedarse atrás en la parte más larga del code-along.
+          Se copia de la web y lo leemos. Recordatorio de la sesión 3: en
+          Express 5 un handler async que lanza llega solo al errorHandler,
+          sin try/catch.
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Code-along</span>
+        <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S4·16</span><span class="copy-id">📋 S4·17</span>
         <h2>Rutas de auth y montaje en <code>app.ts</code></h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// src/routes/auth.routes.ts
+        <pre><code data-trim data-line-numbers data-copia="S4-16" class="language-typescript" style="font-size:0.6em">// src/routes/auth.routes.ts
 import { Router } from 'express';
 import { authController } from '../controllers/auth.controller.js';
 import { validateBody } from '../middlewares/validate.js';
@@ -665,28 +679,30 @@ import { loginSchema, registerSchema } from '../schemas/auth.schema.js';
 
 export const authRouter = Router();
 authRouter.post('/register', validateBody(registerSchema), authController.register);
-authRouter.post('/login', validateBody(loginSchema), authController.login);
-
-// src/app.ts: añade el import y monta el router antes de los demás
+authRouter.post('/login', validateBody(loginSchema), authController.login);</code></pre>
+        <pre><code data-trim data-copia="S4-17" class="language-typescript" style="font-size:0.6em; white-space:pre-wrap">// src/app.ts (fichero completo: añade el import de authRouter y lo monta antes de los demás)
 import { authRouter } from './routes/auth.routes.js';
-app.use('/api/v1/auth', authRouter);   // antes de app.use(errorHandler)</code></pre>
+// …
+app.use('/api/v1/auth', authRouter);
+app.use(errorHandler); // siempre el último</code></pre>
         <aside class="notes">
+          Los dos se copian de la web (📋 S4·16 y S4·17, app.ts completo).
           Si no se monta el router en app.ts, las rutas no existen y todo
           da 404. El errorHandler sigue siendo el último app.use.
         </aside>
       </section>
 
       <section class="slide-demo">
-        <span class="badge badge-demo">Demo en vivo</span>
+        <span class="badge badge-demo">Demo en vivo</span><span class="copy-id">📋 S4·18</span>
         <h2>curl: login con Marta</h2>
-        <pre><code data-trim class="language-bash">export API=http://localhost:3000/api/v1   # como en S3 (con PORT=3001: 3001)
+        <pre><code data-trim data-copia="S4-18" class="language-bash" style="font-size:0.7em">export API=http://localhost:3000/api/v1   # export: si no, los checks no la ven
 curl -X POST $API/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"marta@academia.dev","password":"Passw0rd!"}'
 # → {"token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."}</code></pre>
-        <p>Sin <code>-H "Content-Type: application/json"</code> → <code>400</code> · Windows: <strong>Git Bash</strong> (no PowerShell) · <code>API</code> vive solo en esa terminal</p>
+        <p>Con <code>PORT=3001</code>: pon 3001 · sin <code>-H "Content-Type: application/json"</code> → <code>400</code> · Windows: <strong>Git Bash</strong> (no PowerShell) · <code>API</code> vive solo en esa terminal</p>
         <aside class="notes">
-          Que lo lancen ellos también. Sin -H "Content-Type:
+          Que lo lancen ellos también, copiando 📋 S4·18 de la web. Sin -H "Content-Type:
           application/json", express.json() no parsea el body y la
           validación devuelve 400. Es el error número uno al probar con
           curl; dilo antes de que pase.
@@ -694,9 +710,9 @@ curl -X POST $API/auth/login \
       </section>
 
       <section>
-        <span class="badge badge-codigo">Terminal</span>
+        <span class="badge badge-codigo">Terminal</span><span class="copy-id">📋 S4·19</span>
         <h2>Guardar un token en una variable</h2>
-        <pre><code data-trim data-line-numbers class="language-bash"># bash / zsh / Git Bash: pega el token SIN las comillas del JSON
+        <pre><code data-trim data-line-numbers data-copia="S4-19" class="language-bash"># bash / zsh / Git Bash: pega el token SIN las comillas del JSON
 TOKEN_LUIS=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 echo $TOKEN_LUIS
 
@@ -728,9 +744,9 @@ TOKEN_LUIS=$(curl -s -X POST $API/auth/login \
       </section>
 
       <section>
-        <span class="badge badge-seguridad">Código de IA</span>
+        <span class="badge badge-seguridad">Código de IA</span><span class="copy-id">📋 S4·20</span>
         <h2>Audítalo como una pull request</h2>
-        <p><em>«Middleware de Express que compruebe el JWT del header Authorization y deje el usuario en req.user. Que no rompa si algo falla.»</em></p>
+        <p><em>«Middleware de Express que compruebe el JWT del header Authorization y deje el usuario en req.user. Que no rompa si algo falla.»</em> · el fichero: copia 📋 S4·20 de la web</p>
         <ol>
           <li>Por parejas: cada fallo, <strong>qué permite a un atacante</strong></li>
           <li>Cómo lo arreglas</li>
@@ -738,7 +754,7 @@ TOKEN_LUIS=$(curl -s -X POST $API/auth/login \
         </ol>
         <p>No es un <em>code-along</em>: cada pareja escribe la suya. Si al final no queda igual, la rescatas del checkpoint</p>
         <aside class="notes">
-          s4-require-auth.ia.ts está en el canal de la clase; el texto en
+          s4-require-auth.ia.ts está en la web (📋 S4·20); el texto en
           cursiva es el prompt con el que lo generó un asistente de IA.
           Dinámica (ia-review/CLAVE-PROFESOR.md, S4): 12 min auditoría por
           parejas → 13 min corregir → 5 min puesta en común proyectando la
@@ -747,17 +763,15 @@ TOKEN_LUIS=$(curl -s -X POST $API/auth/login \
       </section>
 
       <section>
-        <span class="badge badge-seguridad">Código de IA</span>
+        <span class="badge badge-seguridad">Código de IA</span><span class="copy-id">📋 S4·20</span>
         <h2>s4-require-auth.ia.ts (1/2)</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">const SECRET = process.env.JWT_SECRET || 'secret';
+        <pre><code data-trim data-line-numbers data-copia="S4-20" class="language-typescript">const SECRET = process.env.JWT_SECRET || 'secret';
 
-export function requireAuth(req: Request, res: Response,
-  next: NextFunction) {
+export function requireAuth(req: Request, res: Response, next: NextFunction) {
   try {
     const token = req.headers.authorization?.split(' ')[1];
     if (!token) return res.status(401).json({ error: 'No token' });
-    const payload =
-      jwt.decode(token) as { sub: string; role: string };
+    const payload = jwt.decode(token) as { sub: string; role: string };
     (req as any).user = {
       id: payload.sub,
       role: req.headers['x-user-role'] ?? payload.role,
@@ -771,17 +785,16 @@ export function requireAuth(req: Request, res: Response,
       </section>
 
       <section>
-        <span class="badge badge-seguridad">Código de IA</span>
+        <span class="badge badge-seguridad">Código de IA</span><span class="copy-id">📋 S4·20</span>
         <h2>s4-require-auth.ia.ts (2/2)</h2>
-        <pre><code data-trim class="language-typescript">  } catch (err) {
+        <pre><code data-trim data-copia="S4-20" class="language-typescript" style="white-space:pre-wrap">  } catch (err) {
     console.error(err);
     next(); // no bloqueamos al usuario por un error inesperado
   }
 }
 
 export function signToken(user: { id: number; role: string }) {
-  return jwt.sign(
-    { sub: user.id, role: user.role, password: undefined }, SECRET);
+  return jwt.sign({ sub: user.id, role: user.role, password: undefined }, SECRET);
 }</code></pre>
         <aside class="notes">
           El "Que no rompa si algo falla" del prompt es justo lo que
@@ -790,9 +803,9 @@ export function signToken(user: { id: number; role: string }) {
       </section>
 
       <section>
-        <span class="badge badge-codigo">Contrato</span>
+        <span class="badge badge-codigo">Contrato</span><span class="copy-id">📋 S4·21</span>
         <h2>Lo que debe exportar <code>require-auth.ts</code></h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// src/middlewares/require-auth.ts: contrato (lo usan las slides siguientes)
+        <pre><code data-trim data-line-numbers data-copia="S4-21" class="language-typescript" style="font-size:0.64em">// src/middlewares/require-auth.ts: contrato (lo usan las secciones siguientes)
 import type { NextFunction, Request, Response } from 'express';
 export type AuthPayload = { sub: string; role: 'STUDENT' | 'INSTRUCTOR' | 'ADMIN' };
 declare global {          // amplía los tipos de Express en toda la app:
@@ -806,9 +819,10 @@ export function requireAuth(req: Request, _res: Response, next: NextFunction) {
 }
 // ! = "aquí req.user existe": solo se usa en rutas detrás de requireAuth
 export const currentUserId = (req: Request) => Number(req.user!.sub);</code></pre>
-        <p>¿No lo tienes igual? <code>git checkout origin/s4-checkpoint -- src/middlewares/require-auth.ts</code></p>
+        <p style="font-size:0.7em">Copia el contrato (📋 S4·21) y escribid dentro vuestro <code>requireAuth</code> · ¿no lo tienes igual al final? <code>git checkout origin/s4-checkpoint -- src/middlewares/require-auth.ts</code></p>
         <aside class="notes">
-          Esta slide NO es la solución: es la interfaz que usan
+          El contrato se copia de la web; lo que escribe cada pareja es el
+          cuerpo de requireAuth. Esta slide NO es la solución: es la interfaz que usan
           requireRole (AuthPayload), los controladores (req.user tipado,
           currentUserId) y checks/s4.ts. declare global + namespace Express
           es "declaration merging": añade el campo user a la interfaz
@@ -842,9 +856,9 @@ export const currentUserId = (req: Request) => Number(req.user!.sub);</code></pr
       </section>
 
       <section class="solucion">
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Código</span><span class="copy-id">📋 S4·22</span>
         <h2>Referencia: validar el payload</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// El payload se valida en runtime: un cast no comprueba nada.
+        <pre><code data-trim data-line-numbers data-copia="S4-22" class="language-typescript">// El payload se valida en runtime: un cast `as AuthPayload` no comprueba nada.
 const authPayloadSchema = z.object({
   sub: z.string(),
   role: z.enum(['STUDENT', 'INSTRUCTOR', 'ADMIN']),
@@ -866,9 +880,9 @@ declare global {
       </section>
 
       <section class="solucion">
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Código</span><span class="copy-id">📋 S4·22</span>
         <h2>Referencia: <code>requireAuth</code></h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">export function requireAuth(req: Request, _res: Response,
+        <pre><code data-trim data-line-numbers data-copia="S4-22" class="language-typescript">export function requireAuth(req: Request, _res: Response,
   next: NextFunction) {
   const header = req.headers.authorization;
   if (!header?.startsWith('Bearer '))
@@ -930,9 +944,9 @@ export const currentUserId = (req: Request) => Number(req.user!.sub);</code></pr
       </section>
 
       <section>
-        <span class="badge badge-codigo">Code-along</span>
+        <span class="badge badge-codigo">Code-along · a mano</span><span class="copy-id">📋 S4·23</span>
         <h2>src/middlewares/require-role.ts</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// src/middlewares/require-role.ts
+        <pre><code data-trim data-line-numbers data-copia="S4-23" class="language-typescript">// src/middlewares/require-role.ts
 import type { NextFunction, Request, Response } from 'express';
 import { ForbiddenError, UnauthorizedError } from '../errors/app-error.js';
 import type { AuthPayload } from './require-auth.js';
@@ -945,19 +959,20 @@ export const requireRole = (...roles: AuthPayload['role'][]) =>
       throw new ForbiddenError('Insufficient permissions');
     next();
   };</code></pre>
+        <p style="font-size:0.7em">✍️ A mano: el fichero entero (es la idea de RBAC) · ¿vas tarde? copia 📋 S4·23</p>
         <aside class="notes">
-          RBAC = Role-Based Access Control. Fijaos en que distingue los
+          A mano: lo teclean contigo. RBAC = Role-Based Access Control. Fijaos en que distingue los
           dos códigos: sin usuario es 401, con usuario sin el rol es 403.
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Code-along</span>
+        <span class="badge badge-codigo">Code-along</span><span class="copy-id">📋 S4·24</span>
         <h2>Rutas de <code>/courses</code> protegidas</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// src/routes/courses.routes.ts: añade estos imports arriba
+        <pre><code data-trim data-line-numbers="2-3|5-7" data-copia="S4-24" class="language-typescript" style="font-size:0.62em">// src/routes/courses.routes.ts (fichero completo)
 import { requireAuth } from '../middlewares/require-auth.js';
 import { requireRole } from '../middlewares/require-role.js';
-// y cambia las rutas de escritura: autenticación → rol → validación
+// Escritura: autenticación → rol → validación → controlador (el ownership, en el servicio)
 coursesRouter.post('/', requireAuth,
   requireRole('INSTRUCTOR', 'ADMIN'),
   validateBody(createCourseSchema), coursesController.create);
@@ -970,9 +985,11 @@ coursesRouter.delete('/:id', requireAuth,
 coursesRouter.post('/:id/enrollments', requireAuth,
   requireRole('STUDENT'), validateBody(createEnrollmentSchema),
   enrollmentsController.create);</code></pre>
-        <p><code>requireAuth</code> antes que <code>requireRole</code> · la lectura sigue siendo pública</p>
+        <p style="font-size:0.7em">✍️ A mano: la cadena de <code>POST /</code> (<code>requireAuth</code> → <code>requireRole</code> → <code>validateBody</code>) · luego copia 📋 S4·24 (imports y las otras 3 rutas) y compara · la lectura sigue siendo pública</p>
         <aside class="notes">
-          GET / y GET /:id siguen públicos. El ownership no va en las
+          A mano solo la ruta POST / en su fichero; después copian el
+          fichero completo de la web y comparan su cadena con la de la
+          referencia. GET / y GET /:id siguen públicos. El ownership no va en las
           rutas: va en el servicio. Orden: requireAuth antes que
           requireRole — si alguien se olvida de requireAuth, requireRole
           responde 401, no 403: si no sabemos quién eres, no podemos decir
@@ -982,14 +999,14 @@ coursesRouter.post('/:id/enrollments', requireAuth,
       </section>
 
       <section class="slide-demo">
-        <span class="badge badge-demo">Demo en vivo</span>
+        <span class="badge badge-demo">Demo en vivo</span><span class="copy-id">📋 S4·25</span>
         <h2>curl: 401 sin token, 403 como STUDENT</h2>
-        <pre><code data-trim class="language-bash"># Sin token → 401
+        <pre><code data-trim data-copia="S4-25" class="language-bash"># Sin token → 401
 curl -X POST $API/courses \
   -H "Content-Type: application/json" \
   -d '{"title":"Sin token","price":10}'
 
-# Con token de un STUDENT (luis@, en $TOKEN_LUIS) → 403
+# Con token de un STUDENT (luis@, en $TOKEN_LUIS: 📋 S4·19) → 403
 curl -X POST $API/courses \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer $TOKEN_LUIS" \
@@ -1057,13 +1074,12 @@ curl -X POST $API/courses \
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Código</span><span class="copy-id">📋 S4·26</span><span class="copy-id">📋 S4·27</span>
         <h2>El controlador pasa un <code>Actor</code></h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// src/services/courses.service.ts: añade arriba
+        <pre><code data-trim data-copia="S4-26" class="language-typescript" style="font-size:0.54em">// src/services/courses.service.ts: añade arriba
 import type { AuthPayload } from '../middlewares/require-auth.js';
-export type Actor = { id: number; role: AuthPayload['role'] };
-
-// src/controllers/courses.controller.ts: imports y actorOf
+export type Actor = { id: number; role: AuthPayload['role'] };</code></pre>
+        <pre><code data-trim data-line-numbers="4,7" data-copia="S4-27" class="language-typescript" style="font-size:0.54em; white-space:pre-wrap">// src/controllers/courses.controller.ts (fragmento): imports y actorOf
 import { currentUserId } from '../middlewares/require-auth.js';
 import { coursesService, type Actor } from '../services/courses.service.js';
 const actorOf = (req: Request): Actor => ({ id: currentUserId(req), role: req.user!.role });
@@ -1071,10 +1087,10 @@ const actorOf = (req: Request): Actor => ({ id: currentUserId(req), role: req.us
     const { id } = idParamSchema.parse(req.params);
     res.status(200).json(await coursesService.updateCourse(id, actorOf(req), req.body));
   },</code></pre>
+        <p style="font-size:0.7em">✍️ A mano (en la práctica): <code>actorOf</code> y <code>actorOf(req)</code> en <code>update</code> · el resto, copia 📋 S4·26 y S4·27</p>
         <ol class="ol-dense">
           <li>Servicio: cargar el curso → si no existe, <code>404</code></li>
-          <li>¿Dueño (<code>instructorId === actor.id</code>) o <code>ADMIN</code>? Si no, <code>403</code></li>
-          <li>Solo entonces, actualizar o borrar — en <code>update</code> y en <code>delete</code></li>
+          <li>¿Dueño (<code>instructorId === actor.id</code>) o <code>ADMIN</code>? Si no, <code>403</code>; si sí, actualizar / borrar</li>
         </ol>
         <aside class="notes">
           src/controllers/courses.controller.ts (fragmento). El Actor es
@@ -1125,9 +1141,9 @@ const actorOf = (req: Request): Actor => ({ id: currentUserId(req), role: req.us
            05 · PRÁCTICA Y CIERRE (18:32–19:30)
            ================================================================ -->
       <section>
-        <span class="badge badge-practica">Práctica</span>
+        <span class="badge badge-practica">Práctica</span><span class="copy-id">📋 S4·28</span>
         <h2>¿Algo roto? Salta a <code>s4-checkpoint</code></h2>
-        <pre><code data-trim data-line-numbers class="language-bash">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
+        <pre><code data-trim data-line-numbers data-copia="S4-28" class="language-bash">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
 git fetch origin
 git switch -c mi-s4-cp origin/s4-checkpoint     # nombre nuevo: mi-s4 ya existe
 npm install
@@ -1166,7 +1182,7 @@ npx tsx checks/s4.ts       # en otra terminal → 12 ok, 7 fallos = la práctica
           <li><code>GET /users/:id/enrollments</code>: solo <code>requireAuth</code></li>
           <li>Con <code>npm run dev</code> y el seed recién ejecutado: <code>npx tsx checks/s4.ts</code> y <code>npm run typecheck</code></li>
         </ol>
-        <p class="done-criteria">✓ Hecho cuando: checks/s4.ts → 19 ok, 0 fallos y typecheck sin errores</p>
+        <p class="done-criteria">✓ Hecho cuando: checks/s4.ts → 19 ok, 0 fallos y typecheck sin errores (comandos: 📋 S4·29)</p>
         <aside class="notes">
           46 min. Paso 1: quitar instructorId de createCourseSchema y el
           .omit({ instructorId: true }) de updateCourseSchema (si se queda,
@@ -1197,9 +1213,9 @@ npx tsx checks/s4.ts       # en otra terminal → 12 ok, 7 fallos = la práctica
       </section>
 
       <section class="solucion">
-        <span class="badge badge-codigo">Solución</span>
+        <span class="badge badge-codigo">Solución</span><span class="copy-id">📋 S4·30</span>
         <h2><code>getOwnedCourse</code></h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// Quién hace la petición (lo justo para decidir permisos)
+        <pre><code data-trim data-line-numbers data-copia="S4-30" class="language-typescript">// Quién hace la petición (lo justo para decidir permisos)
 export type Actor = { id: number; role: AuthPayload['role'] };
 
 async function getOwnedCourse(courseId: number, actor: Actor) {
@@ -1224,9 +1240,9 @@ async function getOwnedCourse(courseId: number, actor: Actor) {
       </section>
 
       <section class="solucion">
-        <span class="badge badge-codigo">Solución</span>
+        <span class="badge badge-codigo">Solución</span><span class="copy-id">📋 S4·30</span>
         <h2>update y delete reutilizan la comprobación</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">export const coursesService = {
+        <pre><code data-trim data-line-numbers data-copia="S4-30" class="language-typescript">export const coursesService = {
   // ...
   updateCourse: async (
     courseId: number, actor: Actor, data: UpdateCourseInput,
@@ -1247,9 +1263,9 @@ async function getOwnedCourse(courseId: number, actor: Actor) {
       </section>
 
       <section class="solucion">
-        <span class="badge badge-codigo">Solución</span>
+        <span class="badge badge-codigo">Solución</span><span class="copy-id">📋 S4·31</span>
         <h2><code>instructorId</code> desde el token</h2>
-        <pre><code data-trim class="language-typescript">  create: async (req: Request, res: Response) => {
+        <pre><code data-trim data-copia="S4-31" class="language-typescript">  create: async (req: Request, res: Response) => {
     // El instructor es quien hace la petición,
     // nunca lo que diga el body
     const course = await coursesService.createCourse({

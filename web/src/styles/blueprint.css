@@ -1,0 +1,23 @@
+/* Colores del tema Blueprint de las slides */
+
+:root {
+  --sl-font: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --sl-font-mono: 'Space Mono', ui-monospace, monospace;
+  --sl-color-accent-low: #3a1d10;
+  --sl-color-accent: #e2622b;
+  --sl-color-accent-high: #f7c3aa;
+}
+:root[data-theme='light'] {
+  --sl-color-accent-low: #f9dccf;
+  --sl-color-accent: #c9521f;
+  --sl-color-accent-high: #1b3a6b;
+  --sl-color-white: #1b3a6b;
+  --sl-color-bg: #f3f6fb;
+  --sl-color-bg-nav: #ffffff;
+  --sl-color-bg-sidebar: #ffffff;
+}
+h1, h2, .site-title {
+  font-family: 'Big Shoulders Display', 'Archivo', sans-serif;
+  letter-spacing: 0.01em;
+}
+.sl-markdown-content h2 { text-transform: uppercase; }

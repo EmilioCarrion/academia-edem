@@ -124,21 +124,21 @@
 
       <!-- Repaso y punto de partida -->
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Código</span><span class="copy-id">📋 S2·01</span>
         <h2>Sigue en tu rama · receta «Cambiar de rama»</h2>
         <p class="done-criteria">Sigue en tu rama. Si los checks del inicio de la sesión fallan o vas tarde, usa la receta «Cambiar de rama»</p>
         <ul style="font-size:0.72em">
           <li>Checks del inicio: <code>npm run seed</code> dos veces seguidas sin error y <code>npm run typecheck</code> sin errores</li>
         </ul>
-        <pre><code data-trim class="language-bash" style="font-size:0.56em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
+        <pre><code data-copia="S2-01" data-trim class="language-bash" style="font-size:0.56em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
 git fetch origin
 git switch -c mi-s2 origin/s2-start   # checkpoint: mi-s2-cp origin/s2-checkpoint
 npm install
 npx prisma generate
 npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma migrate reset y npm run seed</code></pre>
-        <ul style="font-size:0.72em">
+        <ul style="font-size:0.66em">
           <li>Y al final, siempre: <code>npm run seed</code> · Un solo fichero: <code>git checkout origin/s2-checkpoint -- ruta/del/fichero</code></li>
-          <li>Windows: todo en Git Bash (no PowerShell)</li>
+          <li>Windows: todo en Git Bash (no PowerShell) · <strong>Bloques para copiar: web del curso → Sesión 2 → Chuleta</strong></li>
         </ul>
         <aside class="notes">
           15:30–15:40 (10 min). No lo hagas tú: pide a 2-3 personas al azar
@@ -225,24 +225,32 @@ npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma mi
       <section class="slide-section">
         <span class="section-number">02</span>
         <h2>Code-along: Enrollment, migración y seed</h2>
-        <p>El schema lo tecleas conmigo · El seed lo pego en el canal: lo copias entero y lo leemos juntos</p>
+        <p>✍️ <code>Enrollment</code> y los lados inversos los tecleas conmigo · Lo demás (Category, enum, comandos, seed) lo copias de la web y lo leemos juntos</p>
         <aside class="notes">
-          15:55–16:30 (35 min, manos en el teclado). El schema (Category,
-          Enrollment, enum, lados inversos) lo teclean ellos a la vez que tú,
-          en su rama. El seed NO: son ~50 líneas y teclearlas desde la
-          proyección se come el descanso. Al llegar a la slide "seed 1/4",
-          pega en el canal src/seed-manual.ts de s2-checkpoint (es el mismo
-          código de las cuatro slides, o el bloque del doc §3.4); ellos lo
-          pegan sustituyendo el de la S1 y tú recorres las cuatro slides
-          explicándolo mientras lo leen en su editor. Descanso a las 16:30.
+          15:55–16:30 (35 min, manos en el teclado). Cómo va el code-along
+          ahora: copian el bloque 📋 de la web (chuleta de la Sesión 2), lo
+          leemos juntos y teclean a mano solo las líneas ✍️: el modelo
+          Enrollment (dos FK + @@unique) y los lados inversos con maxSeats.
+          Category → Course (mismo patrón que instructor en la S1) y el enum
+          se copian (📋 S2·02, S2·03). El seed tampoco se teclea: son ~50
+          líneas y teclearlas desde la proyección se come el descanso. Al
+          llegar a la slide "seed 1/4", que copien 📋 S2·05 de la web
+          sustituyendo entero el de la S1 (es el mismo código de las cuatro
+          slides y equivale a src/seed-manual.ts de s2-checkpoint) y tú
+          recorres las cuatro slides explicándolo mientras lo leen en su
+          editor. Descanso a las 16:30.
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Código · copia y lee conmigo</span><span class="copy-id">📋 S2·02</span>
         <h2>Category → Course</h2>
-        <pre><code data-trim class="language-prisma">model Course {
-  // ...campos de la sesión 1 e instructor
+        <pre><code data-copia="S2-02" data-trim class="language-prisma" style="font-size:0.56em">model Course {
+  // ...campos de la sesión 1 (title, description, price, published, level, createdAt)
+  instructorId Int
+  instructor   User @relation(fields: [instructorId], references: [id])
+
+
   categoryId Int?
   category   Category? @relation(fields: [categoryId], references: [id])
 }
@@ -258,12 +266,13 @@ model Category {
           courses Course[] es el lado inverso: no crea ninguna columna, Prisma
           lo exige para poder navegar la relación en los dos sentidos. En
           Course siguen instructorId + instructor (User @relation) de la
-          sesión 1.
+          sesión 1: el bloque de la web los trae para que se vea dónde va.
+          Se copia: es el mismo patrón 1:N que ya teclearon en la S1.
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Code-along · a mano</span>
         <h2>El modelo Enrollment</h2>
         <pre><code data-trim data-line-numbers="10" class="language-prisma">model Enrollment {
   id         Int              @id @default(autoincrement())
@@ -276,7 +285,9 @@ model Category {
   course Course @relation(fields: [courseId], references: [id])
   @@unique([userId, courseId])
 }</code></pre>
+        <p>✍️ A mano: el modelo entero (las dos FK y el <code>@@unique</code>), en <code>prisma/schema.prisma</code></p>
         <aside class="notes">
+          Este se teclea contigo: es el concepto central del bloque.
           La línea resaltada (@@unique) es la que vamos a perseguir toda la
           sesión: en el SQL, en el seed y en el P2002 que provocarán ellos.
           Es una regla de negocio aplicada en la base de datos, no solo en el
@@ -286,19 +297,19 @@ model Category {
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Código</span><span class="copy-id">📋 S2·03</span>
         <h2>Estados, lados inversos y aforo</h2>
         <div class="compare-grid compare-2">
           <div class="callout">
-            <p class="callout-label">Enum</p>
-            <pre><code data-trim class="language-prisma">enum EnrollmentStatus {
+            <p class="callout-label">Enum · 📋 copia</p>
+            <pre><code data-copia="S2-03" data-trim class="language-prisma">enum EnrollmentStatus {
   ACTIVE
   COMPLETED
   CANCELLED
 }</code></pre>
           </div>
           <div class="callout">
-            <p class="callout-label">User y Course</p>
+            <p class="callout-label">✍️ A mano: User y Course</p>
             <pre><code data-trim class="language-prisma">model User {
   // ...campos existentes
   coursesTaught Course[]
@@ -313,8 +324,9 @@ model Course {
           </div>
         </div>
         <aside class="notes">
-          En User y Course, el lado inverso de la relación, más el aforo
-          (maxSeats) en Course, que usaremos en la sección del aforo.
+          El enum se copia (📋 S2·03). En User y Course, el lado inverso de
+          la relación, más el aforo (maxSeats) en Course, que usaremos en la
+          sección del aforo: esto lo teclean a mano.
         </aside>
       </section>
 
@@ -334,9 +346,9 @@ model Course {
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Código</span><span class="copy-id">📋 S2·04</span>
         <h2>Migrar, generar… y leer el SQL</h2>
-        <pre><code data-trim class="language-bash">npx prisma migrate dev --name add_enrollments
+        <pre><code data-copia="S2-04" data-trim class="language-bash">npx prisma migrate dev --name add_enrollments
 npx prisma generate</code></pre>
         <pre><code data-trim class="language-sql">-- CreateIndex
 CREATE UNIQUE INDEX "Enrollment_userId_courseId_key"
@@ -361,9 +373,9 @@ ALTER TABLE "Enrollment" ADD CONSTRAINT "Enrollment_userId_fkey"
       </section>
 
       <section>
-        <span class="badge badge-codigo">Seed 1/4 · cópialo del canal</span>
+        <span class="badge badge-codigo">Seed 1/4 · copia y lee conmigo</span><span class="copy-id">📋 S2·05</span>
         <h2>Seed idempotente: <code>upsert</code></h2>
-        <pre><code data-trim data-line-numbers="8-12" class="language-typescript">// src/seed-manual.ts — pega el del canal: sustituye entero el de la S1
+        <pre><code data-copia="S2-05" data-trim data-line-numbers="8-12" class="language-typescript">// src/seed-manual.ts — sustituye entero el de la S1
 import { prisma } from './db.js';
 
 const PLACEHOLDER = 'hashed-password-placeholder'; // sesión 4: Argon2id
@@ -380,17 +392,17 @@ async function upsertUser(email: string, name: string,
         <aside class="notes">
           src/seed-manual.ts se puede ejecutar tantas veces como quieras:
           usuarios y categorías con upsert (si existe, no lo toca; si no, lo
-          crea). El fichero de la S1 se sustituye entero por el que pegas en
-          el canal (= estas cuatro slides, en orden): no lo teclean, lo leen
-          contigo. PLACEHOLDER es un texto fijo hasta que en la
+          crea). El fichero de la S1 se sustituye entero por 📋 S2·05 de la
+          web (= estas cuatro slides, en orden): no lo teclean, lo copian y
+          lo leen contigo. PLACEHOLDER es un texto fijo hasta que en la
           sesión 4 guardemos el hash de verdad.
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Seed 2/4 · cópialo del canal</span>
+        <span class="badge badge-codigo">Seed 2/4 · copia y lee conmigo</span><span class="copy-id">📋 S2·05</span>
         <h2>Seed: usuarios y categorías</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// sigue en src/seed-manual.ts
+        <pre><code data-copia="S2-05" data-trim data-line-numbers class="language-typescript">// … sigue en src/seed-manual.ts
 async function main() {
   const marta = await upsertUser('marta@academia.dev', 'Marta', 'INSTRUCTOR');
   const students = await Promise.all([
@@ -413,9 +425,9 @@ async function main() {
       </section>
 
       <section>
-        <span class="badge badge-codigo">Seed 3/4 · cópialo del canal</span>
+        <span class="badge badge-codigo">Seed 3/4 · copia y lee conmigo</span><span class="copy-id">📋 S2·05</span>
         <h2>Seed: resetear y crear los cursos de Marta</h2>
-        <pre><code data-trim data-line-numbers="2-4|5-10" class="language-typescript">  // sigue dentro de main(). Course no tiene campo único aparte del id:
+        <pre><code data-copia="S2-05" data-trim data-line-numbers="2-4|5-10" class="language-typescript">  // … sigue dentro de main(). Course no tiene campo único aparte del id:
   // reseteamos los cursos de Marta (primero sus inscripciones, por el RESTRICT)
   await prisma.enrollment.deleteMany({ where: { course: { instructorId: marta.id } } });
   await prisma.course.deleteMany({ where: { instructorId: marta.id } });
@@ -437,9 +449,9 @@ async function main() {
       </section>
 
       <section>
-        <span class="badge badge-codigo">Seed 4/4 · cópialo del canal</span>
+        <span class="badge badge-codigo">Seed 4/4 · copia y lee conmigo</span><span class="copy-id">📋 S2·05</span>
         <h2>Seed: inscripciones en los 3 estados</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">  // sigue dentro de main(): cada par usuario-curso es único
+        <pre><code data-copia="S2-05" data-trim data-line-numbers class="language-typescript">  // … sigue dentro de main(): cada par usuario-curso es único
   await prisma.enrollment.createMany({
     data: [
       { userId: students[0].id, courseId: ts.id, status: 'ACTIVE' },
@@ -456,15 +468,15 @@ main().finally(() => prisma.$disconnect());</code></pre>
         <aside class="notes">
           Cada estado cubierto: nos servirá luego para ver que _count cuenta
           también las CANCELLED. Aquí createMany sí vale: no necesitamos los
-          ids de las inscripciones. Versión completa en
-          s2-checkpoint:src/seed-manual.ts por si alguien se pierde.
+          ids de las inscripciones. El fichero entero es 📋 S2·05 en la web
+          (equivale a s2-checkpoint:src/seed-manual.ts).
         </aside>
       </section>
 
       <section class="slide-demo">
-        <span class="badge badge-demo">Tu turno</span>
+        <span class="badge badge-demo">Tu turno</span><span class="copy-id">📋 S2·06</span>
         <h2>El seed corre dos veces</h2>
-        <pre><code data-trim class="language-bash">npm run seed   # Seed OK: 3 cursos, 3 inscripciones
+        <pre><code data-copia="S2-06" data-trim class="language-bash">npm run seed   # Seed OK: 3 cursos, 3 inscripciones
 npm run seed   # Seed OK: 3 cursos, 3 inscripciones</code></pre>
         <p><code>npm run seed</code> = <code>tsx src/seed-manual.ts</code> (el script que creaste en la sesión 1)</p>
         <p>¿Y si quitamos el primer <code>deleteMany</code>?</p>
@@ -493,30 +505,30 @@ npm run seed   # Seed OK: 3 cursos, 3 inscripciones</code></pre>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Código</span><span class="copy-id">📋 S2·07</span>
         <h2><code>include</code>: relaciones completas</h2>
-        <pre><code data-trim data-line-numbers="4-6" class="language-typescript">// src/playground/queries.ts (todo lo de esta sección va dentro de main)
+        <pre><code data-copia="S2-07" data-trim class="language-typescript" style="font-size:0.5em">// src/playground/queries.ts
 import { prisma } from '../db.js';
-
 async function main() {
-  const withEnrollments = await prisma.course.findFirst({
-    include: { enrollments: { include: { user: true } } },
-  });
-  console.log('include →', withEnrollments?.title,
-    withEnrollments?.enrollments.map((e) => e.user.name));
-  // ...las siguientes queries, aquí
+  // ✍️ a mano: las queries de esta sección, aquí dentro
 }
-
 main().finally(() => prisma.$disconnect());</code></pre>
-        <p>Salida: <code>include → TypeScript desde cero [ 'Luis', 'Sara' ]</code></p>
+        <p style="font-size:0.7em">✍️ A mano, dentro de <code>main()</code>:</p>
+        <pre><code data-trim class="language-typescript" style="font-size:0.56em">const withEnrollments = await prisma.course.findFirst({
+  include: { enrollments: { include: { user: true } } },
+});
+console.log('include →', withEnrollments?.title,
+  withEnrollments?.enrollments.map((e) => e.user.name));</code></pre>
+        <p style="font-size:0.7em">Salida: <code>include → TypeScript desde cero [ 'Luis', 'Sara' ]</code></p>
         <aside class="notes">
+          El esqueleto se copia (📋 S2·07); la query con include la teclean.
           include = "todo el modelo + esta relación". Anidable: el curso, sus
           inscripciones y el usuario de cada una.
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Código · ✍️ a mano</span>
         <h2><code>select</code>: solo lo necesario</h2>
         <pre><code data-trim data-line-numbers class="language-typescript">const titles = await prisma.course.findMany({
   select: { title: true, instructor: { select: { name: true } } },
@@ -531,7 +543,7 @@ main().finally(() => prisma.$disconnect());</code></pre>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Código · ✍️ a mano</span>
         <h2><code>_count</code>: contar sin traer</h2>
         <pre><code data-trim class="language-typescript">const counts = await prisma.course.findMany({
   select: { title: true, _count: { select: { enrollments: true } } },
@@ -545,7 +557,7 @@ main().finally(() => prisma.$disconnect());</code></pre>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Código · ✍️ a mano</span>
         <h2>Inscribir a Omar: <code>upsert</code> + <code>connect</code></h2>
         <pre><code data-trim data-line-numbers="2-3|5|7-10" class="language-typescript">// sigue en main() de src/playground/queries.ts
 const omar = await prisma.user.findUniqueOrThrow({ where: { email: 'omar@academia.dev' } });
@@ -606,9 +618,9 @@ console.log('connect →', enrollment);</code></pre>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Código · copia y lee conmigo</span><span class="copy-id">📋 S2·08</span>
         <h2>Offset: <code>skip</code> / <code>take</code></h2>
-        <pre><code data-trim data-line-numbers="5" class="language-typescript">const page = 1, pageSize = 2;
+        <pre><code data-copia="S2-08" data-trim data-line-numbers="5" class="language-typescript">const page = 1, pageSize = 2;
 const offsetPage = await prisma.course.findMany({
   skip: (page - 1) * pageSize,
   take: pageSize,
@@ -622,19 +634,16 @@ const offsetPage = await prisma.course.findMany({
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Código · ✍️ a mano</span>
         <h2>Cursor: <code>cursor</code> / <code>take</code></h2>
-        <pre><code data-trim data-line-numbers="4-9" class="language-typescript">const first = await prisma.course.findMany({
-  take: 2, orderBy: { id: 'asc' },
-});
+        <pre><code data-trim data-line-numbers="2-7" class="language-typescript">const first = await prisma.course.findMany({ take: 2, orderBy: { id: 'asc' } });
 const next = await prisma.course.findMany({
   take: 2,
   skip: 1, // saltar el propio cursor
   cursor: { id: first.at(-1)!.id },
   orderBy: { id: 'asc' },
 });
-console.log('cursor →', first.map((c) => c.id),
-  '→', next.map((c) => c.id));</code></pre>
+console.log('cursor →', first.map((c) => c.id), '→', next.map((c) => c.id));</code></pre>
         <p><code>first.at(-1)!</code>: el <code>!</code> le dice a TypeScript «esto no es <code>undefined</code>, confía en mí»</p>
         <aside class="notes">
           La primera página va SIN cursor; las siguientes, desde el último id
@@ -717,7 +726,7 @@ console.log('cursor →', first.map((c) => c.id),
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Código · solo se lee, no se teclea</span>
         <h2>Así se escribe: <code>$transaction</code></h2>
         <pre><code data-trim data-line-numbers="1|2-5|6-8" class="language-typescript">await prisma.$transaction(async (tx) => {
   await tx.enrollment.update({
@@ -744,15 +753,13 @@ console.log('cursor →', first.map((c) => c.id),
       </section>
 
       <section>
-        <span class="badge badge-practica">Tu turno · 10 min</span>
+        <span class="badge badge-practica">Tu turno · 10 min</span><span class="copy-id">📋 S2·09</span>
         <h2>Todo o nada en queries.ts</h2>
-        <pre><code data-trim class="language-typescript" style="font-size:0.56em">// añade al final de main() en src/playground/queries.ts
+        <pre><code data-copia="S2-09" data-trim class="language-typescript" style="font-size:0.5em">// añade al final de main() en src/playground/queries.ts
 const fail = true; // paso 2: cámbialo a false
 try {
   await prisma.$transaction(async (tx) => {
-    await tx.category.create({ data: { name: 'Frontend' } });
-    await tx.category.create({ data: { name: 'DevOps' } });
-    if (fail) throw new Error('falla a mitad');
+    // ✍️ a mano: dos tx.category.create y el throw
   });
 } catch (err) {
   console.log('tx →', (err as Error).message);
@@ -760,8 +767,14 @@ try {
 const names = ['Frontend', 'DevOps'];
 console.log('guardadas →', await prisma.category.count({ where: { name: { in: names } } }));
 await prisma.category.deleteMany({ where: { name: { in: names } } }); // deja la base como estaba</code></pre>
+        <p style="font-size:0.7em">✍️ A mano, en el sitio del comentario:</p>
+        <pre><code data-trim class="language-typescript" style="font-size:0.5em">await tx.category.create({ data: { name: 'Frontend' } });
+await tx.category.create({ data: { name: 'DevOps' } });
+if (fail) throw new Error('falla a mitad');</code></pre>
         <aside class="notes">
-          18:05–18:15. Va al final de main(), después de la paginación: el
+          18:05–18:15. El andamiaje (try/catch, count, deleteMany) se copia
+          de la web (📋 S2·09); teclean solo las tres líneas de dentro del
+          callback: tx.category ×2 y el throw, que es lo que enseña la idea. Va al final de main(), después de la paginación: el
           prisma es el de db.js que ya importa queries.ts, no hay imports
           nuevos. El deleteMany del final hace que se pueda ejecutar las veces
           que quieran (sin él, la segunda vez el create daría P2002 por el
@@ -798,13 +811,12 @@ guardadas → 2</code></pre>
       </section>
 
       <section>
-        <span class="badge badge-seguridad">Código de IA</span>
+        <span class="badge badge-seguridad">Código de IA</span><span class="copy-id">📋 S2·10</span>
         <h2>«Inscribir respetando el aforo»</h2>
-        <pre><code data-trim class="language-typescript">// guarda el fichero del canal en src/playground/s2-listado-y-aforo.ia.ts
+        <p style="font-size:0.7em">Copia 📋 S2·10 de la web en <code>src/playground/s2-listado-y-aforo.ia.ts</code></p>
+        <pre><code data-copia="S2-10" data-trim class="language-typescript" style="font-size:0.56em">// … extracto: enrollStudent
 export async function enrollStudent(userId: number, courseId: number) {
-  const course = await prisma.course.findUnique({
-    where: { id: courseId },
-  });
+  const course = await prisma.course.findUnique({ where: { id: courseId } });
   const count = await prisma.enrollment.count({ where: { courseId } });
   if (course &amp;&amp; count &lt; course.maxSeats) {
     return prisma.enrollment.create({ data: { userId, courseId } });
@@ -814,8 +826,8 @@ export async function enrollStudent(userId: number, courseId: number) {
         <aside class="notes">
           18:15. Prompt 2: "Función para inscribir a un alumno respetando el
           aforo maxSeats". Fichero: materiales/ia-review/s2-listado-y-aforo.ia.ts
-          (ya trae import { prisma } from '../db.js'): compártelo en el canal;
-          lo guardan, pero hoy enrollStudent NO se ejecuta: se analiza en
+          (ya trae import { prisma } from '../db.js'): está en la web como
+          📋 S2·10; lo copian y lo guardan, pero hoy enrollStudent NO se ejecuta: se analiza en
           papel. listStudents, la otra función, es la práctica final. No
           señales el fallo todavía.
         </aside>
@@ -978,15 +990,13 @@ for (let attempt = 1; ; attempt++) {
       </section>
 
       <section>
-        <span class="badge badge-seguridad">Código de IA</span>
+        <span class="badge badge-seguridad">Código de IA</span><span class="copy-id">📋 S2·10</span>
         <h2>«Lista los estudiantes con sus inscripciones»</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">export async function listStudents() {
-  const students =
-    await prisma.user.findMany({ where: { role: 'STUDENT' } });
+        <pre><code data-copia="S2-10" data-trim data-line-numbers class="language-typescript" style="font-size:0.62em">export async function listStudents() {
+  const students = await prisma.user.findMany({ where: { role: 'STUDENT' } });
   const result = [];
   for (const s of students) {
-    const enrollments =
-      await prisma.enrollment.findMany({ where: { userId: s.id } });
+    const enrollments = await prisma.enrollment.findMany({ where: { userId: s.id } });
     result.push({ name: s.name, enrollments: enrollments.length });
   }
   return result;
@@ -1002,9 +1012,9 @@ for (let attempt = 1; ; attempt++) {
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Código · copia y lee conmigo</span><span class="copy-id">📋 S2·11</span>
         <h2>Contar queries: logging por eventos</h2>
-        <pre><code data-trim data-line-numbers="2-4|6-9|11-12" class="language-typescript">// src/playground/list-students.ts
+        <pre><code data-copia="S2-11" data-trim data-line-numbers="2-4|6-9|11-12" class="language-typescript">// src/playground/list-students.ts
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../generated/prisma/client.js'; // dos ../
@@ -1030,9 +1040,9 @@ prisma.$on('query', () => { queries++; });</code></pre>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Código · copia y lee conmigo</span><span class="copy-id">📋 S2·14</span>
         <h2>Medir una función</h2>
-        <pre><code data-trim class="language-typescript" style="font-size:0.62em">// sigue en src/playground/list-students.ts
+        <pre><code data-copia="S2-14" data-trim class="language-typescript" style="font-size:0.62em">// sigue en src/playground/list-students.ts
 async function measure(label: string, fn: () => Promise&lt;unknown&gt;) {
   queries = 0;
   const result = await fn();
@@ -1053,13 +1063,13 @@ main().finally(() => prisma.$disconnect());</code></pre>
       </section>
 
       <section class="slide-demo">
-        <span class="badge badge-demo">Antes de la práctica</span>
+        <span class="badge badge-demo">Antes de la práctica</span><span class="copy-id">📋 S2·12</span><span class="copy-id">📋 S2·13</span>
         <h2>Punto de control: <code>s2-checkpoint</code></h2>
         <p style="font-size:0.85em">¿Vas al día? Sigue en tu rama y trae solo lo que no has escrito tú (el servicio de inscripciones y <code>errors.ts</code> los usa la sesión 3):</p>
-        <pre><code data-trim class="language-bash" style="font-size:0.54em; white-space:pre-wrap">git fetch origin
+        <pre><code data-copia="S2-12" data-trim class="language-bash" style="font-size:0.54em; white-space:pre-wrap">git fetch origin
 git checkout origin/s2-checkpoint -- src/services src/errors.ts src/playground/race.ts src/playground/n-plus-one.ts</code></pre>
         <p style="font-size:0.85em">¿Vas tarde? Receta «Cambiar de rama» al checkpoint y, al final, <code>npm run seed</code>:</p>
-        <pre><code data-trim class="language-bash" style="font-size:0.54em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
+        <pre><code data-copia="S2-13" data-trim class="language-bash" style="font-size:0.54em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
 git fetch origin
 git switch -c mi-s2-cp origin/s2-checkpoint     # mi-s2 ya existe: otro nombre
 npm install
@@ -1084,9 +1094,9 @@ npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma mi
         <span class="badge badge-practica">Práctica · 30 min</span>
         <h2>Mide y arregla <code>listStudents</code></h2>
         <ol>
-          <li>Crea <code>src/playground/list-students.ts</code> con el cliente que cuenta y <code>measure</code></li>
-          <li>Copia <code>listStudents</code> de la IA (de su slide o del canal) con <strong>este</strong> <code>prisma</code> y mídela</li>
-          <li>Reescríbela con <code>include</code> y con <code>_count</code>, devolviendo lo mismo</li>
+          <li>Crea <code>src/playground/list-students.ts</code>: copia 📋 S2·11 (el cliente que cuenta) y 📋 S2·14 (<code>measure</code>) de la web</li>
+          <li>Copia <code>listStudents</code> de la IA (📋 S2·10) con <strong>este</strong> <code>prisma</code> y mídela</li>
+          <li>✍️ A mano: reescríbela con <code>include</code> y con <code>_count</code>, devolviendo lo mismo</li>
           <li>Extra: crea un cuarto alumno, mide las tres y bórralo (el seed no lo borra)</li>
         </ol>
         <p>¿Distinto orden? ¿Qué le falta a <code>findMany</code>? · ¿Atascado? El cliente de <code>n-plus-one.ts</code> (checkpoint) te vale; su <code>measure</code> no: usa el de arriba</p>
@@ -1104,7 +1114,7 @@ npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma mi
           checkpoint tiene el cliente (solo con la versión N+1; su measure no
           imprime el resultado, que usen el de la slide anterior). Quien pasó a
           mi-s2-cp ya no tiene el fichero de la IA en el árbol (se quedó en el
-          wip de mi-s2): que copie listStudents de la slide o del canal. Su trabajo es medir
+          wip de mi-s2): que copie listStudents de 📋 S2·10 en la web. Su trabajo es medir
           la función de la IA y reescribirla. Extra: la de la IA pasa a 5, las
           suyas no se mueven. Que borren el alumno extra al terminar (Prisma
           Studio o prisma.user.delete por email): el seed solo resetea los
@@ -1113,17 +1123,15 @@ npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma mi
       </section>
 
       <section class="solucion">
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Código</span><span class="copy-id">📋 S2·15</span>
         <h2>✓ <code>_count</code>: el número lo calcula la DB</h2>
-        <pre><code data-trim data-line-numbers="4" class="language-typescript">async function listStudentsCount() {
+        <pre><code data-copia="S2-15" data-trim data-line-numbers="4" class="language-typescript" style="font-size:0.56em">async function listStudentsCount() {
   const students = await prisma.user.findMany({
     where: { role: 'STUDENT' },
-    orderBy: { id: 'asc' }, // sin orden, cada versión puede devolverlos en otro orden
+    orderBy: { id: 'asc' }, // sin orden, cada versión puede devolverlos en un orden distinto
     select: { name: true, _count: { select: { enrollments: true } } },
   });
-  return students.map((s) => ({
-    name: s.name, enrollments: s._count.enrollments,
-  }));
+  return students.map((s) => ({ name: s.name, enrollments: s._count.enrollments }));
 }</code></pre>
         <aside class="notes">
           19:15–19:30: puesta en común. La versión con include es igual con
@@ -1131,7 +1139,8 @@ npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma mi
           §9.1): 2 queries. El orderBy va en las tres (también en la de la
           IA): sin él PostgreSQL no garantiza orden y la de _count devolvía
           los alumnos en otro orden. Solución completa en s2-end:
-          src/playground/list-students.ts.
+          src/playground/list-students.ts (en la web, 📋 S2·15, oculta hasta
+          que publiques la sesión).
         </aside>
       </section>
 

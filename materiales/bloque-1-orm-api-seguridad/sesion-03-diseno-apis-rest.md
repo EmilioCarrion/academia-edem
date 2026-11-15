@@ -6,15 +6,19 @@
 **Continúa de:** [Sesión 2 — Relaciones, queries y transacciones](./sesion-02-relaciones-prisma.md)
 **Repo:** `academia-api` · partimos de `s3-start` (= final de la sesión 2) · punto de control `s3-checkpoint` (antes de la práctica) · terminamos en `s3-end` (= `s4-start`)
 
-> Convención: contenido normal = lo que ve el alumno. Bloques `🧑‍🏫 Profesor` = notas solo para ti (timing, qué remarcar, errores típicos, preguntas para lanzar).
+<!-- alumno:fuera -->
+
+> Convención: contenido normal = lo que ve el alumno. Bloques `🧑‍🏫 Profesor` = notas solo para ti (timing, qué remarcar, errores típicos, preguntas para lanzar). Marcas para la web del curso: `<!-- copia S3-NN -->` (bloque copiable, mismo ID que la slide), `alumno:fuera` (no sale en la web) y `solucion` (sale cuando publicas la sesión).
 
 > **Carga de la sesión**
 >
 > - **Conceptos core (5):** recursos, verbos y códigos de estado · arquitectura en capas · validación con Zod (incluida la trampa de `req.query` en Express 5) · `errorHandler` centralizado (errores de Prisma → HTTP) · auditoría de código generado por IA.
 > - **Solo mención:** statelessness, versionado, el matiz de la idempotencia, `Decimal` como string, `PUT` y `422`.
-> - **Manos al teclado:** 130 de 240 min (**54 %**). Primer teclado en el minuto 45.
+> - **Manos al teclado:** 130 de 240 min (**54 %**). Primer teclado en el minuto 45. En los code-along se copia de la web (📋) y se teclea a mano solo lo que enseña la idea (✍️): `listCoursesQuerySchema`, el `list` del controlador, parte de `createCourseSchema`, `validateBody` y los `if` del `errorHandler`.
 > - **Práctica:** 65 min (auditoría de la IA + CRUD de `Course`).
 > - **Deberes:** ninguno. Lo que no termines en clase está en `s3-end`.
+
+<!-- /alumno:fuera -->
 
 ---
 
@@ -35,9 +39,13 @@ Hoy pasamos de "scripts que ejecutan queries" a "una API real que otros pueden c
 
 ## Cómo trabajamos hoy
 
-Trabajáis en vuestro clon de `academia-api`, **en vuestra propia rama**. **Sigue en tu rama. Si los checks del inicio de la sesión fallan o vas tarde, usa la receta "Cambiar de rama".** Checks del inicio de hoy: `npm run seed` → `Seed OK: 3 cursos, 3 inscripciones` y `npm run typecheck` sin errores. Hay dos puntos de rescate:
+Trabajáis en vuestro clon de `academia-api`, **en vuestra propia rama**. **Sigue en tu rama. Si los checks del inicio de la sesión fallan o vas tarde, usa la receta "Cambiar de rama".** Checks del inicio de hoy: `npm run seed` → `Seed OK: 3 cursos, 3 inscripciones` y `npm run typecheck` sin errores. Hay dos puntos de rescate.
+
+**Bloques para copiar: web del curso → Sesión 3 → Chuleta.** Cada bloque tiene un ID (📋 S3·07) que verás en la slide. Lo que enseña la idea se teclea a mano (lo marcamos con ✍️); el resto (imports, ficheros enteros, comandos, `curl`) se copia de la web.
 
 **¿No pasas los checks del inicio?** Al principio de la clase, la receta única **"Cambiar de rama"** (la misma en todas las sesiones). En vuestro clon las ramas del curso solo existen como `origin/…`, por eso el `fetch`:
+
+<!-- copia S3-01: receta «Cambiar de rama» a s3-start (terminal) -->
 
 ```bash
 # Windows: todo en Git Bash (no PowerShell)
@@ -51,29 +59,13 @@ npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma mi
 
 Si vienes de tu propia rama, `migrate dev` **pedirá reset**: es lo esperado (tus migraciones tienen otro timestamp que las del repo); después, `npm run seed`. Traer un solo fichero: `git checkout origin/s3-checkpoint -- ruta/del/fichero`. El seed es `npm run seed` (existe desde la sesión 1). **Windows: todo en Git Bash (no PowerShell)**; ahí funcionan tal cual el `&&`, los `curl` y el `export` de la chuleta de §4.5.
 
-**Antes de la práctica, el punto de control.** `s3-checkpoint` es exactamente lo que vamos a escribir juntos hasta las 18:05, más dos cosas que os damos hechas: los endpoints de inscripción y el script de comprobación `checks/s3.ts`. ¿Tienes la primera mitad? El criterio: con la API arrancada, `curl -i "$API/courses?page=abc"` responde **400**. Si es así, **sigue en tu rama** y trae solo lo nuevo (pisa tu `app.ts` y tus rutas con los mismos más las rutas de inscripción montadas):
+**Antes de la práctica, el punto de control.** `s3-checkpoint` es exactamente lo que vamos a escribir juntos hasta las 18:05, más dos cosas que os damos hechas: los endpoints de inscripción y el script de comprobación `checks/s3.ts`. ¿Tienes la primera mitad? El criterio: con la API arrancada, `curl -i "$API/courses?page=abc"` responde **400**. Si es así, **sigue en tu rama** y trae solo lo nuevo; si no, la receta al punto de control. Los comandos de las dos vías están en §7 (📋 S3·22 y 📋 S3·23).
 
-```bash
-git fetch origin
-git checkout origin/s3-checkpoint -- checks src/app.ts src/routes src/controllers/enrollments.controller.ts src/schemas/enrollment.schema.ts
-```
-
-Si no (da `500`, la API no arranca) o vas tarde, guarda lo tuyo y pasa al punto de control con la receta:
-
-```bash
-git add -A && git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
-git fetch origin
-git switch -c mi-s3-cp origin/s3-checkpoint     # mi-s3 ya existe: otro nombre
-npm install
-npx prisma generate
-npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma migrate reset y npm run seed
-```
-
-Si vienes de tu propia rama, `migrate dev` **pedirá reset**: es lo esperado; después, `npm run seed`. Por cualquiera de las dos vías, al final, siempre: `npm run seed` (deja la base como la esperan los checks). Lo tuyo queda guardado en tu rama, en el commit.
-
-> 🧑‍🏫 **Profesor:** el reparto del repo a los alumnos (GitHub o zip) está **pendiente de decidir**: resuélvelo antes del 26 y ajusta estas instrucciones (si es zip, las ramas tienen que ir dentro del `.git`). El punto de control es para quien no tiene la primera mitad (criterio: `?page=abc` → `400`); quien la tiene se queda en su rama y se trae las piezas dadas con el `git checkout` de arriba. Así el código propio de S1–S3 llega hasta la S6. Quien se queda en su rama no tiene los comentarios `// Práctica:` del repositorio, el servicio y el controlador: le basta la tabla de firmas del enunciado.
+> 🧑‍🏫 **Profesor:** el reparto del repo a los alumnos (GitHub o zip) está **pendiente de decidir**: resuélvelo antes del 26 y ajusta estas instrucciones (si es zip, las ramas tienen que ir dentro del `.git`). El punto de control es para quien no tiene la primera mitad (criterio: `?page=abc` → `400`); quien la tiene se queda en su rama y se trae las piezas dadas con el `git checkout` de §7 (📋 S3·22). Así el código propio de S1–S3 llega hasta la S6. Quien se queda en su rama no tiene los comentarios `// Práctica:` del repositorio, el servicio y el controlador: le basta la tabla de firmas del enunciado.
 
 ---
+
+<!-- alumno:fuera -->
 
 ## Timing de la sesión (240 min)
 
@@ -82,12 +74,12 @@ Si vienes de tu propia rama, `migrate dev` **pedirá reset**: es lo esperado; de
 | 15:30–15:40 | 10 min | Arranque: de scripts a API + comprobar el entorno | Exposición |
 | 15:40–16:05 | 25 min | REST en 25 min: recursos, verbos, códigos (escenarios a clase) + diseño de endpoints | Exposición participativa |
 | 16:05–16:15 | 10 min | Arquitectura en capas | Exposición |
-| 16:15–16:45 | 30 min | **Live-coding guiado:** Express 5 + `GET /courses` (escribís conmigo) | **Manos** |
+| 16:15–16:45 | 30 min | **Code-along:** Express 5 + `GET /courses` (copiáis de la web, leemos juntos, tecleáis las líneas ✍️) | **Manos** |
 | 16:45–17:00 | 15 min | ☕ Descanso | — |
 | 17:00–17:10 | 10 min | Zod: schemas, `coerce` y la trampa de `req.query` | Exposición |
-| 17:10–17:30 | 20 min | **Live-coding guiado:** `course.schema.ts` + `validateBody` | **Manos** |
+| 17:10–17:30 | 20 min | **Code-along:** `course.schema.ts` + `validateBody` (✍️ `validateBody` a mano) | **Manos** |
 | 17:30–17:40 | 10 min | Errores: el problema, `AppError`, Express 5 y los errores async | Exposición |
-| 17:40–17:55 | 15 min | **Live-coding guiado:** `errorHandler` + `?page=abc` → `400` | **Manos** |
+| 17:40–17:55 | 15 min | **Code-along:** `errorHandler` (✍️ los `if` a mano) + `?page=abc` → `400` | **Manos** |
 | 17:55–18:05 | 10 min | ☕ Descanso | — |
 | 18:05–18:13 | 8 min | Punto de control + inscripciones "ya hechas, miradlas" | Exposición |
 | 18:13–19:18 | 65 min | **Práctica:** auditar el código de la IA + CRUD de `Course` | **Manos** |
@@ -95,7 +87,9 @@ Si vienes de tu propia rama, `migrate dev` **pedirá reset**: es lo esperado; de
 
 **Manos al teclado:** 30 + 20 + 15 + 65 = **130 min de 240 (54 %)**; sin contar los descansos, 130 de 215 (60 %). Ningún tramo pasa de 20 min de exposición sin una actividad: los escenarios de códigos y el diseño de endpoints rompen el bloque REST.
 
-> 🧑‍🏫 **Profesor:** la teoría REST baja de ~50 a 25 min **asumiendo que el bloque de Node + Express (11–17 nov, otro profesor) ya cubrió lo básico**: `express()`, rutas, middlewares, verbos y códigos de estado. **Ajusta tras hablar con ese profesor antes del 26**: qué versión de Express usaron (si fue la 4, las dos diferencias que nos afectan son §5.2 y §6.2) y si separaron `app.ts`/`server.ts`. Si no vieron verbos ni códigos, quita 5 min a capas y dáselos a §2 — no a costa del live-coding ni de la práctica.
+> 🧑‍🏫 **Profesor:** la teoría REST baja de ~50 a 25 min **asumiendo que el bloque de Node + Express (11–17 nov, otro profesor) ya cubrió lo básico**: `express()`, rutas, middlewares, verbos y códigos de estado. **Ajusta tras hablar con ese profesor antes del 26**: qué versión de Express usaron (si fue la 4, las dos diferencias que nos afectan son §5.3 y §6.2) y si separaron `app.ts`/`server.ts`. Si no vieron verbos ni códigos, quita 5 min a capas y dáselos a §2 — no a costa del live-coding ni de la práctica.
+
+<!-- /alumno:fuera -->
 
 ---
 
@@ -158,7 +152,7 @@ Las URLs representan **sustantivos** (recursos), no verbos. El verbo va en el m�
 Con el modelo de datos de las sesiones 1-2, lo diseñamos juntos en la pizarra. Así queda el reparto de hoy:
 
 ```
-GET    /api/v1/courses                 → juntos (live-coding): cursos publicados, filtro categoryId, page y pageSize ≤ 50
+GET    /api/v1/courses                 → juntos (code-along): cursos publicados, filtro categoryId, page y pageSize ≤ 50
 GET    /api/v1/courses/:id             → práctica
 POST   /api/v1/courses                 → práctica
 PATCH  /api/v1/courses/:id             → práctica
@@ -215,30 +209,34 @@ src/
 
 ---
 
-## 4. Live-coding guiado: Express 5 + `GET /courses` (30 min)
+## 4. Code-along: Express 5 + `GET /courses` (30 min)
 
-A partir de aquí **escribís conmigo**. Yo voy en pantalla; vosotros, en vuestra rama.
+A partir de aquí, **code-along**: yo voy en pantalla; vosotros, en vuestra rama. Cada fichero se **copia de la web** (📋 con su ID, en la chuleta de la sesión 3), lo **leemos juntos** y **tecleáis a mano solo las líneas ✍️**, que son las que enseñan la idea: hoy, en esta parte, el `listCoursesQuerySchema` y el `list` del controlador.
 
 ### 4.1 Instalación y scripts
+
+<!-- copia S3-02: instalar Express 5 y Zod (terminal) -->
 
 ```bash
 npm install express zod
 npm install -D @types/express
 ```
 
-Hoy `npm install express` instala **Express 5** (5.3). Comprobadlo con `npm ls express`. En `package.json`, añade **dos** líneas al principio de `"scripts"` (con su coma). `"seed"` ya lo tienes desde la sesión 1: no lo dupliques (npm no se queja de una clave repetida y luego no sabes cuál vale).
+Hoy `npm install express` instala **Express 5** (5.3). Comprobadlo con `npm ls express`. En `package.json`, pega estas **dos** líneas al principio de `"scripts"`, justo después de la llave `{` (llevan su coma). `"seed"` y `"typecheck"` ya los tienes desde la sesión 1: no los dupliques (npm no se queja de una clave repetida y luego no sabes cuál vale).
+
+<!-- copia S3-03: scripts dev y start (package.json, al principio de "scripts") -->
 
 ```json
-"scripts": {
-  "dev": "tsx watch src/server.ts",
-  "start": "tsx src/server.ts",
-  "seed": …,          ← ya lo tenías (como "typecheck"): no lo repitas
-  …
+"dev": "tsx watch src/server.ts",
+"start": "tsx src/server.ts",
 ```
 
 ### 4.2 `src/server.ts` — arrancar el servidor
 
+<!-- copia S3-04: server.ts completo -->
+
 ```ts
+// src/server.ts
 import { app } from './app.js';
 
 const PORT = Number(process.env.PORT ?? 3000);
@@ -252,7 +250,10 @@ app.listen(PORT, () => {
 
 De momento, solo con el router de cursos (el `errorHandler` llega en §6 y el `usersRouter`, con el punto de control):
 
+<!-- copia S3-05: app.ts completo (de momento) -->
+
 ```ts
+// src/app.ts
 import express from 'express';
 import { coursesRouter } from './routes/courses.routes.js';
 
@@ -267,38 +268,33 @@ app.use('/api/v1/courses', coursesRouter);
 
 El proyecto es ESM (`"type": "module"`): los imports relativos llevan **`.js`** aunque el fichero sea `.ts`.
 
-> 🧑‍🏫 **Profesor:** separar `app.ts` de `server.ts` es intencional: `app.ts` exporta la app sin hacer `listen()`, y eso es lo que en diciembre permite a Supertest testear la API **sin levantar un puerto real**. Plántalo hoy aunque se explote en 3 semanas. Ritmo de live-coding: escribe despacio, fichero a fichero, y no avances hasta ver la mayoría de manos arriba ("lo tengo").
+> 🧑‍🏫 **Profesor:** separar `app.ts` de `server.ts` es intencional: `app.ts` exporta la app sin hacer `listen()`, y eso es lo que en diciembre permite a Supertest testear la API **sin levantar un puerto real**. Plántalo hoy aunque se explote en 3 semanas. Ritmo del code-along: que copien el bloque de la web, lo lees en voz alta línea a línea y no avanzas hasta ver la mayoría de manos arriba ("lo tengo"). Las líneas ✍️ las tecleas tú en pantalla y ellos contigo; el resto no se teclea.
 
-### 4.4 Repositorio, servicio, controlador y ruta
+### 4.4 Repositorio, schema, servicio, controlador y ruta
+
+<!-- copia S3-06: courses.repository.ts completo (de momento) -->
 
 ```ts
 // src/repositories/courses.repository.ts (de momento, solo findMany)
 import { prisma } from '../db.js';
 
 export const coursesRepository = {
-  findMany: (params: { skip: number; take: number; categoryId?: number }) =>
+  findMany: (params: {
+    skip: number; take: number; categoryId?: number;
+  }) =>
     prisma.course.findMany({
       where: { categoryId: params.categoryId, published: true },
-      skip: params.skip,
-      take: params.take,
-      orderBy: { id: 'asc' }, // sin orden explícito, la paginación no es determinista
+      skip: params.skip, take: params.take,
+      // sin orden explícito, la paginación no es determinista
+      orderBy: { id: 'asc' },
       include: { category: true },
     }),
 };
 ```
 
-```ts
-// src/services/courses.service.ts
-import { coursesRepository } from '../repositories/courses.repository.js';
-import type { ListCoursesQuery } from '../schemas/course.schema.js';
+El query string hay que validarlo y convertirlo (llega como texto). Escribimos ya el primer schema de Zod; en §5 vemos cómo funciona. ✍️ **A mano:** el `z.object` con los tres `z.coerce` (el import y el tipo, cópialos).
 
-export const coursesService = {
-  listCourses: ({ page, pageSize, categoryId }: ListCoursesQuery) =>
-    coursesRepository.findMany({ skip: (page - 1) * pageSize, take: pageSize, categoryId }),
-};
-```
-
-El query string hay que validarlo y convertirlo (llega como texto). Escribimos ya el primer schema de Zod; en §5 vemos cómo funciona:
+<!-- copia S3-07: course.schema.ts (de momento, solo el del listado) -->
 
 ```ts
 // src/schemas/course.schema.ts (de momento, solo el del listado)
@@ -311,6 +307,23 @@ export const listCoursesQuerySchema = z.object({
 });
 
 export type ListCoursesQuery = z.infer<typeof listCoursesQuerySchema>;
+```
+
+El servicio traduce `page`/`pageSize` a `skip`/`take`, y no conoce `req` ni `res`:
+
+<!-- copia S3-08: courses.service.ts completo (de momento) -->
+
+```ts
+// src/services/courses.service.ts
+import { coursesRepository } from '../repositories/courses.repository.js';
+import type { ListCoursesQuery } from '../schemas/course.schema.js';
+
+export const coursesService = {
+  listCourses: ({ page, pageSize, categoryId }: ListCoursesQuery) =>
+    coursesRepository.findMany({
+      skip: (page - 1) * pageSize, take: pageSize, categoryId,
+    }),
+};
 ```
 
 #### Los tipos se importan con `import type`
@@ -330,6 +343,10 @@ import { Router } from 'express';
 
 Regla: lo que solo usas como tipo (`: Request`, `ListCoursesQuery`) va con `import type`. Si olvidas el import del todo, TypeScript usa el `Request` global de `fetch` y verás `Property 'query' does not exist on type 'Request'`.
 
+✍️ **A mano:** el `list` (las dos líneas de dentro: `parse(req.query)` y la respuesta). Los imports y el router, cópialos.
+
+<!-- copia S3-09: courses.controller.ts (de momento, solo list) -->
+
 ```ts
 // src/controllers/courses.controller.ts
 import type { Request, Response } from 'express';
@@ -346,6 +363,8 @@ export const coursesController = {
 };
 ```
 
+<!-- copia S3-10: courses.routes.ts completo (de momento) -->
+
 ```ts
 // src/routes/courses.routes.ts
 import { Router } from 'express';
@@ -359,6 +378,8 @@ coursesRouter.get('/', coursesController.list);
 ### 4.5 Chuleta: curl y la terminal
 
 Es la referencia de `curl` para las sesiones 3, 4 y 5. Vale tal cual en macOS, Linux y Git Bash. ¿PowerShell? No: abre Git Bash.
+
+<!-- copia S3-11: chuleta de curl (terminal) -->
 
 ```bash
 export API=http://localhost:3000/api/v1   # guarda la URL; $API la usa
@@ -375,6 +396,8 @@ curl -s -D - -o /dev/null "$API/courses"  # solo las cabeceras
 
 **Otro puerto, la variable `API` y los checks:**
 
+<!-- copia S3-12: otro puerto y la variable API (terminal) -->
+
 ```bash
 PORT=3001 npm run dev                   # solo si el 3000 está ocupado
 export API=http://localhost:3001/api/v1 # export: si no, los checks no la ven
@@ -387,6 +410,8 @@ npx tsx checks/s3.ts                    # lee API (por defecto, el 3000)
 - Cada terminal nueva empieza sin `API`: repite el `export` en la terminal donde lanzas los `curl` y los checks.
 
 ### 4.6 ¡Funciona!
+
+<!-- copia S3-13: arrancar la API y probar el listado (terminal) -->
 
 ```bash
 npm run dev                     # terminal 1: déjala abierta
@@ -404,16 +429,18 @@ Ahora probad `?page=abc`: **`500`**. Zod ha detectado el error, pero nadie lo tr
 
 ---
 
-## 5. Validación con Zod (10 min + 20 min de live-coding)
+## 5. Validación con Zod (10 min + 20 min de code-along)
 
 Si alguien manda `price: "gratis"` al crear un curso, o `?page=abc` al listar, Prisma falla con un error críptico y el cliente recibe un `500`. Hay que validar **antes** de llegar a la capa de datos. Usamos **Zod 4** (4.6).
 
 ### 5.1 El schema de creación y el de params
 
-Completamos `src/schemas/course.schema.ts`:
+Completamos `src/schemas/course.schema.ts`. ✍️ **A mano:** `title`, `price` e `instructorId`; el resto de campos, cópialos.
+
+<!-- copia S3-14: createCourseSchema (añade en course.schema.ts) -->
 
 ```ts
-// src/schemas/course.schema.ts (lo que se añade)
+// añade en src/schemas/course.schema.ts (el import de z ya está)
 export const createCourseSchema = z.object({
   title: z.string().min(3).max(120),
   description: z.string().max(2000).optional(),
@@ -422,13 +449,18 @@ export const createCourseSchema = z.object({
   published: z.boolean().optional(),
   maxSeats: z.number().int().positive().optional(),
   categoryId: z.number().int().positive().optional(),
-  // ⚠ Provisional: hasta la sesión 4 no sabemos quién hace la petición.
-  // En la sesión 4 sale del body y se toma de req.user (y en la 5 vemos por qué).
+  // ⚠ Provisional: en la sesión 4 se toma de req.user
   instructorId: z.number().int().positive(),
 });
+```
 
-export const idParamSchema = z.object({ id: z.coerce.number().int().positive() });
+<!-- copia S3-15: idParamSchema y CreateCourseInput (añade en course.schema.ts) -->
 
+```ts
+// añade en src/schemas/course.schema.ts
+export const idParamSchema = z.object({
+  id: z.coerce.number().int().positive(),
+});
 export type CreateCourseInput = z.infer<typeof createCourseSchema>;
 ```
 
@@ -439,21 +471,11 @@ export type CreateCourseInput = z.infer<typeof createCourseSchema>;
 
 El schema de actualización (`updateCourseSchema`) lo escribís vosotros en la práctica.
 
-### 5.2 ⚠ La trampa de Express 5: `req.query` es de solo lectura
+### 5.2 Middleware de validación del body
 
-Para el body haremos un middleware que valida y sustituye `req.body`. Lo natural sería un `validateQuery` gemelo que haga `req.query = result.data`. **En Express 5 no funciona**: `req.query` es un *getter* que se recalcula desde la URL y no se puede reasignar. Así que el reparto queda:
+✍️ **A mano:** el middleware entero (es el patrón de todo middleware de Express: `req`, `res`, `next`); de 📋 S3·16, solo los imports.
 
-- **Body** → middleware `validateBody` en la ruta (reemplaza `req.body`, que sí se puede).
-- **Query y params** → `schema.parse()` dentro del controlador, que devuelve los datos ya convertidos. Es lo que ya hicimos en el `list`:
-
-```ts
-const query = listCoursesQuerySchema.parse(req.query); // ZodError → 400
-const { id } = idParamSchema.parse(req.params);
-```
-
-`parse` lanza un `ZodError` si falla; no lo capturamos aquí: el middleware de errores (§6) lo convertirá en `400`.
-
-### 5.3 Middleware de validación del body
+<!-- copia S3-16: validate.ts completo -->
 
 ```ts
 // src/middlewares/validate.ts
@@ -466,7 +488,10 @@ export const validateBody = (schema: z.ZodType) =>
   (req: Request, res: Response, next: NextFunction) => {
     const result = schema.safeParse(req.body);
     if (!result.success) {
-      res.status(400).json({ error: 'Validation failed', details: z.flattenError(result.error) });
+      res.status(400).json({
+        error: 'Validation failed',
+        details: z.flattenError(result.error),
+      });
       return;
     }
     req.body = result.data;
@@ -478,11 +503,25 @@ Se usa en la ruta, delante del controlador: `validateBody(createCourseSchema)`. 
 
 Ojo con la IA (entrenada sobre todo con Zod 3): os sugerirá `ZodSchema` y `err.flatten()`. En Zod 4 son `z.ZodType` y `z.flattenError(err)`.
 
+### 5.3 ⚠ La trampa de Express 5: `req.query` es de solo lectura
+
+El middleware valida y sustituye `req.body`. Lo natural sería un `validateQuery` gemelo que haga `req.query = result.data`. **En Express 5 no funciona**: `req.query` es un *getter* que se recalcula desde la URL y no se puede reasignar. Así que el reparto queda:
+
+- **Body** → middleware `validateBody` en la ruta (reemplaza `req.body`, que sí se puede).
+- **Query y params** → `schema.parse()` dentro del controlador, que devuelve los datos ya convertidos. Es lo que ya hicimos en el `list`:
+
+```ts
+const query = listCoursesQuerySchema.parse(req.query); // ZodError → 400
+const { id } = idParamSchema.parse(req.params);
+```
+
+`parse` lanza un `ZodError` si falla; no lo capturamos aquí: el middleware de errores (§6) lo convertirá en `400`.
+
 > 🧑‍🏫 **Profesor:** remarca `safeParse` vs `parse`: `safeParse` devuelve un resultado y tú controlas el flujo (lo usamos en el middleware para responder ahí mismo); `parse` lanza, y lo usamos donde ya habrá un errorHandler que recoja la excepción. Las dos acaban en el mismo `400`. La trampa de `req.query` es exactamente el tipo de cosa que un asistente de IA os va a generar mal (código de Express 4): si alguien la ha visto en un tutorial, que lo cuente. No escribáis aún `updateCourseSchema` ni las rutas `POST`/`PATCH`: son la práctica.
 
 ---
 
-## 6. Manejo de errores centralizado (10 min + 15 min de live-coding)
+## 6. Manejo de errores centralizado (10 min + 15 min de code-along)
 
 ### 6.1 El problema de los try/catch repetidos
 
@@ -510,10 +549,21 @@ En Express 5, si un handler `async` lanza (o su promesa se rechaza), Express lla
 
 ### 6.3 Clases de error de dominio
 
-Movemos `src/errors.ts` (sesión 2) a `src/errors/app-error.ts` **y con un cambio**: `NotFoundError` pasa a recibir el recurso (`new NotFoundError('Course')` → `"Course not found"`). Si solo mueves el fichero y no cambias el constructor, la respuesta diría `{"error":"Course"}`; los checks no lo detectan porque solo miran el status.
+Movemos `src/errors.ts` (sesión 2) a `src/errors/app-error.ts` **y con un cambio**: `NotFoundError` pasa a recibir el recurso (`new NotFoundError('Course')` → `"Course not found"`). Si solo mueves el fichero y no cambias el constructor, la respuesta diría `{"error":"Course"}`; los checks no lo detectan porque solo miran el status. Primero, muévelo (`git mv` necesita que la carpeta exista):
+
+<!-- copia S3-17: mover errors.ts a errors/app-error.ts (terminal) -->
+
+```bash
+mkdir src/errors
+git mv src/errors.ts src/errors/app-error.ts
+```
+
+Y luego sustituye su contenido entero por este (es el tuyo con el cambio de `NotFoundError`):
+
+<!-- copia S3-18: app-error.ts completo -->
 
 ```ts
-// src/errors/app-error.ts
+// src/errors/app-error.ts (antes src/errors.ts)
 // Errores de dominio con su código HTTP. El errorHandler los traduce a respuestas.
 export class AppError extends Error {
   constructor(public readonly statusCode: number, message: string) {
@@ -531,45 +581,57 @@ export class ConflictError extends AppError {
   constructor(message: string) { super(409, message); }
 }
 
-// … UnauthorizedError y ForbiddenError: déjalas como estaban (sesión 4)
+// UnauthorizedError y ForbiddenError: se usan en la sesión 4
+export class UnauthorizedError extends AppError {
+  constructor(message = 'Unauthorized') { super(401, message); }
+}
+
+export class ForbiddenError extends AppError {
+  constructor(message = 'Forbidden') { super(403, message); }
+}
 ```
 
-Para moverlo: `mkdir src/errors` y `git mv src/errors.ts src/errors/app-error.ts` (`git mv` necesita que la carpeta exista). `UnauthorizedError` y `ForbiddenError`, que ya tenías, se quedan para la sesión 4. En `enrollments.service.ts`: actualizad el import (`'../errors/app-error.js'`) y cambiad `new NotFoundError('Course not found')` por `new NotFoundError('Course')`; si no, `Cannot find module '../errors.js'`.
+✍️ **A mano**, en `src/services/enrollments.service.ts`: el import pasa a `'../errors/app-error.js'` y `new NotFoundError('Course not found')` pasa a `new NotFoundError('Course')` (en los dos sitios donde aparece). Si no, `Cannot find module '../errors.js'`.
 
 ### 6.4 Middleware final de errores
+
+✍️ **A mano:** los `if` (`AppError`, `ZodError`, JSON mal formado), el `switch` de Prisma y el `500` final. Los imports y la firma de la función, cópialos de 📋 S3·19.
+
+<!-- copia S3-19: error-handler.ts completo -->
 
 ```ts
 // src/middlewares/error-handler.ts
 import type { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
-import { Prisma } from '../../generated/prisma/client.js';
+import { Prisma } from '../../generated/prisma/client.js'; // no de '@prisma/client'
 import { AppError } from '../errors/app-error.js';
 
 // Middleware de error: Express lo reconoce por tener 4 parámetros.
 // Siempre el último app.use().
-export function errorHandler(err: unknown, req: Request, res: Response, _next: NextFunction) {
+export function errorHandler(
+  err: unknown, req: Request, res: Response, _next: NextFunction,
+) {
   if (err instanceof AppError) {
     return res.status(err.statusCode).json({ error: err.message });
   }
-
   if (err instanceof z.ZodError) {
-    return res.status(400).json({ error: 'Validation failed', details: z.flattenError(err) });
+    return res.status(400).json({
+      error: 'Validation failed', details: z.flattenError(err),
+    });
   }
-
   // JSON mal formado en el body (lo lanza express.json())
   if ((err as { type?: string }).type === 'entity.parse.failed') {
     return res.status(400).json({ error: 'Malformed JSON' });
   }
-
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
     switch (err.code) {
       case 'P2002': return res.status(409).json({ error: 'Resource already exists' });
       case 'P2025': return res.status(404).json({ error: 'Resource not found' });
       // FK: borrar algo que otros registros referencian, o crear con un id relacionado que no existe
-      case 'P2003': return res.status(409).json({ error: 'Foreign key constraint failed (related resource missing or still referenced)' });
+      case 'P2003': return res.status(409).json({ error:
+        'Foreign key constraint failed (related resource missing or still referenced)' });
     }
   }
-
   console.error(err); // en producción: un logger de verdad
   return res.status(500).json({ error: 'Internal server error' });
 }
@@ -577,9 +639,12 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
 
 Y en `src/app.ts`, como **último** `app.use()`, después de todas las rutas:
 
-```ts
-import { errorHandler } from './middlewares/error-handler.js';
+<!-- copia S3-20: enchufar el errorHandler (añade en app.ts) -->
 
+```ts
+// src/app.ts: el import arriba, con los demás…
+import { errorHandler } from './middlewares/error-handler.js';
+// …y al final del fichero, después de todas las rutas
 app.use(errorHandler); // siempre el último
 ```
 
@@ -598,18 +663,46 @@ app.use(errorHandler); // siempre el último
 
 Probad otra vez (sin el `app.use(errorHandler)` seguiréis viendo `500`):
 
+<!-- copia S3-21: ?page=abc y ?pageSize=500 → 400 (terminal) -->
+
 ```bash
-curl -i "$API/courses?page=abc"       # → 400 con el detalle del campo
+curl -i "$API/courses?page=abc"       # → 400
 curl -i "$API/courses?pageSize=500"   # → 400
 ```
 
-> 🧑‍🏫 **Profesor:** el errorHandler tiene 33 líneas: quien vaya justo, que lo copie del documento y se centre en entenderlo — lo que importa es el orden de los `if` y que `errorHandler` es el último `app.use()` (Express lo reconoce como middleware de error por tener 4 parámetros: por eso `_next` está aunque no se use). El `P2002` → `409` lo provocamos en vivo en §7, con las inscripciones.
+El primero trae en `details` el campo que ha fallado.
+
+> 🧑‍🏫 **Profesor:** imports y firma se copian (📋 S3·19); los `if` los tecleas en pantalla y ellos contigo: lo que importa es el orden de los `if` y que `errorHandler` es el último `app.use()` (Express lo reconoce como middleware de error por tener 4 parámetros: por eso `_next` está aunque no se use). Quien vaya justo, que copie el bloque entero de la web y se centre en entenderlo. El `P2002` → `409` lo provocamos en vivo en §7, con las inscripciones.
 
 ---
 
 ## 7. Punto de control + inscripciones ya hechas (8 min)
 
-El punto de control, como se explica en "Cómo trabajamos hoy": si `curl -i "$API/courses?page=abc"` da `400`, sigue en tu rama y trae solo las piezas nuevas (`git checkout origin/s3-checkpoint -- checks src/app.ts src/routes src/controllers/enrollments.controller.ts src/schemas/enrollment.schema.ts`); si no, la receta (`git switch -c mi-s3-cp origin/s3-checkpoint` + `npm install` + generate + migrate). Las dos vías acaban con `npm run seed`. Trae lo que hemos escrito juntos y, además, **hecho para vosotros**:
+¿Tienes la primera mitad? Con la API arrancada, `curl -i "$API/courses?page=abc"` → **`400`**. Si es así, **sigue en tu rama** y trae solo lo nuevo (pisa tu `app.ts` y tus rutas con los mismos más las rutas de inscripción montadas):
+
+<!-- copia S3-22: traer solo lo nuevo del punto de control (terminal) -->
+
+```bash
+git fetch origin
+git checkout origin/s3-checkpoint -- checks src/app.ts src/routes src/controllers/enrollments.controller.ts src/schemas/enrollment.schema.ts
+```
+
+Si no (da `500`, la API no arranca) o vas tarde, guarda lo tuyo y pasa al punto de control con la receta:
+
+<!-- copia S3-23: receta «Cambiar de rama» al punto de control (terminal) -->
+
+```bash
+git add -A && git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
+git fetch origin
+git switch -c mi-s3-cp origin/s3-checkpoint     # mi-s3 ya existe: otro nombre
+npm install
+npx prisma generate
+npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma migrate reset y npm run seed
+```
+
+Si vienes de tu propia rama, `migrate dev` **pedirá reset**: es lo esperado (tus migraciones tienen otro timestamp que las del repo); después, `npm run seed`. **Por cualquiera de las dos vías, al final, siempre: `npm run seed`** (deja la base como la esperan los checks). Lo tuyo queda guardado en tu rama, en el commit.
+
+El punto de control trae lo que hemos escrito juntos y, además, **hecho para vosotros**:
 
 - `POST /api/v1/courses/:id/enrollments` con `{ "userId": 3 }` en el body → `201`; repetida → `409`. Reutiliza `enrollStudent` de la sesión 2.
 - `GET /api/v1/users/:id/enrollments` → `200` con las inscripciones del usuario y el título de cada curso.
@@ -654,9 +747,11 @@ listForUser: async (req: Request, res: Response) => {
 
 ## 8. Práctica: auditar el código de la IA + CRUD de `Course` (65 min)
 
-**Material:** el profesor comparte en el canal `s3-repo-servicio.ia.ts` (código "generado por IA" para el repositorio y el controlador de cursos). `checks/s3.ts` ya lo tenéis: viene en el punto de control.
+**Material:** `s3-repo-servicio.ia.ts` (código "generado por IA" para el repositorio y el controlador de cursos) está en la web: 📋 S3·25, más abajo. `checks/s3.ts` ya lo tenéis: viene en el punto de control.
 
 Antes de empezar, con la API arrancada (`npm run dev`), en otra terminal (si tu API no está en el 3000, usa la variable `API`: ver §4.5):
+
+<!-- copia S3-24: comprobación de la práctica (terminal) -->
 
 ```bash
 npx tsx checks/s3.ts
@@ -666,7 +761,47 @@ Debe salir **`8 ok, 9 fallos`**: los fallos son vuestro trabajo de hoy.
 
 **Parte A — Auditoría (10 min, por parejas) + puesta en común (5 min).** Leed `s3-repo-servicio.ia.ts` como si fuera la PR de un compañero. Hay **al menos 5 fallos**. Para cada uno, apuntad qué verá el cliente (¿qué código de estado?, ¿qué datos?). No lo ejecutéis. En la puesta en común, también: `listForUser`, ¿qué capa se salta?
 
-**Parte B — Corregir e integrar (25 min).** No copiéis el fichero: llevad lo que sirva a vuestras capas, corrigiendo los fallos, hasta tener funcionando:
+<!-- copia S3-25: código de la IA para auditar (s3-repo-servicio.ia.ts, solo para leer) -->
+
+```ts
+// ─────────────────────────────────────────────────────────────────────────
+// Generado por un asistente de IA · Sesión 3
+// Prompt: "Genera el repositorio y el servicio de courses para mi API Express
+//          con Prisma: listar paginado, obtener por id, crear, editar, borrar"
+// Tu tarea: encuentra lo que falta o está mal. Pista: hay al menos 5 cosas.
+// ─────────────────────────────────────────────────────────────────────────
+import type { Request, Response } from 'express';
+import { prisma } from '../db.js';
+
+export const coursesRepository = {
+  findMany: (page: number, pageSize: number) =>
+    prisma.course.findMany({ skip: (page - 1) * pageSize, take: pageSize }),
+  findById: (id: number) => prisma.course.findUniqueOrThrow({ where: { id } }),
+  create: (data: any) => prisma.course.create({ data }),
+  update: (id: number, data: any) => prisma.course.update({ where: { id }, data }),
+  delete: (id: number) => prisma.course.delete({ where: { id } }),
+};
+
+export const coursesController = {
+  list: async (req: Request, res: Response) => {
+    const page = Number(req.query.page) || 1;
+    const pageSize = Number(req.query.pageSize) || 10;
+    res.json(await coursesRepository.findMany(page, pageSize));
+  },
+  get: async (req: Request, res: Response) => {
+    res.json(await coursesRepository.findById(Number(req.params.id)));
+  },
+  create: async (req: Request, res: Response) => {
+    res.json(await coursesRepository.create(req.body));
+  },
+  remove: async (req: Request, res: Response) => {
+    await coursesRepository.delete(Number(req.params.id));
+    res.json({ ok: true });
+  },
+};
+```
+
+**Parte B — Corregir e integrar (25 min).** No peguéis el fichero de la IA tal cual: llevad lo que sirva a vuestras capas, corrigiendo los fallos, hasta tener funcionando:
 
 1. `GET /api/v1/courses/:id` → `200`, o `404` si no existe (no `500`); `/courses/abc` → `400`.
 2. `POST /api/v1/courses` → `201`, validado con `validateBody(createCourseSchema)`.
@@ -709,6 +844,179 @@ Seguid los comentarios `// Práctica:` del punto de control: están en el reposi
 >
 > El `8 ok` inicial engaña: tres de esos verdes son `404` que salen porque la ruta **ni existe** (`GET /courses/99999`, `PATCH /courses/99999`, el segundo `DELETE`). Úsalo: *"un test en verde no significa que el código esté bien"*. Dónde se atascan: olvidar montar la ruta en `courses.routes.ts`, devolver `200` en vez de `201`/`204`, y en el `DELETE` no comprobar antes que existe (sin `getCourse`, el `404` lo da `P2025`: funciona, pero que sepan por qué). En la parte C, `updateCourseSchema` **no** viene en el punto de control (solo el comentario con la pista): lo escriben ellos, con `UpdateCourseInput`, y además enchufan la ruta, el controlador, el servicio y el repositorio. Cuenta con ese tiempo en los 15 min y pregunta qué hacen `.omit()` y `.partial()`. Si alguien sigue rojo a las 19:10, que mire `s3-end` al cierre: no hay deberes. Cierra la auditoría con la lección de hoy: *"Este código compila y responde. Los fallos solo se ven si sabes qué código de estado debería devolver cada caso: eso es lo que habéis aprendido hoy."*
 
+<!-- solucion -->
+
+### Solución de referencia
+
+**Los fallos del código de la IA** (puesta en común de la parte A):
+
+1. `findMany` sin `orderBy` → paginación no determinista → `orderBy: { id: 'asc' }`.
+2. `pageSize` sin tope → `?pageSize=1000000` gratis → `.max(50)` en `listCoursesQuerySchema`.
+3. `findUniqueOrThrow` en `findById` → `P2025`; sin mapearlo, `500` → `findUnique` + `NotFoundError('Course')` en el service.
+4. `Number(req.params.id)` sin validar → `/courses/abc` → `NaN` → `500` → `idParamSchema.parse(req.params)`.
+5. `create(data: any)` con `req.body` directo: sin validar → `validateBody(createCourseSchema)` (anticipa el mass assignment de la sesión 5).
+6. No filtra `published` → se publican borradores → `published: true` en el `where`.
+7. `create` responde `200` y `remove`, `200 + { ok: true }` → `201` y `204` (`res.status(204).end()`).
+8. Sin capa de servicio: no hay dónde poner reglas (el ownership de la sesión 4). `listForUser` tiene el mismo problema: su query debería ir en un repositorio de inscripciones, llamado desde un service.
+
+**El CRUD completo** (es `s3-end`, = `s4-start`). `updateCourse` y `deleteCourse` llaman antes a `getCourse`, que da el `404`; el repositorio usa `findUnique` y recibe los tipos de los schemas.
+
+<!-- copia S3-26: course.schema.ts completo (con updateCourseSchema) -->
+
+```ts
+// src/schemas/course.schema.ts
+import { z } from 'zod';
+
+export const createCourseSchema = z.object({
+  title: z.string().min(3).max(120),
+  description: z.string().max(2000).optional(),
+  price: z.number().positive(),
+  level: z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED']).optional(),
+  published: z.boolean().optional(),
+  maxSeats: z.number().int().positive().optional(),
+  categoryId: z.number().int().positive().optional(),
+  // ⚠ Provisional: hasta la sesión 4 no sabemos quién hace la petición.
+  // En la sesión 4 sale del body y se toma de req.user (y en la 5 vemos por qué).
+  instructorId: z.number().int().positive(),
+});
+
+export const updateCourseSchema = createCourseSchema.omit({ instructorId: true }).partial();
+
+export const listCoursesQuerySchema = z.object({
+  page: z.coerce.number().int().positive().default(1),
+  pageSize: z.coerce.number().int().positive().max(50).default(10),
+  categoryId: z.coerce.number().int().positive().optional(),
+});
+
+export const idParamSchema = z.object({ id: z.coerce.number().int().positive() });
+
+export type CreateCourseInput = z.infer<typeof createCourseSchema>;
+export type UpdateCourseInput = z.infer<typeof updateCourseSchema>;
+export type ListCoursesQuery = z.infer<typeof listCoursesQuerySchema>;
+```
+
+<!-- copia S3-27: courses.repository.ts completo -->
+
+```ts
+// src/repositories/courses.repository.ts
+import { prisma } from '../db.js';
+import type { CreateCourseInput, UpdateCourseInput } from '../schemas/course.schema.js';
+
+export const coursesRepository = {
+  findMany: (params: { skip: number; take: number; categoryId?: number }) =>
+    prisma.course.findMany({
+      where: { categoryId: params.categoryId, published: true },
+      skip: params.skip,
+      take: params.take,
+      orderBy: { id: 'asc' }, // sin orden explícito, la paginación no es determinista
+      include: { category: true },
+    }),
+
+  findById: (id: number) => prisma.course.findUnique({ where: { id } }),
+
+  create: (data: CreateCourseInput) => prisma.course.create({ data }),
+
+  update: (id: number, data: UpdateCourseInput) => prisma.course.update({ where: { id }, data }),
+
+  delete: (id: number) => prisma.course.delete({ where: { id } }),
+};
+```
+
+<!-- copia S3-28: courses.service.ts completo -->
+
+```ts
+// src/services/courses.service.ts
+import { NotFoundError } from '../errors/app-error.js';
+import { coursesRepository } from '../repositories/courses.repository.js';
+import type { CreateCourseInput, ListCoursesQuery, UpdateCourseInput } from '../schemas/course.schema.js';
+
+export const coursesService = {
+  listCourses: ({ page, pageSize, categoryId }: ListCoursesQuery) =>
+    coursesRepository.findMany({ skip: (page - 1) * pageSize, take: pageSize, categoryId }),
+
+  getCourse: async (id: number) => {
+    const course = await coursesRepository.findById(id);
+    if (!course) throw new NotFoundError('Course');
+    return course;
+  },
+
+  createCourse: (data: CreateCourseInput) => coursesRepository.create(data),
+
+  updateCourse: async (id: number, data: UpdateCourseInput) => {
+    await coursesService.getCourse(id); // 404 si no existe
+    return coursesRepository.update(id, data);
+  },
+
+  deleteCourse: async (id: number) => {
+    await coursesService.getCourse(id);
+    await coursesRepository.delete(id);
+  },
+};
+```
+
+<!-- copia S3-29: courses.controller.ts completo -->
+
+```ts
+// src/controllers/courses.controller.ts
+import type { Request, Response } from 'express';
+import { coursesService } from '../services/courses.service.js';
+import { idParamSchema, listCoursesQuerySchema } from '../schemas/course.schema.js';
+
+// Express 5: si un handler async lanza (o su promesa se rechaza), el error
+// llega solo al errorHandler. No hace falta try/catch ni asyncHandler.
+export const coursesController = {
+  list: async (req: Request, res: Response) => {
+    const query = listCoursesQuerySchema.parse(req.query); // ZodError → 400
+    res.status(200).json(await coursesService.listCourses(query));
+  },
+
+  get: async (req: Request, res: Response) => {
+    const { id } = idParamSchema.parse(req.params);
+    res.status(200).json(await coursesService.getCourse(id));
+  },
+
+  create: async (req: Request, res: Response) => {
+    res.status(201).json(await coursesService.createCourse(req.body));
+  },
+
+  update: async (req: Request, res: Response) => {
+    const { id } = idParamSchema.parse(req.params);
+    res.status(200).json(await coursesService.updateCourse(id, req.body));
+  },
+
+  remove: async (req: Request, res: Response) => {
+    const { id } = idParamSchema.parse(req.params);
+    await coursesService.deleteCourse(id);
+    res.status(204).end();
+  },
+};
+```
+
+<!-- copia S3-30: courses.routes.ts completo -->
+
+```ts
+// src/routes/courses.routes.ts
+import { Router } from 'express';
+import { coursesController } from '../controllers/courses.controller.js';
+import { enrollmentsController } from '../controllers/enrollments.controller.js';
+import { validateBody } from '../middlewares/validate.js';
+import { createCourseSchema, updateCourseSchema } from '../schemas/course.schema.js';
+import { createEnrollmentSchema } from '../schemas/enrollment.schema.js';
+
+export const coursesRouter = Router();
+
+coursesRouter.get('/', coursesController.list);
+coursesRouter.get('/:id', coursesController.get);
+coursesRouter.post('/', validateBody(createCourseSchema), coursesController.create);
+coursesRouter.patch('/:id', validateBody(updateCourseSchema), coursesController.update);
+coursesRouter.delete('/:id', coursesController.remove);
+
+coursesRouter.post('/:id/enrollments', validateBody(createEnrollmentSchema), enrollmentsController.create);
+```
+
+<!-- /solucion -->
+
+
 ---
 
 ## 9. Cierre y adelanto de la sesión 4 (12 min)
@@ -729,12 +1037,17 @@ Resumen pedido a los alumnos:
 
 ---
 
+<!-- alumno:fuera -->
+
 ## Checklist de materiales para el profesor (antes de la sesión)
 
 - [ ] Hablar con el profesor del bloque Node + Express (11–17 nov): qué se vio de REST, versión de Express, `app.ts`/`server.ts`. Ajustar §2 y §4
 - [ ] Confirmar que el remoto de los alumnos tiene `s3-start`, `s3-checkpoint` y `s3-end` (la receta usa `origin/…`)
 - [ ] `academia-api` en `s3-start` en tu máquina; `s3-checkpoint` y `s3-end` a mano
 - [ ] `npx tsx checks/s3.ts` contra `s3-checkpoint` → `8 ok, 9 fallos`; contra `s3-end` → `17 ok, 0 fallos`
-- [ ] `s3-repo-servicio.ia.ts` preparado para compartir en el canal (no está en ninguna rama)
+- [ ] `s3-repo-servicio.ia.ts`: ya está en la web (📋 S3·25, §8; no está en ninguna rama). Nada que compartir en el canal
 - [ ] Inscripción repetida preparada para demostrar el `409` en vivo (§7): `userId: 1` y un id de curso de `GET /courses`
-- [ ] Enunciado de la práctica (§8, con la tabla de firmas) copiable en el canal de la clase
+- [ ] Enunciado de la práctica (§8, con la tabla de firmas): en la web, Sesión 3 → Documento
+- [ ] Al terminar la clase: `npm run publicar s3` en `web/` (publica la solución de referencia de §8)
+
+<!-- /alumno:fuera -->

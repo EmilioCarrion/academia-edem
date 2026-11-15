@@ -1,0 +1,5 @@
+node_modules/
+dist/
+.astro/
+# generado desde materiales/ por scripts/generar.mjs
+src/content/docs/

@@ -5,13 +5,17 @@
 **Stack:** Node.js ≥ 24, TypeScript, Prisma 7, PostgreSQL, Docker
 **Continúa de:** [Sesión 1 — Fundamentos de ORMs + Prisma](./sesion-01-fundamentos-orm-prisma.md)
 
-> Convención: contenido normal = lo que ve el alumno. Bloques `🧑‍🏫 Profesor` = notas solo para ti (timing, qué remarcar, errores típicos, preguntas para lanzar).
+<!-- alumno:fuera -->
+
+> Convención: contenido normal = lo que ve el alumno. Bloques `🧑‍🏫 Profesor` = notas solo para ti (timing, qué remarcar, errores típicos, preguntas para lanzar). En la web del curso (Sesión 2 → Chuleta) están los bloques marcados `📋 S2·NN`, en el orden de las slides; lo que no lleva ID se teclea a mano.
 
 > **Carga de la sesión**
 > - **Conceptos núcleo (5):** N:M explícita con `Enrollment` · `include` / `select` / `_count` · paginación offset vs cursor · transacciones: todo o nada, aislamiento y `Serializable` + reintento · el N+1 medido.
 > - **Manos en el teclado:** 110 de 240 min (**46 %**; 51 % sin contar descansos).
 > - **Práctica final:** 30 min, medir y arreglar el N+1 del código de IA.
 > - **Tarea para casa:** ninguna. La sesión 3 es mañana.
+
+<!-- /alumno:fuera -->
 
 ---
 
@@ -38,6 +42,8 @@ El repo trae dos ramas de rescate para hoy:
 
 **Cambiar de rama** (la misma receta en todas las sesiones):
 
+<!-- copia S2-01: receta «Cambiar de rama» a s2-start (terminal) -->
+
 ```bash
 git add -A && git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
 git fetch origin
@@ -51,11 +57,15 @@ Si vienes de tu propia rama, `migrate dev` **pedirá reset**: es lo esperado (tu
 
 Windows: todo en Git Bash (no PowerShell).
 
+**Bloques para copiar:** web del curso → Sesión 2 → Chuleta. Cada bloque lleva un ID (📋 S2·05) que verás en la slide; lo que no lleva ID (el schema de `Enrollment`, las queries que enseñan la idea) se teclea a mano.
+
 En un clon las ramas del curso solo existen como remotas: por eso `origin/` (sin él, git responde `'s2-start' is not a commit`). Traer un solo fichero: `git checkout origin/s2-checkpoint -- ruta/del/fichero`. Para el checkpoint, en §8 tienes el bloque exacto.
 
 > 🧑‍🏫 **Profesor:** la distribución del repo (GitHub o zip en el campus) está pendiente de cerrar; sea cual sea, las ramas `s2-start` y `s2-checkpoint` tienen que estar dentro. **Plan B** (alumnos sin Docker, con `npx prisma dev`): la carrera del aforo es una demo solo en tu proyector (con PGlite no se reproduce: serializa las conexiones, la versión ingenua no sobrevende y la `Serializable` falla con `25001`), así que no les afecta.
 
 ---
+
+<!-- alumno:fuera -->
 
 ## Timing de la sesión (240 min)
 
@@ -63,7 +73,7 @@ En un clon las ramas del curso solo existen como remotas: por eso `origin/` (sin
 |---|---|---|---|
 | 15:30–15:40 | 10 min | Repaso sesión 1 y punto de partida (`s2-start`) | Preguntas a clase |
 | 15:40–15:55 | 15 min | Relaciones: cuándo una N:M necesita modelo propio | Exposición + pregunta |
-| 15:55–16:30 | 35 min | Code-along: `Category`, `Enrollment`, migración (tecleados) y seed idempotente (pegado del canal) | **Manos en el teclado** |
+| 15:55–16:30 | 35 min | Code-along: `Category`, `Enrollment`, migración (tecleados) y seed idempotente (copiado de la web) | **Manos en el teclado** |
 | 16:30–16:45 | 15 min | ☕ Descanso | |
 | 16:45–17:00 | 15 min | Queries con relaciones: `include`, `select`, `_count` | Exposición |
 | 17:00–17:20 | 20 min | Tu turno: `queries.ts` y el `P2002` | **Manos en el teclado** |
@@ -82,7 +92,11 @@ Manos en el teclado: 35 + 20 + 15 + 10 + 30 = **110 min = 46 %** de la sesión (
 
 ---
 
+<!-- /alumno:fuera -->
+
 ## 1. Repaso sesión 1 y punto de partida (10 min)
+
+Lo explicáis vosotros, en voz alta: *¿qué es un ORM?* y *¿qué hace `prisma migrate dev`… y qué ya no hace en Prisma 7?* Si no tienes el proyecto funcionando, la receta «Cambiar de rama» (📋 S2·01) **ahora**, no a mitad de sesión.
 
 > 🧑‍🏫 **Profesor:** no lo hagas tú — pide a 2-3 personas al azar que expliquen en voz alta: *"¿qué es un ORM?"* y *"¿qué hace `prisma migrate dev`… y qué ya no hace en Prisma 7?"* (respuesta: ya no ejecuta `prisma generate`). Es la forma más rápida de detectar si alguien se quedó atrás el lunes. Quien no tenga el proyecto funcionando: `s2-start` y los comandos de arriba, **ahora**, no a mitad de sesión.
 
@@ -108,13 +122,15 @@ Respuesta esperada: en cuanto queremos guardar algo sobre *la inscripción en s�
 
 ## 3. Code-along: `Category`, `Enrollment`, migración y seed (35 min)
 
-El schema (§3.1–§3.2) lo escribís vosotros a la vez que yo, en vuestra rama. El seed (§3.4) no se teclea: lo pego en el canal de la clase, lo copiáis entero en `src/seed-manual.ts` y lo leemos juntos.
+Lo que enseña la idea se teclea a mano a la vez que yo: el modelo `Enrollment` (§3.2) y los lados inversos. Lo que es patrón ya visto o andamiaje se copia de la web: `Category` → `Course` (📋 S2·02), el enum (📋 S2·03), los comandos y el seed entero (📋 S2·05), que copiáis en `src/seed-manual.ts` y leemos juntos.
 
-> 🧑‍🏫 **Profesor:** el seed son ~50 líneas; teclearlas desde la proyección lleva 35–45 min y se come el descanso. Al llegar a §3.4 (slide "seed 1/4"), pega en el canal `src/seed-manual.ts` de `origin/s2-checkpoint` (mismo código que el bloque de §3.4) y recorre las cuatro slides explicándolo mientras lo leen en su editor. Los 35 min del bloque se mantienen.
+> 🧑‍🏫 **Profesor:** el seed son ~50 líneas; teclearlas desde la proyección lleva 35–45 min y se come el descanso. Al llegar a §3.4 (slide "seed 1/4"), que copien 📋 S2·05 de la web (mismo código que `src/seed-manual.ts` de `origin/s2-checkpoint`) sustituyendo entero el de la S1, y recorre las cuatro slides explicándolo mientras lo leen en su editor. Code-along = copian + leemos juntos + teclean las líneas ✍️ (aquí, `Enrollment` y los lados inversos). Los 35 min del bloque se mantienen.
 
 ### 3.1 `Category` → `Course` (1:N)
 
-En la sesión 1 `Category` existía suelta; ahora la conectamos:
+En la sesión 1 `Category` existía suelta; ahora la conectamos. Es el mismo patrón que `instructor` de la sesión 1: se copia.
+
+<!-- copia S2-02: Category → Course (prisma/schema.prisma) -->
 
 ```prisma
 model Course {
@@ -137,6 +153,8 @@ model Category {
 
 ### 3.2 `Enrollment` (N:M explícita)
 
+✍️ **A mano:** el modelo `Enrollment`, con sus dos FK y el `@@unique`. Va en `prisma/schema.prisma`:
+
 ```prisma
 model Enrollment {
   id         Int              @id @default(autoincrement())
@@ -151,7 +169,13 @@ model Enrollment {
 
   @@unique([userId, courseId])
 }
+```
 
+El enum de estados se copia:
+
+<!-- copia S2-03: enum EnrollmentStatus (prisma/schema.prisma) -->
+
+```prisma
 enum EnrollmentStatus {
   ACTIVE
   COMPLETED
@@ -159,7 +183,7 @@ enum EnrollmentStatus {
 }
 ```
 
-Y en `User` y `Course` el lado inverso, más el aforo:
+✍️ **A mano:** en `User` y `Course`, el lado inverso, más el aforo:
 
 ```prisma
 model User {
@@ -183,6 +207,8 @@ model Course {
 > 🧑‍🏫 **Profesor:** pregunta *"¿por qué `@@unique` y no comprobarlo en el código antes de crear la fila?"* → gancho para **condición de carrera**: si dos requests llegan casi a la vez, ambos pasan la comprobación antes de que ninguno haya insertado. La constraint en DB es la única garantía real. Deja la pregunta abierta: en §6 veremos que con el aforo pasa exactamente esto, y ahí no hay constraint que nos salve.
 
 ### 3.3 Migrar… y generar
+
+<!-- copia S2-04: migrar y generar el cliente (terminal) -->
 
 ```bash
 npx prisma migrate dev --name add_enrollments
@@ -212,10 +238,12 @@ Tres cosas que leer en voz alta:
 
 ### 3.4 El seed, ahora idempotente
 
-`src/seed-manual.ts` se puede ejecutar tantas veces como quieras: usuarios y categorías con `upsert` (si existe no lo toca, si no lo crea), y los cursos de Marta se resetean (primero sus inscripciones, por el `RESTRICT`). **Cópialo del canal** (lo pega el profesor) y **sustituye entero** el de la sesión 1; es este:
+`src/seed-manual.ts` se puede ejecutar tantas veces como quieras: usuarios y categorías con `upsert` (si existe no lo toca, si no lo crea), y los cursos de Marta se resetean (primero sus inscripciones, por el `RESTRICT`). **Copia 📋 S2·05 de la web** y **sustituye entero** el de la sesión 1; es este:
+
+<!-- copia S2-05: src/seed-manual.ts completo (sustituye el de la S1) -->
 
 ```ts
-// src/seed-manual.ts — pega el del canal: sustituye entero el de la S1
+// src/seed-manual.ts — sustituye entero el de la S1
 import { prisma } from './db.js';
 
 const PLACEHOLDER = 'hashed-password-placeholder'; // sesión 4: Argon2id
@@ -278,6 +306,8 @@ Tres detalles de TypeScript y de Prisma:
 - `Promise.all` lanza todas las promesas a la vez y devuelve los resultados **en el mismo orden**: `students[0]` es Luis. `[backend, databases]` desestructura el array de dos categorías.
 - En la sesión 1 los cursos se creaban con `createMany`, que solo devuelve `{ count }`. Aquí hace falta el `id` de cada curso para las inscripciones, así que se usa `create` uno a uno. Y cada curso lleva su `categoryId`: sin él, el filtro por `Backend` de §4.4 devuelve `[]`.
 
+<!-- copia S2-06: el seed dos veces (terminal) -->
+
 ```bash
 npm run seed   # Seed OK: 3 cursos, 3 inscripciones
 npm run seed   # Seed OK: 3 cursos, 3 inscripciones (otra vez, sin errores)
@@ -285,7 +315,7 @@ npm run seed   # Seed OK: 3 cursos, 3 inscripciones (otra vez, sin errores)
 
 `npm run seed` = `tsx src/seed-manual.ts`, el script que creaste en la sesión 1. Las cifras cuentan con que tu seed de la sesión 1 usó a la instructora `marta@academia.dev` (como pedía la práctica): este seed solo resetea los cursos de Marta.
 
-> 🧑‍🏫 **Profesor:** que lo ejecuten dos veces seguidas: el criterio "el seed corre dos veces" es el mismo de la sesión 1. Pregunta *"¿qué pasa si quitamos el primer `deleteMany`?"* → el borrado de cursos falla por la FK `RESTRICT` (`P2003`). La demo del `@@unique` la hacen ellos en §4, donde sale de forma natural. Versión completa también en `origin/s2-checkpoint:src/seed-manual.ts` por si alguien se pierde. Si a alguien le salen más de 3 cursos, su seed de la S1 no usó a Marta: esos cursos no los resetea este seed; que los borre en Prisma Studio y repita.
+> 🧑‍🏫 **Profesor:** que lo ejecuten dos veces seguidas: el criterio "el seed corre dos veces" es el mismo de la sesión 1. Pregunta *"¿qué pasa si quitamos el primer `deleteMany`?"* → el borrado de cursos falla por la FK `RESTRICT` (`P2003`). La demo del `@@unique` la hacen ellos en §4, donde sale de forma natural. Es el bloque 📋 S2·05 de la web (versión equivalente en `origin/s2-checkpoint:src/seed-manual.ts`). Si a alguien le salen más de 3 cursos, su seed de la S1 no usó a Marta: esos cursos no los resetea este seed; que los borre en Prisma Studio y repita.
 
 ---
 
@@ -295,25 +325,36 @@ Todo en `src/playground/queries.ts` (`npx tsx src/playground/queries.ts`). Todas
 
 ### 4.1 `include` — traer relaciones completas
 
+El esqueleto del fichero se copia:
+
+<!-- copia S2-07: esqueleto de src/playground/queries.ts -->
+
 ```ts
-// src/playground/queries.ts (todo lo de esta sección va dentro de main)
+// src/playground/queries.ts
 import { prisma } from '../db.js';
 
 async function main() {
-  const withEnrollments = await prisma.course.findFirst({
-    include: { enrollments: { include: { user: true } } },
-  });
-  console.log('include →', withEnrollments?.title,
-    withEnrollments?.enrollments.map((e) => e.user.name));
-  // ...las siguientes queries, aquí
+  // ✍️ a mano: las queries de esta sección, aquí dentro
 }
 
 main().finally(() => prisma.$disconnect());
 ```
 
+✍️ **A mano**, dentro de `main()`:
+
+```ts
+const withEnrollments = await prisma.course.findFirst({
+  include: { enrollments: { include: { user: true } } },
+});
+console.log('include →', withEnrollments?.title,
+  withEnrollments?.enrollments.map((e) => e.user.name));
+```
+
 Salida: `include → TypeScript desde cero [ 'Luis', 'Sara' ]`.
 
 ### 4.2 `select` — traer solo lo necesario
+
+✍️ **A mano** (y lo mismo en §4.3 y §4.4: son las queries que enseñan la idea):
 
 ```ts
 const titles = await prisma.course.findMany({
@@ -382,6 +423,10 @@ En `src/playground/queries.ts`:
 
 ### 5.1 Offset-based (`skip` / `take`)
 
+Se copia (la idea se ve sin teclearla); va dentro de `main()` de `queries.ts`:
+
+<!-- copia S2-08: paginación offset (dentro de main en queries.ts) -->
+
 ```ts
 const page = 1, pageSize = 2;
 const offsetPage = await prisma.course.findMany({
@@ -395,7 +440,7 @@ El segundo criterio (`id`) es el **desempate**: el seed crea varios cursos casi 
 
 ### 5.2 Cursor-based (`cursor` / `take`)
 
-La primera página va **sin cursor**; las siguientes, desde el último id visto:
+La primera página va **sin cursor**; las siguientes, desde el último id visto. ✍️ **A mano:**
 
 ```ts
 const first = await prisma.course.findMany({ take: 2, orderBy: { id: 'asc' } });
@@ -464,16 +509,16 @@ await prisma.$transaction(async (tx) => {
 
 ### 6.2 Tu turno: todo o nada (10 min)
 
-Añade esto al final de `main()` en `src/playground/queries.ts` (usa el `prisma` que ya importa el fichero; no hay imports nuevos):
+Copia el andamiaje al final de `main()` en `src/playground/queries.ts` (usa el `prisma` que ya importa el fichero; no hay imports nuevos):
+
+<!-- copia S2-09: andamiaje del todo o nada (al final de main en queries.ts) -->
 
 ```ts
 // añade al final de main() en src/playground/queries.ts
 const fail = true; // paso 2: cámbialo a false
 try {
   await prisma.$transaction(async (tx) => {
-    await tx.category.create({ data: { name: 'Frontend' } });
-    await tx.category.create({ data: { name: 'DevOps' } });
-    if (fail) throw new Error('falla a mitad');
+    // ✍️ a mano: dos tx.category.create y el throw
   });
 } catch (err) {
   console.log('tx →', (err as Error).message);
@@ -481,6 +526,14 @@ try {
 const names = ['Frontend', 'DevOps'];
 console.log('guardadas →', await prisma.category.count({ where: { name: { in: names } } }));
 await prisma.category.deleteMany({ where: { name: { in: names } } }); // deja la base como estaba
+```
+
+✍️ **A mano**, dentro del callback, en el sitio del comentario:
+
+```ts
+await tx.category.create({ data: { name: 'Frontend' } });
+await tx.category.create({ data: { name: 'DevOps' } });
+if (fail) throw new Error('falla a mitad');
 ```
 
 1. Ejecuta `npx tsx src/playground/queries.ts` con `fail = true`.
@@ -502,12 +555,19 @@ guardadas → 2           ← con fail = false
 
 ### 6.3 El aforo de la IA, en papel (15 min, en parejas)
 
-El profesor comparte `s2-listado-y-aforo.ia.ts` en el canal; cada alumno lo guarda como `src/playground/s2-listado-y-aforo.ia.ts`. Es código "generado por un asistente de IA":
+Copia 📋 S2·10 de la web y guárdalo como `src/playground/s2-listado-y-aforo.ia.ts`. Es código "generado por un asistente de IA":
+
+<!-- copia S2-10: src/playground/s2-listado-y-aforo.ia.ts (código de IA) -->
 
 ```ts
-// src/playground/s2-listado-y-aforo.ia.ts
+// ─────────────────────────────────────────────────────────────────────────
+// Generado por un asistente de IA · Sesión 2
 // Prompt 1: "Lista los estudiantes con cuántas inscripciones tiene cada uno"
 // Prompt 2: "Función para inscribir a un alumno respetando el aforo maxSeats"
+// Tu tarea: (1) activa log de queries y cuenta cuántas lanza listStudents.
+//           (2) lee enrollStudent: ¿qué pasa si dos alumnos se inscriben a la vez?
+//               (lo comprobaréis con la demo src/playground/race.ts).
+// ─────────────────────────────────────────────────────────────────────────
 import { prisma } from '../db.js';
 
 export async function listStudents() {
@@ -542,6 +602,8 @@ Compila, funciona con un usuario y parece razonable. `enrollStudent` la analizam
 
 Y después: ¿qué más falla en `enrollStudent`?
 
+<!-- solucion -->
+
 **Puesta en común.** La línea de tiempo que debe salir:
 
 | | Alumno A | Alumno B |
@@ -554,6 +616,8 @@ Las dos leen antes de que ninguna inserte. Además:
 
 - `count({ where: { courseId } })` cuenta también las `CANCELLED`: una baja nunca libera plaza.
 - `new Error('Course full')` genérico → en la API de la sesión 3 sería un 500, no un 409.
+
+<!-- /solucion -->
 
 **¿Y si lo meto en `$transaction`? No basta.** La transacción da **atomicidad** (todo o nada), y aquí nada falla: las dos inserciones terminan bien. Lo que falta es **aislamiento**: *qué ve una transacción de lo que hace otra que aún no ha terminado*. Con el nivel por defecto de Postgres (READ COMMITTED), A no ve el alta de B hasta que B termina: las dos leen 0, aunque cada una vaya en su propia transacción. Y `@@unique` tampoco ayuda: son dos alumnos distintos.
 
@@ -605,7 +669,9 @@ El servicio completo (con `enrollStudentNaive`, `isSerializationFailure` y `src/
 
 ## 7. N+1: contar queries (10 min)
 
-Volvemos a `listStudents`. Para saber cuántas queries lanza no hay que adivinar: se cuentan, con el logging por eventos de Prisma. Es lo que hace `src/playground/n-plus-one.ts` (está en el checkpoint, solo con la versión N+1: `❌ N+1 (query por alumno): 4 queries`). En la práctica lo montas tú:
+Volvemos a `listStudents`. Para saber cuántas queries lanza no hay que adivinar: se cuentan, con el logging por eventos de Prisma. Es lo que hace `src/playground/n-plus-one.ts` (está en el checkpoint, solo con la versión N+1: `❌ N+1 (query por alumno): 4 queries`). En la práctica lo montas tú; el cliente que cuenta es instrumentación, se copia:
+
+<!-- copia S2-11: cliente que cuenta queries (inicio de src/playground/list-students.ts) -->
 
 ```ts
 // src/playground/list-students.ts
@@ -636,12 +702,16 @@ Desde `src/playground` el cliente generado está dos niveles arriba (`../../gene
 
 **¿Vas al día? Sigue en tu rama** y trae solo los ficheros que no has escrito tú (no toca tu `queries.ts` ni tu seed). `n-plus-one.ts` es la ayuda de esta práctica; el servicio de inscripciones y `src/errors.ts` los usa la sesión 3; `race.ts` es la demo del proyector, por si quieres repetirla en casa:
 
+<!-- copia S2-12: traer del checkpoint solo los ficheros que no has escrito (terminal) -->
+
 ```bash
 git fetch origin
 git checkout origin/s2-checkpoint -- src/services src/errors.ts src/playground/race.ts src/playground/n-plus-one.ts
 ```
 
 **¿Vas tarde?** La receta "Cambiar de rama" con `origin/s2-checkpoint` (la rama se llama `mi-s2-cp` porque `mi-s2` puede existir ya):
+
+<!-- copia S2-13: receta «Cambiar de rama» a s2-checkpoint (terminal) -->
 
 ```bash
 git add -A && git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
@@ -660,7 +730,9 @@ Si vienes de tu propia rama, `migrate dev` **pedirá reset**: es lo esperado (tu
 
 Sobre tu rama, con el seed de hoy cargado.
 
-1. Crea `src/playground/list-students.ts` con el cliente que cuenta queries de §7 y esta función para medir:
+1. Crea `src/playground/list-students.ts` con el cliente que cuenta queries de §7 (📋 S2·11) y, debajo, esta función para medir (📋 S2·14):
+
+<!-- copia S2-14: measure y main (sigue en src/playground/list-students.ts) -->
 
    ```ts
    // sigue en src/playground/list-students.ts
@@ -678,8 +750,8 @@ Sobre tu rama, con el seed de hoy cargado.
 
    Ejecuta con `npx tsx src/playground/list-students.ts`.
 
-2. Copia dentro `listStudents` de la IA (el bloque de §6.3 o el canal; si pasaste a `mi-s2-cp`, el fichero `s2-listado-y-aforo.ia.ts` se quedó en tu rama `mi-s2`), usando **este** `prisma`, y mídela.
-3. Escribe una versión con `include` que devuelva lo mismo (`{ name, enrollments }`) y mídela.
+2. Copia dentro `listStudents` de la IA (de 📋 S2·10 en la web; si pasaste a `mi-s2-cp`, el fichero `s2-listado-y-aforo.ia.ts` se quedó en tu rama `mi-s2`), usando **este** `prisma`, y mídela.
+3. ✍️ **A mano** (es la práctica): una versión con `include` que devuelva lo mismo (`{ name, enrollments }`); mídela.
 4. Escribe una versión con `_count` que devuelva lo mismo y mídela.
 5. Extra: crea un cuarto alumno (con Prisma Studio o un `upsert`), vuelve a medir las tres y **bórralo al terminar**: el seed solo resetea los cursos de Marta, así que el alumno extra sobrevive a `npm run seed` y desde ahí todo daría 5/2/1.
 
@@ -687,7 +759,7 @@ Pista: si los arrays salen en distinto orden, ¿qué le falta a `findMany`? ¿At
 
 **Criterio de "hecho":** `npx tsx src/playground/list-students.ts` imprime **4 → 2 → 1** queries, y las tres versiones devuelven el mismo array. En el extra, la de la IA pasa a 5 y las tuyas no se mueven.
 
-> 🧑‍🏫 **Profesor:** circula por la sala. Bloqueos típicos: (a) medir con el `prisma` de `db.js` → siempre 0 queries; (b) imports sin `.js` → `ERR_MODULE_NOT_FOUND`; (c) olvidar `npx prisma generate` tras la migración (`prisma.enrollment` "no existe"); (d) la versión con `include` devuelve el array de inscripciones en vez del número — no "devuelve lo mismo"; (e) sin `orderBy`, cada versión puede devolver los alumnos en otro orden (la de `_count` suele salir distinta) y "el mismo array" falla: `orderBy: { id: 'asc' }` en las tres. Si alguien se atasca montando el contador, `n-plus-one.ts` del checkpoint tiene el cliente (solo con la versión N+1; su `measure` no imprime el resultado, que usen el del enunciado). Quien pasó a `mi-s2-cp` ya no tiene el fichero de la IA en el árbol: que copie `listStudents` de la slide o del canal. Su trabajo es medir *la función de la IA* y reescribirla.
+> 🧑‍🏫 **Profesor:** circula por la sala. Bloqueos típicos: (a) medir con el `prisma` de `db.js` → siempre 0 queries; (b) imports sin `.js` → `ERR_MODULE_NOT_FOUND`; (c) olvidar `npx prisma generate` tras la migración (`prisma.enrollment` "no existe"); (d) la versión con `include` devuelve el array de inscripciones en vez del número — no "devuelve lo mismo"; (e) sin `orderBy`, cada versión puede devolver los alumnos en otro orden (la de `_count` suele salir distinta) y "el mismo array" falla: `orderBy: { id: 'asc' }` en las tres. Si alguien se atasca montando el contador, `n-plus-one.ts` del checkpoint tiene el cliente (solo con la versión N+1; su `measure` no imprime el resultado, que usen el del enunciado). Quien pasó a `mi-s2-cp` ya no tiene el fichero de la IA en el árbol: que copie `listStudents` de 📋 S2·10 en la web. Su trabajo es medir *la función de la IA* y reescribirla.
 
 ---
 
@@ -695,9 +767,33 @@ Pista: si los arrays salen en distinto orden, ¿qué le falta a `findMany`? ¿At
 
 ### 9.1 La solución (4 → 2 → 1)
 
+<!-- solucion -->
+
 La solución completa está en `origin/s2-end` (= `s3-start`): `src/playground/list-students.ts`. Las tres versiones llevan `orderBy: { id: 'asc' }`, también la de la IA: sin orden, PostgreSQL no garantiza en qué orden devuelve las filas, y la versión con `_count` (otra query, con otro plan) devolvía los alumnos en otro orden. Así el criterio "las tres devuelven el mismo array" fallaba aunque los números estuvieran bien.
 
+<!-- copia S2-15: src/playground/list-students.ts completo (solución, de s2-end) -->
+
 ```ts
+// Solución de la práctica S2: medir y arreglar el N+1 de listStudents.
+// Ejecutar: npx tsx src/playground/list-students.ts   → 4 → 2 → 1 queries
+import 'dotenv/config';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '../../generated/prisma/client.js';
+
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  log: [{ emit: 'event', level: 'query' }],
+});
+
+let queries = 0;
+prisma.$on('query', () => { queries++; });
+
+async function measure(label: string, fn: () => Promise<unknown>) {
+  queries = 0;
+  const result = await fn();
+  console.log(`${label}: ${queries} queries`, JSON.stringify(result));
+}
+
 // ❌ La de la IA: 1 query + 1 por alumno
 async function listStudents() {
   const students = await prisma.user.findMany({ where: { role: 'STUDENT' }, orderBy: { id: 'asc' } });
@@ -748,9 +844,11 @@ _count: 1 queries [{"name":"Luis","enrollments":1},{"name":"Sara","enrollments":
 
 Con los 3 alumnos del seed: 1 + 3 = 4. Con 1.000 alumnos serían 1.001. Lo que escala con N es el bucle, no el número exacto.
 
+<!-- /solucion -->
+
 **La lección del código de IA de hoy:** las dos funciones compilaban y daban el resultado correcto con tres alumnos y un usuario a la vez. Sus fallos solo aparecen al crecer: con más filas (N+1) o con más usuarios simultáneos (aforo). "Funciona en mi máquina" no es una prueba: **mídelo** — cuenta las queries, lanza las peticiones a la vez.
 
-### 9.2 Resumen pedido a los alumnos (no lo digas tú)
+### 9.2 Resumen (lo contáis vosotros)
 
 - Cuándo una relación N:M necesita modelo explícito.
 - Diferencia entre `include` y `select`, y cuántas queries lanza `include`.
@@ -763,12 +861,15 @@ Exponemos todo esto como una **API REST** con Express — endpoints, capas (cont
 
 ---
 
+<!-- alumno:fuera -->
+
 ## Checklist de materiales para el profesor (antes de la sesión)
 
 - [ ] Repo `academia-api` distribuido (GitHub o zip en el campus) con las ramas `s2-start`, `s2-checkpoint`, `s2-end` y `s3-start` (`s2-end` = `s3-start` trae la solución `src/playground/list-students.ts`; el checkpoint no)
 - [ ] Comprobada en un clon limpio la receta "Cambiar de rama" con `origin/s2-start` y `origin/s2-checkpoint`, y `npm run seed` dos veces (idempotente: `Seed OK: 3 cursos, 3 inscripciones`)
 - [ ] En tu máquina, con el código de `s2-checkpoint`: `npx tsx src/playground/race.ts` probado (`latencyMs: 100`; 2 inscritos / 1 plaza → Curso completo, 1/1), con captura de respaldo (es demo solo del proyector)
 - [ ] `npx tsx src/playground/n-plus-one.ts` del checkpoint probado (`❌ N+1 (query por alumno): 4 queries`) y `list-students.ts` de `s2-end` (4 / 2 / 1, mismo array)
-- [ ] `src/seed-manual.ts` de `origin/s2-checkpoint` listo para pegar en el canal (§3.4)
-- [ ] `ia-review/s2-listado-y-aforo.ia.ts` listo para pegar en el canal
-- [ ] Enunciado de la práctica (sección 8) copiable en el canal de la clase
+- [ ] Web del curso publicada con la Sesión 2 (chuleta con los bloques 📋 S2·01–S2·14: el seed es S2·05 y el código de IA S2·10); la solución S2·15 se publica al terminar la clase
+- [ ] Enunciado de la práctica (sección 8): está en la web (Sesión 2 → Documento, §8)
+
+<!-- /alumno:fuera -->

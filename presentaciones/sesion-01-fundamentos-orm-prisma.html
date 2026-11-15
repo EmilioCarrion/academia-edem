@@ -174,16 +174,16 @@ WHERE "published" = true;</code></pre>
       </section>
 
       <section>
-        <span class="badge badge-practica">Manos al teclado · 5 min</span>
+        <span class="badge badge-practica">Manos al teclado · 5 min</span><span class="copy-id">📋 S1·01</span>
         <h2>Vuestro punto de partida</h2>
-        <pre><code data-trim class="language-bash">git clone -b s1-start &lt;URL-del-repo&gt; academia-api
+        <pre><code data-trim data-copia="S1-01" class="language-bash">git clone -b s1-start &lt;URL-del-repo&gt; academia-api
 cd academia-api
 git switch -c mi-trabajo</code></pre>
         <ul>
-          <li>Academ<span class="brand-ia">IA</span>: usuarios, cursos e inscripciones, en las 6 sesiones del bloque</li>
-          <li>Lo que montéis hoy <strong>no se tira</strong>; si os quedáis atrás, hay ramas de rescate</li>
+          <li>Academ<span class="brand-ia">IA</span>, en las 6 sesiones: lo de hoy <strong>no se tira</strong> (y hay ramas de rescate)</li>
           <li>Sin GitHub: zip de <code>s1-start</code> del campus + <code>git init</code></li>
           <li>Windows: usad <strong>Git Bash</strong> todo el bloque (los comandos usan <code>&amp;&amp;</code>, <code>#</code>, <code>rm</code>)</li>
+          <li>Bloques para copiar: <strong>web del curso → Sesión 1 → Chuleta</strong> (cada uno con su 📋 S1·NN)</li>
         </ul>
         <aside class="notes">
           Dilo literal: "lo que hagáis hoy no se tira, es la base del resto
@@ -192,7 +192,10 @@ git switch -c mi-trabajo</code></pre>
           antes de la práctica) y sN-end (solución). s1-start solo tiene el
           README. Clonar en vez de git init desde cero: las ramas de rescate
           ya están en su repo, recuperarse es un git checkout. Trabajan en
-          su rama mi-trabajo. Zip: descomprimir como academia-api y
+          su rama mi-trabajo. Enséñales ya la web del curso (Sesión 1 →
+          Chuleta): hoy todo lo que no sea un modelo de Prisma o una llamada
+          de Prisma se copia de ahí con su 📋 S1·NN; lo que se teclea a mano
+          lo marca la slide con ✍️. Zip: descomprimir como academia-api y
           git init &amp;&amp; git add . &amp;&amp; git commit -m "s1-start".
           Distribución (GitHub o zip en el campus) y URL: pendiente con
           coordinación.
@@ -285,8 +288,9 @@ git switch -c mi-trabajo</code></pre>
         <span class="section-number">01</span>
         <h2>Setup: PostgreSQL + Prisma 7 + TypeScript</h2>
         <aside class="notes">
-          Setup 35 min (15:55–16:30): 30 de ellos tecleando a la vez que tú
-          en pantalla. Todo el mundo sale con la DB levantada, Prisma
+          Setup 35 min (15:55–16:30): 30 de ellos haciéndolo a la vez que tú
+          en pantalla. En el setup no se teclea nada: copian cada bloque de
+          la web (📋 S1·02 a S1·12), lo leéis juntos y lo ejecutan. Todo el mundo sale con la DB levantada, Prisma
           inicializado y el primer commit hecho. Si a alguien se le atasca,
           que no se descuelgue: se engancha a la práctica desde
           s1-checkpoint. Después, TypeScript mínimo 10 min (16:30–16:40) y
@@ -295,9 +299,9 @@ git switch -c mi-trabajo</code></pre>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Copia y ejecuta</span><span class="copy-id">📋 S1·02</span>
         <h2>Proyecto Node + dependencias</h2>
-        <pre><code data-trim class="language-bash">npm init -y
+        <pre><code data-trim data-copia="S1-02" class="language-bash">npm init -y
 npm pkg set type=module
 npm i -D prisma@7 typescript tsx @types/node
 npm i @prisma/client@7 @prisma/adapter-pg pg dotenv</code></pre>
@@ -320,9 +324,9 @@ npm i @prisma/client@7 @prisma/adapter-pg pg dotenv</code></pre>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S1·03</span>
         <h2>docker-compose.yml (1/2)</h2>
-        <pre><code data-trim data-line-numbers class="language-yaml">services:
+        <pre><code data-trim data-line-numbers data-copia="S1-03" class="language-yaml">services:
   db:
     image: postgres:16
     restart: unless-stopped
@@ -333,7 +337,9 @@ npm i @prisma/client@7 @prisma/adapter-pg pg dotenv</code></pre>
     ports:
       - "5432:5432"</code></pre>
         <aside class="notes">
-          En la raíz del proyecto. Usamos postgres:16 a propósito: la
+          En la raíz del proyecto. No se teclea: lo copian entero de la
+          web (📋 S1·03, un solo bloque para las dos slides) y lo leemos
+          juntos aquí. Usamos postgres:16 a propósito: la
           última es la 18, pero cambia la ruta del volumen
           (/var/lib/postgresql); si alguien sube de versión por su cuenta,
           que sepa que el volumes: también cambia.
@@ -341,9 +347,9 @@ npm i @prisma/client@7 @prisma/adapter-pg pg dotenv</code></pre>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S1·03</span>
         <h2>docker-compose.yml (2/2)</h2>
-        <pre><code data-trim data-line-numbers data-ln-start-from="11" class="language-yaml">    volumes:
+        <pre><code data-trim data-line-numbers data-ln-start-from="11" data-copia="S1-03" class="language-yaml">    volumes:
       - academia_pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U academia"]
@@ -361,18 +367,18 @@ volumes:
       </section>
 
       <section class="slide-demo">
-        <span class="badge badge-demo">Demo en vivo</span>
+        <span class="badge badge-demo">Demo en vivo</span><span class="copy-id">📋 S1·04</span><span class="copy-id">📋 S1·05</span>
         <h2>Levantar PostgreSQL</h2>
         <div class="compare-grid compare-2">
           <div class="callout callout-good">
             <p class="callout-label">Docker</p>
-            <pre><code data-trim class="language-bash">docker compose up -d
+            <pre><code data-trim data-copia="S1-04" class="language-bash">docker compose up -d
 docker compose ps
-# esperad a ver (healthy)</code></pre>
+# esperad a ver (healthy) en STATUS</code></pre>
           </div>
           <div class="callout">
             <p class="callout-label">Plan B · sin Docker</p>
-            <pre><code data-trim class="language-bash">npx prisma dev --name academia --detach</code></pre>
+            <pre><code data-trim data-copia="S1-05" class="language-bash">npx prisma dev --name academia --detach</code></pre>
           </div>
         </div>
         <p>Plan B: copiad la URL <code>postgres://…</code> que imprime <code>--detach</code>: es vuestro <code>DATABASE_URL</code> en <code>.env</code> (en <code>npx prisma dev ls</code>, la línea <code>TCP</code>, no la <code>DATABASE_URL</code>)</p>
@@ -394,9 +400,9 @@ docker compose ps
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Código</span><span class="copy-id">📋 S1·06</span>
         <h2>npx prisma init</h2>
-        <pre><code data-trim class="language-bash">npx prisma init --datasource-provider postgresql</code></pre>
+        <pre><code data-trim data-copia="S1-06" class="language-bash">npx prisma init --datasource-provider postgresql</code></pre>
         <pre><code data-trim class="language-plaintext">prisma/
   schema.prisma       ← modelos
 prisma7.config.ts     ← configuración (incluida la URL de la DB)
@@ -417,14 +423,14 @@ prisma7.config.ts     ← configuración (incluida la URL de la DB)
       </section>
 
       <section>
-        <span class="badge badge-seguridad">Código de IA</span>
+        <span class="badge badge-seguridad">Código de IA</span><span class="copy-id">📋 S1·07</span>
         <h2>Regalo de prisma init: skills para agentes</h2>
         <ul>
           <li><code>.claude/</code>, <code>.agents/</code>, <code>.windsurf/</code>, <code>skills-lock.json</code>: Prisma 7 instala <strong>skills</strong> para vuestro asistente de IA</li>
           <li>Instrucciones que leerá vuestro agente en este repo: <strong>miradlas antes de commitearlas</strong></li>
           <li>El repo de referencia no las lleva. Antes del primer commit:</li>
         </ul>
-        <pre><code data-trim class="language-bash">rm -rf .claude .agents .windsurf skills-lock.json</code></pre>
+        <pre><code data-trim data-copia="S1-07" class="language-bash">rm -rf .claude .agents .windsurf skills-lock.json</code></pre>
         <p>¿Las queréis? Añadidlas al <code>.gitignore</code> para que no se suban (~100 ficheros)</p>
         <aside class="notes">
           Una frase y seguir: "vuestras herramientas ya escriben
@@ -436,9 +442,9 @@ prisma7.config.ts     ← configuración (incluida la URL de la DB)
       </section>
 
       <section>
-        <span class="badge badge-seguridad">Seguridad</span>
+        <span class="badge badge-seguridad">Seguridad</span><span class="copy-id">📋 S1·08</span>
         <h2>.env y .env.example</h2>
-        <pre><code data-trim class="language-bash">DATABASE_URL="postgresql://academia:academia@localhost:5432/academia"</code></pre>
+        <pre><code data-trim data-copia="S1-08" class="language-bash">DATABASE_URL="postgresql://academia:academia@localhost:5432/academia"</code></pre>
         <ul>
           <li><code>.env</code>: credenciales reales, <strong>nunca</strong> a git</li>
           <li><code>.env.example</code>: mismo contenido como plantilla, sí se sube</li>
@@ -451,12 +457,12 @@ prisma7.config.ts     ← configuración (incluida la URL de la DB)
       </section>
 
       <section>
-        <span class="badge badge-seguridad">Seguridad</span>
+        <span class="badge badge-seguridad">Seguridad</span><span class="copy-id">📋 S1·09</span><span class="copy-id">📋 S1·10</span>
         <h2>.gitignore y primer commit</h2>
-        <pre><code data-trim class="language-plaintext">node_modules
+        <pre><code data-trim data-copia="S1-09" class="language-plaintext">node_modules
 .env
 /generated/prisma</code></pre>
-        <pre><code data-trim class="language-bash">cat .gitignore
+        <pre><code data-trim data-copia="S1-10" class="language-bash">cat .gitignore
 git add .
 git status          # ni .env ni .claude/ deben aparecer
 git commit -m "Setup inicial: Postgres + Prisma 7"</code></pre>
@@ -470,9 +476,9 @@ git commit -m "Setup inicial: Postgres + Prisma 7"</code></pre>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S1·11</span>
         <h2>TypeScript mínimo: tsconfig.json</h2>
-        <pre><code data-trim data-line-numbers class="language-json">{
+        <pre><code data-trim data-line-numbers data-copia="S1-11" class="language-json">{
   "compilerOptions": {
     "target": "ES2023",
     "module": "NodeNext",
@@ -490,8 +496,9 @@ git commit -m "Setup inicial: Postgres + Prisma 7"</code></pre>
           "types": ["node"] carga los tipos de Node (process, Buffer…): sin
           él, npm run typecheck falla con "Cannot find name 'process'" en
           prisma7.config.ts hasta que exista src/db.ts.
-          10 min (16:30–16:40): 5 tuyos con las cinco ideas, 5 suyos creando
-          tsconfig.json y el script. Diseñado para quien no ha visto
+          10 min (16:30–16:40): 5 tuyos con las cinco ideas, 5 suyos copiando
+          tsconfig.json (📋 S1·11) y el script (📋 S1·12) mientras leéis
+          juntos strict y NodeNext. Diseñado para quien no ha visto
           TypeScript. Pendiente de confirmar con coordinación si lo vieron:
           si ya lo dominan, reduce a las ideas 4 y 5 y regala los minutos a
           la práctica. Lo que importa aquí: strict y NodeNext (de ahí sale
@@ -519,11 +526,10 @@ git commit -m "Setup inicial: Postgres + Prisma 7"</code></pre>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Código</span><span class="copy-id">📋 S1·12</span>
         <h2>Ejecutar vs comprobar</h2>
-        <pre><code data-trim class="language-json">"scripts": {
-  "typecheck": "tsc --noEmit"
-},</code></pre>
+        <pre><code data-trim data-copia="S1-12" class="language-bash">npm pkg set scripts.typecheck="tsc --noEmit"</code></pre>
+        <p>Añade <code>"typecheck": "tsc --noEmit"</code> a los <code>"scripts"</code> de <code>package.json</code></p>
         <div class="compare-grid compare-2">
           <div class="card">
             <h3>npx tsx src/archivo.ts</h3>
@@ -535,7 +541,9 @@ git commit -m "Setup inicial: Postgres + Prisma 7"</code></pre>
           </div>
         </div>
         <aside class="notes">
-          El script va en package.json. Que quede claro que tsx puede
+          npm pkg set mete el script en package.json sin editar el JSON
+          a mano (npm init -y ya dejó un "scripts" con "test": pegar otro
+          bloque "scripts" lo duplicaría). Que quede claro que tsx puede
           ejecutar código con errores de tipos sin quejarse: por eso
           existe typecheck. Descanso después (16:40–16:55).
         </aside>
@@ -557,7 +565,7 @@ git commit -m "Setup inicial: Postgres + Prisma 7"</code></pre>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-practica">Teclea conmigo</span>
         <h2>Primer modelo: User</h2>
         <pre><code data-trim data-line-numbers class="language-prisma">model User {
   id            Int      @id @default(autoincrement())
@@ -569,8 +577,11 @@ git commit -m "Setup inicial: Postgres + Prisma 7"</code></pre>
 
   coursesTaught Course[]
 }</code></pre>
+        <p class="done-criteria">✍️ A mano: el modelo <code>User</code> entero, en <code>prisma/schema.prisma</code> debajo del <code>datasource</code></p>
         <aside class="notes">
-          Va debajo del generator y el datasource que dejó prisma init.
+          Code-along de verdad: los modelos son lo que enseña la sesión,
+          así que User y Course se teclean (no están en la web como bloque
+          copiable). Va debajo del generator y el datasource que dejó prisma init.
           Campo a campo en la siguiente slide. El enum Role va justo debajo
           en el schema (slide de enums). coursesTaught se explica con
           Course. El password en claro se arregla en la sesión 4 con
@@ -595,7 +606,7 @@ git commit -m "Setup inicial: Postgres + Prisma 7"</code></pre>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-practica">Teclea conmigo</span>
         <h2>Segundo modelo: Course → User</h2>
         <pre><code data-trim class="language-prisma">model Course {
   id           Int      @id @default(autoincrement())
@@ -608,6 +619,7 @@ git commit -m "Setup inicial: Postgres + Prisma 7"</code></pre>
   instructorId Int
   instructor   User @relation(fields: [instructorId], references: [id])
 }</code></pre>
+        <p class="done-criteria" style="margin-top:4px">✍️ A mano: <code>Course</code>, con <code>instructorId</code> + <code>@relation</code></p>
         <aside class="notes">
           (La línea de instructor está con menos espacios de alineación
           que en el documento para que quepa; prisma format la realinea.)
@@ -642,12 +654,12 @@ git commit -m "Setup inicial: Postgres + Prisma 7"</code></pre>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Copia</span><span class="copy-id">📋 S1·13</span>
         <h2>Los enums: Role y Level</h2>
         <div class="compare-grid compare-2">
           <div class="callout">
             <p class="callout-label">User.role</p>
-            <pre><code data-trim class="language-prisma">enum Role {
+            <pre><code data-trim data-copia="S1-13" class="language-prisma">enum Role {
   STUDENT
   INSTRUCTOR
   ADMIN
@@ -655,7 +667,7 @@ git commit -m "Setup inicial: Postgres + Prisma 7"</code></pre>
           </div>
           <div class="callout">
             <p class="callout-label">Course.level</p>
-            <pre><code data-trim class="language-prisma">enum Level {
+            <pre><code data-trim data-copia="S1-13" class="language-prisma">enum Level {
   BEGINNER
   INTERMEDIATE
   ADVANCED
@@ -665,8 +677,9 @@ git commit -m "Setup inicial: Postgres + Prisma 7"</code></pre>
         <aside class="notes">
           level es parte del modelo base, no un extra: las sesiones 2 y 3
           lo usan (filtros del listado). Que nadie se lo salte. Ahora 7
-          minutos para que escriban User, Course y los dos enums en su
-          schema.prisma.
+          minutos para que escriban a mano User y Course en su
+          schema.prisma y peguen los dos enums de la web (📋 S1·13, un
+          solo bloque, al final del schema).
         </aside>
       </section>
 
@@ -707,9 +720,9 @@ git commit -m "Setup inicial: Postgres + Prisma 7"</code></pre>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Código</span><span class="copy-id">📋 S1·14</span>
         <h2>La primera migración</h2>
-        <pre><code data-trim class="language-bash">npx prisma migrate dev --name init
+        <pre><code data-trim data-copia="S1-14" class="language-bash">npx prisma migrate dev --name init
 npx prisma generate</code></pre>
         <ol>
           <li><code>migrate dev</code> compara <code>schema.prisma</code> con la DB</li>
@@ -727,13 +740,13 @@ npx prisma generate</code></pre>
       </section>
 
       <section>
-        <span class="badge badge-practica">Micro-ejercicio · 10 min</span>
+        <span class="badge badge-practica">Micro-ejercicio · 10 min</span><span class="copy-id">📋 S1·15</span>
         <h2>No es magia: es SQL</h2>
         <ol>
           <li>Ejecutad los dos comandos de la slide anterior</li>
           <li>Abrid <code>prisma/migrations/&lt;timestamp&gt;_init/migration.sql</code></li>
           <li>¿Dónde aparece <code>coursesTaught</code>? ¿En qué se ha convertido <code>@unique</code>? ¿Y <code>@relation</code>?</li>
-          <li>Commit: <code>git add . &amp;&amp; git commit -m "Modelos User y Course"</code></li>
+          <li>Commit (📋 S1·15): <code>git add . &amp;&amp; git commit -m "Modelos User y Course"</code></li>
         </ol>
         <aside class="notes">
           Momento clave: que cada uno abra SU archivo, no el tuyo en
@@ -808,10 +821,11 @@ ALTER TABLE "Course"
         <p>Prompt: <em>«Escríbeme un script con Prisma que haga create, read, update y delete de un usuario en mi proyecto Academ<span class="brand-ia">IA</span>»</em></p>
         <aside class="notes">
           35 min (17:40–18:15): 5 de presentar el código, 10 de revisión
-          (5 individual + 5 en parejas), 15 de ejecutar, escribir db.ts y
-          crud.ts, 5 de puesta en común. Descanso después (18:15–18:25).
-          Pega ahora ia-review/s1-crud.ia.ts en el canal y ten a mano la
-          clave ia-review/CLAVE-PROFESOR.md (S1). ¿Lo aceptaríais en una
+          (5 individual + 5 en parejas), 15 de ejecutar, copiar db.ts y el
+          esqueleto de crud.ts y teclear las llamadas de Prisma, 5 de puesta
+          en común. Descanso después (18:15–18:25). El código de la IA ya
+          está en la web (📋 S1·16): no hace falta pegarlo en el canal. Ten
+          a mano la clave ia-review/CLAVE-PROFESOR.md (S1). ¿Lo aceptaríais en una
           PR? Revisadlo antes de ejecutarlo. Si alguien quiere generar el
           suyo en vivo con su asistente, perfecto como extra: que lo
           compare con este.
@@ -819,9 +833,9 @@ ALTER TABLE "Course"
       </section>
 
       <section>
-        <span class="badge badge-seguridad">Código de IA</span>
+        <span class="badge badge-seguridad">Código de IA</span><span class="copy-id">📋 S1·16</span>
         <h2>s1-crud.ia.ts (extracto 1/2)</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">import { PrismaClient } from '@prisma/client';
+        <pre><code data-trim data-line-numbers data-copia="S1-16" class="language-typescript">import { PrismaClient } from '@prisma/client';
 
 async function createUser(email: string, name: string) {
   const prisma = new PrismaClient();
@@ -836,14 +850,14 @@ async function getUser(email: string) {
 }</code></pre>
         <aside class="notes">
           No des pistas todavía: que lo lean con la checklist delante.
-          El archivo completo (con deleteUser) está en el canal.
+          El archivo completo (con deleteUser) está en la web (📋 S1·16).
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-seguridad">Código de IA</span>
+        <span class="badge badge-seguridad">Código de IA</span><span class="copy-id">📋 S1·16</span>
         <h2>s1-crud.ia.ts (extracto 2/2)</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">async function renameUser(id: number, name: string) {
+        <pre><code data-trim data-line-numbers data-copia="S1-16" class="language-typescript">async function renameUser(id: number, name: string) {
   const prisma = new PrismaClient();
   try {
     return await prisma.user.update({ where: { id }, data: { name } });
@@ -851,7 +865,7 @@ async function getUser(email: string) {
     console.log('Error');
   }
 }
-// deleteUser(id): mismo patrón, su propio new PrismaClient()
+// … deleteUser(id): mismo patrón, su propio new PrismaClient()
 
 const user = await createUser('ana@academia.dev', 'Ana');
 console.log(await getUser(user.email));
@@ -864,7 +878,7 @@ await deleteUser(user.id);</code></pre>
       </section>
 
       <section>
-        <span class="badge badge-seguridad">Revisión · 10 min</span>
+        <span class="badge badge-seguridad">Revisión · 10 min</span><span class="copy-id">📋 S1·17</span>
         <h2>Checklist antes de ejecutar</h2>
         <ol class="ol-dense">
           <li>¿El import y el cliente coinciden con Prisma 7? (slide anterior a esta sección)</li>
@@ -874,7 +888,7 @@ await deleteUser(user.id);</code></pre>
           <li>Si una operación falla, ¿se entera alguien?</li>
           <li>¿Se cierra la conexión? ¿Tiene estructura de script?</li>
         </ol>
-        <p class="done-criteria">Después: guardadlo como <code>src/crud.ia.ts</code> y ejecutad <code>npx tsx src/crud.ia.ts</code>. ¿Qué pasa?</p>
+        <p class="done-criteria">Después: copia 📋 S1·16 de la web en <code>src/crud.ia.ts</code> y ejecutad <code>npx tsx src/crud.ia.ts</code> (📋 S1·17). ¿Qué pasa?</p>
         <aside class="notes">
           5 min individual + 5 en parejas. Clave completa en
           ia-review/CLAVE-PROFESOR.md (S1). Fallos: (1) import /
@@ -902,9 +916,9 @@ SyntaxError: The requested module '@prisma/client'
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S1·18</span>
         <h2>Una sola instancia: src/db.ts</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// src/db.ts
+        <pre><code data-trim data-line-numbers data-copia="S1-18" class="language-typescript">// src/db.ts
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../generated/prisma/client.js';
@@ -922,12 +936,13 @@ export const prisma = new PrismaClient({ adapter });</code></pre>
           para todo el proyecto: se importa desde aquí. Una instancia por
           request (o por función, como la IA) abre un pool cada vez y
           agota las conexiones a la DB: conecta con problemas reales de
-          producción. En el documento el new PrismaPg va en una línea.
+          producción. No se teclea: lo copian (📋 S1·18) y lo leemos
+          juntos línea a línea.
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-practica">Teclea conmigo</span><span class="copy-id">📋 S1·19</span>
         <h2>src/crud.ts (1/3): create</h2>
         <pre><code data-trim data-line-numbers class="language-typescript">// src/crud.ts · Ejecutar: npx tsx src/crud.ts
 import { prisma } from './db.js';
@@ -943,9 +958,13 @@ async function main() {
     },
   });
   console.log('create →', user);</code></pre>
+        <p class="done-criteria">Esqueleto: copia 📋 S1·19 · ✍️ A mano: la llamada <code>prisma.user.create</code></p>
         <aside class="notes">
-          Que escriban su propio crud.ts; esta es la solución de
-          referencia. create inserta y devuelve el objeto con su id; si el
+          Code-along: copian el esqueleto de crud.ts (📋 S1·19: main,
+          console.log, count y $disconnect ya escritos, con un comentario
+          ✍️ donde va cada llamada) y teclean contigo solo las llamadas de
+          Prisma de estas tres slides (create, findUnique, findMany, el id
+          999_999, update y delete). Esta es la solución de referencia. create inserta y devuelve el objeto con su id; si el
           email ya existe, falla (@unique): por eso el Date.now(), para
           poder ejecutar el script varias veces. El password es un
           placeholder: en la sesión 4 se hashea con Argon2id.
@@ -953,7 +972,7 @@ async function main() {
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-practica">Teclea conmigo</span>
         <h2>src/crud.ts (2/3): read</h2>
         <pre><code data-trim data-line-numbers class="language-typescript">  // src/crud.ts (sigue dentro de main)
   // Read: uno por clave única, muchos con filtro
@@ -970,6 +989,7 @@ async function main() {
     where: { id: 999_999 },
   });
   console.log('id inexistente →', maybeUser);</code></pre>
+        <p class="done-criteria">✍️ A mano: los dos <code>findUnique</code> y el <code>findMany</code></p>
         <aside class="notes">
           Sigue dentro de main(). findUnique busca por @id o @unique y
           devuelve el objeto o null, nunca lanza: por eso found?.name, y
@@ -979,7 +999,7 @@ async function main() {
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-practica">Teclea conmigo</span>
         <h2>src/crud.ts (3/3): update, count, delete</h2>
         <pre><code data-trim data-line-numbers class="language-typescript">  // src/crud.ts (sigue dentro de main)
   // Update
@@ -996,6 +1016,7 @@ async function main() {
 }
 
 main().finally(() => prisma.$disconnect());</code></pre>
+        <p class="done-criteria">✍️ A mano: <code>update</code> y <code>delete</code> (el <code>count</code> ya viene en el esqueleto)</p>
         <aside class="notes">
           update y delete lanzan error si la fila no existe (a diferencia
           de findUnique). count cuenta filas, con o sin where.
@@ -1006,9 +1027,9 @@ main().finally(() => prisma.$disconnect());</code></pre>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Código</span><span class="copy-id">📋 S1·20</span>
         <h2>Ejecutar, limpiar y poner en común</h2>
-        <pre><code data-trim class="language-bash">npx tsx src/crud.ts
+        <pre><code data-trim data-copia="S1-20" class="language-bash">npx tsx src/crud.ts
 rm src/crud.ia.ts   # no se commitea: rompería el typecheck
 git add . && git commit -m "Cliente Prisma y CRUD"</code></pre>
         <p>Puesta en común: ¿qué fallo encontró vuestra pareja… y cuál se os escapó?</p>
@@ -1026,9 +1047,9 @@ git add . && git commit -m "Cliente Prisma y CRUD"</code></pre>
            PRÁCTICA (55 min · 18:25–19:20)
            ================================================================ -->
       <section>
-        <span class="badge badge-practica">Práctica · 55 min</span>
+        <span class="badge badge-practica">Práctica · 55 min</span><span class="copy-id">📋 S1·21</span>
         <h2>Receta única: cambiar de rama</h2>
-        <pre><code data-trim class="language-bash" style="font-size:0.58em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
+        <pre><code data-trim data-copia="S1-21" class="language-bash" style="font-size:0.58em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
 git fetch origin
 git switch -c mi-s1-cp origin/s1-checkpoint
 npm install
@@ -1052,20 +1073,21 @@ npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma mi
           tienen, cp .env.example .env. Los atajos db:* (db:up, db:migrate,
           db:generate, db:studio) son opcionales: no los usamos. Hoy la
           línea ejecutable ya apunta al checkpoint (mi-s1-cp); la forma
-          genérica con sN-start se ve en el cierre. Ten el enunciado
-          copiable en el canal.
+          genérica con sN-start se ve en el cierre. El enunciado está en la
+          web (Documento §8) y los comandos en la chuleta (📋 S1·21 a
+          S1·23): no hace falta pegar nada en el canal.
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-practica">Práctica · 1/2</span>
+        <span class="badge badge-practica">Práctica · 1/2</span><span class="copy-id">📋 S1·22</span>
         <h2>Extender el schema</h2>
         <ol>
           <li><code>Course.published</code>: booleano, <code>false</code> por defecto</li>
           <li>Modelo <code>Category</code> (<code>id</code>, <code>name</code> único), <strong>sin relación</strong> con <code>Course</code></li>
           <li>Migración y cliente:</li>
         </ol>
-        <pre><code data-trim class="language-bash">npx prisma migrate dev --name add_category_and_published
+        <pre><code data-trim data-copia="S1-22" class="language-bash">npx prisma migrate dev --name add_category_and_published
 npx prisma generate</code></pre>
         <p>¿Te atascaste antes? Empieza desde <code>s1-checkpoint</code> (slide anterior)</p>
         <aside class="notes">
@@ -1103,14 +1125,14 @@ await prisma.course.createMany({ data: [{ /* curso 1 */ }, { /* curso 2 */ }] })
       </section>
 
       <section>
-        <span class="badge badge-practica">Práctica · 2/2</span>
+        <span class="badge badge-practica">Práctica · 2/2</span><span class="copy-id">📋 S1·23</span>
         <h2>src/seed-manual.ts</h2>
         <ul style="font-size:0.9em">
           <li><code>upsert</code> de la instructora <code>marta@academia.dev</code> («Marta», <code>INSTRUCTOR</code>) y de las categorías <code>Backend</code> y <code>Bases de datos</code></li>
           <li><code>deleteMany</code> + <code>createMany</code> de 2 cursos de Marta: «TypeScript desde cero» (publicado, <code>BEGINNER</code>) y «Prisma avanzado» (sin publicar, <code>ADVANCED</code>)</li>
           <li>Usa estos nombres: la sesión 2 parte de ellos · Opcional: <code>findMany</code> de los publicados</li>
         </ul>
-        <pre><code data-trim class="language-bash">npm pkg set scripts.seed="tsx src/seed-manual.ts"   # una vez
+        <pre><code data-trim data-copia="S1-23" class="language-bash">npm pkg set scripts.seed="tsx src/seed-manual.ts"   # una vez
 npm run seed &amp;&amp; npm run seed</code></pre>
         <p class="done-criteria">✓ Hecho: <code>npm run seed</code> corre <strong>dos veces seguidas</strong> sin error ni duplicados, y hay commit (sin <code>.env</code>)</p>
         <aside class="notes">
@@ -1132,9 +1154,9 @@ npm run seed &amp;&amp; npm run seed</code></pre>
       </section>
 
       <section class="solucion">
-        <span class="badge badge-practica">Solución · 1/3</span>
+        <span class="badge badge-practica">Solución · 1/3</span><span class="copy-id">📋 S1·24</span>
         <h2>seed-manual.ts: el instructor</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// src/seed-manual.ts · se puede ejecutar varias veces seguidas: upsert no duplica.
+        <pre><code data-trim data-line-numbers data-copia="S1-24" class="language-typescript">// src/seed-manual.ts · se puede ejecutar varias veces seguidas: upsert no duplica.
 import { prisma } from './db.js';
 
 async function main() {
@@ -1151,14 +1173,15 @@ async function main() {
         <aside class="notes">
           Destapar al final, no antes. upsert: si existe el email, no
           cambia nada (update vacío); si no, lo crea. Es s1-end
-          (src/seed-manual.ts).
+          (src/seed-manual.ts). En la web es 📋 S1·24, oculta hasta que
+          publiques la sesión (npm run publicar s1).
         </aside>
       </section>
 
       <section class="solucion">
-        <span class="badge badge-practica">Solución · 2/3</span>
+        <span class="badge badge-practica">Solución · 2/3</span><span class="copy-id">📋 S1·24</span>
         <h2>seed-manual.ts: los cursos</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">  // Course no tiene ningún campo único aparte del id:
+        <pre><code data-trim data-line-numbers data-copia="S1-24" class="language-typescript">  // Course no tiene ningún campo único aparte del id:
   // limpiamos los de este instructor
   await prisma.course.deleteMany({
     where: { instructorId: instructor.id },
@@ -1179,9 +1202,9 @@ async function main() {
       </section>
 
       <section class="solucion">
-        <span class="badge badge-practica">Solución · 3/3</span>
+        <span class="badge badge-practica">Solución · 3/3</span><span class="copy-id">📋 S1·24</span>
         <h2>seed-manual.ts: categorías y consulta</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">  for (const name of ['Backend', 'Bases de datos']) {
+        <pre><code data-trim data-line-numbers data-copia="S1-24" class="language-typescript">  for (const name of ['Backend', 'Bases de datos']) {
     await prisma.category.upsert({
       where: { name }, update: {}, create: { name },
     });
@@ -1212,7 +1235,7 @@ main().finally(() => prisma.$disconnect());</code></pre>
           <li>Una relación 1:N se escribe por los dos lados</li>
           <li>CRUD con Prisma Client, y por qué hay que revisar lo que genera la IA</li>
         </ul>
-        <p>¿Te quedaste atrás? El miércoles, la misma receta con <code>git switch -c mi-s2 origin/s2-start</code> (desde ahí ya existe <code>npm run seed</code>)</p>
+        <p>¿Te quedaste atrás? El miércoles, la misma receta con <code>git switch -c mi-s2 origin/s2-start</code> (📋 S1·25 en la web; desde ahí ya existe <code>npm run seed</code>)</p>
         <p>Siguiente · miércoles 25 nov: relaciones 1:N y N:M, include/select, paginación, transacciones y N+1</p>
         <aside class="notes">
           10 min (19:20–19:30). Pedir que lo digan ellos, no darlo tú.

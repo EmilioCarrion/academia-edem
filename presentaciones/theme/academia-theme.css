@@ -761,3 +761,32 @@ html.reveal-print .reveal .slides section {
    fragmentos se apilarían todos: mostramos solo el original y sin atenuar. */
 html.reveal-print .reveal pre code.fragment { display: none !important; }
 html.reveal-print .reveal .hljs.has-highlights tr:not(.highlight-line) { opacity: 1 !important; }
+
+/* --------------------------------------------------------------------------
+   13. Bloques copiables desde la web (📋 S4·07)
+   La etiqueta va en la slide junto al bloque; en la web está el mismo ID con
+   botón de copiar. <span class="copy-id">📋 S4·07</span>
+   -------------------------------------------------------------------------- */
+.reveal .copy-id {
+  display: inline-block;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.5em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--bp-accent);
+  background: var(--bp-accent-soft);
+  border: 1.5px solid var(--bp-accent);
+  padding: 2px 10px;
+  margin-left: 12px;
+  vertical-align: middle;
+  text-transform: none;
+}
+.reveal .badge + .copy-id { margin-left: 8px; }
+.reveal .web-url {
+  position: absolute;
+  left: 132px;
+  bottom: 26px;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.42em;
+  color: var(--bp-ink-muted);
+}

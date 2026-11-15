@@ -157,20 +157,21 @@
       </section>
 
       <section>
-        <span class="badge badge-codigo">Tu rama</span>
+        <span class="badge badge-codigo">Tu rama</span><span class="copy-id">📋 S5·01</span>
         <h2>Sigue en tu rama · receta «Cambiar de rama»</h2>
         <p class="done-criteria">Sigue en tu rama. Si los checks del inicio de la sesión fallan o vas tarde, usa la receta «Cambiar de rama»</p>
-        <ul style="font-size:0.72em">
+        <ul style="font-size:0.66em; margin-bottom:0">
           <li>Checks del inicio: <code>npm run seed</code>, la API recién arrancada y <code>npx tsx checks/s4.ts</code> → <strong>19 ok, 0 fallos</strong> (¿otro puerto? el <code>export API</code> de la slide siguiente); <code>npm run typecheck</code> sin errores</li>
         </ul>
-        <pre><code data-trim class="language-bash" style="font-size:0.56em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
+        <pre><code data-trim data-copia="S5-01" class="language-bash" style="font-size:0.52em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
 git fetch origin
 git switch -c mi-s5 origin/s5-start   # checkpoint: mi-s5-cp origin/s5-checkpoint
 npm install
 npx prisma generate
 npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma migrate reset y npm run seed</code></pre>
-        <ul style="font-size:0.72em">
-          <li>Un solo fichero: <code>git checkout origin/s5-checkpoint -- ruta/del/fichero</code> · <strong>Commit tras cada minilab</strong> · Windows: todo en Git Bash (no PowerShell)</li>
+        <ul style="font-size:0.66em; margin-top:0">
+          <li>Un solo fichero: <code>git checkout origin/s5-checkpoint -- ruta/del/fichero</code> · <strong>Commit tras cada minilab</strong> · Windows: Git Bash</li>
+          <li><strong>Bloques para copiar: web del curso → Sesión 5 → Chuleta</strong> (📋 se copia · ✍️ a mano)</li>
         </ul>
         <aside class="notes">
           En un clon las ramas solo existen como remotas: por eso origin/
@@ -195,14 +196,13 @@ npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma mi
       </section>
 
       <section>
-        <span class="badge badge-codigo">Tu terminal</span>
+        <span class="badge badge-codigo">Tu terminal</span><span class="copy-id">📋 S5·02</span>
         <h2>Una variable <code>API</code> para toda la sesión</h2>
         <p>Defínela <strong>una vez</strong>, en la terminal (Git Bash en Windows) donde lanzas los <code>curl</code>:</p>
-        <pre><code data-trim class="language-bash" style="font-size:0.62em; white-space:pre-wrap">PORT=3001 npm run dev                         # solo si el 3000 está ocupado
-export API=http://localhost:3001/api/v1       # export: si no, los checks no la ven</code></pre>
+        <pre><code data-trim data-copia="S5-02" class="language-bash" style="font-size:0.62em; white-space:pre-wrap">export API=http://localhost:3000/api/v1   # export: si no, los checks no la ven</code></pre>
         <ul>
           <li>Todos los <code>curl</code> de hoy usan <code>$API</code>, y <code>npx tsx checks/s5.ts</code> lee esa misma <code>API</code></li>
-          <li>Con la API en el 3000 (lo normal): <code>export API=http://localhost:3000/api/v1</code></li>
+          <li>¿El 3000 ocupado? <code>PORT=3001 npm run dev</code> y <code>export API=http://localhost:3001/api/v1</code></li>
           <li>Flags de <code>curl</code> (<code>-s</code>, <code>-i</code>, <code>-D -</code>, <code>-o</code>, <code>-w</code>): <strong>chuleta de la sesión 3</strong></li>
         </ul>
         <aside class="notes">
@@ -269,14 +269,14 @@ export API=http://localhost:3001/api/v1       # export: si no, los checks no la 
       </section>
 
       <section>
-        <span class="badge badge-seguridad">API1 · Broken Object Level Authorization</span>
+        <span class="badge badge-seguridad">API1 · Broken Object Level Authorization</span><span class="copy-id">📋 S5·03</span><span class="copy-id">📋 S5·04</span>
         <h2>BOLA: qué es y cómo se ataca</h2>
         <p style="font-size:0.8em"><strong>Qué es:</strong> estar autenticado ≠ poder acceder a <em>ese</em> objeto. La API mira <em>quién eres</em>, pero no <em>si ese id es tuyo</em>. Es la nº 1 porque es la más frecuente en APIs reales</p>
-        <pre><code data-trim class="language-bash" style="font-size:0.56em; white-space:pre-wrap"># Pruébalo (3 min). Luis (STUDENT) hace login y copia su token
+        <pre><code data-trim data-copia="S5-03" class="language-bash" style="font-size:0.5em; white-space:pre-wrap"># Luis (STUDENT) hace login y copia su token
 curl -s -H 'Content-Type: application/json' \
-  -d '{"email":"luis@academia.dev","password":"Passw0rd!"}' $API/auth/login
-TOKEN=pega-aqui-el-token
-# …y pide las inscripciones de OTRO usuario (ids correlativos: prueba 4, 5, 6…)
+  -d '{"email":"luis@academia.dev","password":"Passw0rd!"}' $API/auth/login</code></pre>
+        <p style="font-size:0.6em; margin:4px 0"><strong>Pruébalo (3 min)</strong> · ✍️ A mano: <code>TOKEN=</code> + el token copiado, sin comillas · después 📋 S5·04:</p>
+        <pre><code data-trim data-copia="S5-04" class="language-bash" style="font-size:0.5em; white-space:pre-wrap"># …y pide las inscripciones de OTRO usuario (ids correlativos: prueba 4, 5, 6…)
 curl -s -H "Authorization: Bearer $TOKEN" $API/users/6/enrollments
 # → 200 [{"id":2,"userId":6,"courseId":1,"status":"COMPLETED","grade":9, …
 #        "course":{"id":1,"title":"TypeScript desde cero"}}]</code></pre>
@@ -422,15 +422,14 @@ curl -s "$API/courses?pageSize=1"
       </section>
 
       <section>
-        <span class="badge badge-seguridad">Código de IA</span>
+        <span class="badge badge-seguridad">Código de IA</span><span class="copy-id">📋 S5·05</span>
         <h2>Lo que devolvió el asistente (1/2)</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// Instalación sugerida por el asistente:
+        <pre><code data-trim data-line-numbers data-copia="S5-05" class="language-typescript">// Instalación sugerida por el asistente:
 //     npm install cors express-rate-limiter
 app.use(cors({ origin: '*', credentials: true }));
 app.use(express.json());
 
-app.patch('/api/v1/courses/:id', requireAuth,
-  async (req: Request, res: Response) =&gt; {
+app.patch('/api/v1/courses/:id', requireAuth, async (req: Request, res: Response) =&gt; {
   const course = await prisma.course.update({
     where: { id: Number(req.params.id) },
     data: req.body,
@@ -442,16 +441,15 @@ app.patch('/api/v1/courses/:id', requireAuth,
           Prompt que le dimos: "Añade a mi API: PATCH /courses/:id para
           editar un curso, una búsqueda de cursos por título, y configura
           CORS y rate limiting". Fragmento de ia-review/s5-patch-course.ia.ts,
-          pegado en el canal de la clase. No lo comentes todavía: que lo
+          en la web (📋 S5·05, el fichero entero, para leer). No lo comentes todavía: que lo
           lean ellos con las cuatro categorías recién vistas en la cabeza.
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-seguridad">Código de IA</span>
+        <span class="badge badge-seguridad">Código de IA</span><span class="copy-id">📋 S5·05</span>
         <h2>Lo que devolvió el asistente (2/2)</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">app.get('/api/v1/courses/search',
-  async (req: Request, res: Response) =&gt; {
+        <pre><code data-trim data-line-numbers data-copia="S5-05" class="language-typescript">app.get('/api/v1/courses/search', async (req: Request, res: Response) =&gt; {
   const results = await prisma.$queryRawUnsafe(
     `SELECT * FROM "Course" WHERE title ILIKE '%${req.query.q}%'`,
   );
@@ -464,12 +462,13 @@ app.patch('/api/v1/courses/:id', requireAuth,
       </section>
 
       <section class="slide-question">
-        <span class="badge badge-pregunta">Por parejas · 8 min · aplica lo visto</span>
+        <span class="badge badge-pregunta">Por parejas · 8 min · aplica lo visto</span><span class="copy-id">📋 S5·06</span>
         <p class="question-text">
           Con las slides de API1, API3, API4 y API8: ¿qué categoría es cada
           fallo? Uno no tiene categoría propia: ¿cuál? Y ejecutad
           <code>npm view express-rate-limiter</code> y
-          <code>npm view express-rate-limit</code>: ¿cuál queríais?
+          <code>npm view express-rate-limit</code> (📋 S5·06): ¿cuál queríais?
+          El fichero entero de la IA: 📋 S5·05
         </p>
         <aside class="notes">
           8 min por parejas y 5 de puesta en común: ya no adivinan, aplican
@@ -574,7 +573,7 @@ app.patch('/api/v1/courses/:id', requireAuth,
         <h2>Demuestra que el listado no regala el hash</h2>
         <div class="compare-grid compare-2 grid-dense">
           <div class="callout" style="padding:24px 12px 6px">
-            <p class="callout-label">0 · Rómpelo a propósito, para verlo</p>
+            <p class="callout-label">0 · Rómpelo a propósito · ✍️ a mano</p>
             <pre><code data-trim style="font-size:0.46em; padding:6px 10px" class="language-typescript">// src/repositories/courses.repository.ts
 // en el include de findMany (lo de la IA):
 include: {
@@ -583,8 +582,8 @@ include: {
 },</code></pre>
           </div>
           <div class="callout callout-bad" style="padding:24px 12px 6px">
-            <p class="callout-label">1 · Antes</p>
-            <pre><code data-trim style="font-size:0.46em; padding:6px 10px" class="language-bash">curl -s "$API/courses?pageSize=1"
+            <p class="callout-label">1 · Antes <span class="copy-id" style="font-size:1em; padding:0 6px; margin-left:6px">📋 S5·07</span></p>
+            <pre><code data-trim data-copia="S5-07" style="font-size:0.46em; padding:6px 10px" class="language-bash">curl -s "$API/courses?pageSize=1"
 # → …"instructor":{"id":1,
 #     "email":"marta@academia.dev",
 #     "name":"Marta",
@@ -592,7 +591,7 @@ include: {
 #     "role":"INSTRUCTOR", …}</code></pre>
           </div>
           <div class="callout" style="padding:24px 12px 6px">
-            <p class="callout-label">2 · Cambia: select explícito</p>
+            <p class="callout-label">2 · Cambia: select explícito · ✍️ a mano</p>
             <pre><code data-trim style="font-size:0.46em; padding:6px 10px" class="language-typescript">// mismo include de findMany
 include: {
   category: true,
@@ -602,8 +601,8 @@ include: {
 },</code></pre>
           </div>
           <div class="callout callout-good" style="padding:24px 12px 6px">
-            <p class="callout-label">3 · Después</p>
-            <pre><code data-trim style="font-size:0.46em; padding:6px 10px" class="language-bash">curl -s "$API/courses?pageSize=1"
+            <p class="callout-label">3 · Después <span class="copy-id" style="font-size:1em; padding:0 6px; margin-left:6px">📋 S5·08</span></p>
+            <pre><code data-trim data-copia="S5-08" style="font-size:0.46em; padding:6px 10px" class="language-bash">curl -s "$API/courses?pageSize=1"
 # → …"instructor":{"id":1,"name":"Marta"}}]</code></pre>
           </div>
         </div>
@@ -622,10 +621,10 @@ include: {
       <section>
         <span class="badge badge-practica">Minilab 1 · API3 · 2/2</span>
         <h2>Demuestra que el body no cambia el dueño</h2>
-        <p style="font-size:0.55em; margin:0">Primero: login de Marta (<code>marta@academia.dev</code> / <code>Passw0rd!</code>) como en BOLA → <code>TOKEN=…</code> · <code>ID</code>: el 1º del listado (suyo)</p>
+        <p style="font-size:0.55em; margin:0">Primero: login de Marta <span class="copy-id" style="font-size:1em; padding:0 6px; margin-left:4px">📋 S5·09</span> como en BOLA · ✍️ A mano: <code>TOKEN=…</code> (su token) e <code>ID=…</code> (el 1º del listado, suyo; recién sembrada, <code>ID=1</code>)</p>
         <div class="compare-grid compare-2 grid-dense">
           <div class="callout" style="padding:24px 12px 6px">
-            <p class="callout-label">0 · Rómpelo a propósito (= data: req.body)</p>
+            <p class="callout-label">0 · Rómpelo (= data: req.body) · ✍️ a mano</p>
             <pre><code data-trim style="font-size:0.46em; padding:6px 10px" class="language-typescript">// src/routes/courses.routes.ts: en el PATCH,
 // quita validateBody(updateCourseSchema)
 coursesRouter.patch('/:id', requireAuth,
@@ -633,17 +632,17 @@ coursesRouter.patch('/:id', requireAuth,
   coursesController.update);</code></pre>
           </div>
           <div class="callout callout-bad" style="padding:24px 12px 6px">
-            <p class="callout-label">1 · Antes</p>
-            <pre><code data-trim style="font-size:0.46em; padding:6px 10px" class="language-bash">curl -i -X PATCH \
+            <p class="callout-label">1 · Antes <span class="copy-id" style="font-size:1em; padding:0 6px; margin-left:6px">📋 S5·10</span></p>
+            <pre><code data-trim data-copia="S5-10" style="font-size:0.46em; padding:6px 10px" class="language-bash">curl -i -X PATCH \
   -H 'Content-Type: application/json' \
   -H "Authorization: Bearer $TOKEN" \
   -d '{"price":20,"instructorId":999}' \
-  $API/courses/ID
+  $API/courses/$ID
 # → 409 {"error":"Foreign key constraint failed…"}</code></pre>
             <p style="font-size:0.45em; margin:2px 0 0">El <code>999</code> ha llegado a la BD (no existe). Con el <code>2</code> el curso pasaría a Pablo de verdad: no lo pruebes</p>
           </div>
           <div class="callout" style="padding:24px 12px 6px">
-            <p class="callout-label">2 · Cambia: deja la ruta bien</p>
+            <p class="callout-label">2 · Cambia: deja la ruta bien · ✍️ a mano</p>
             <pre><code data-trim style="font-size:0.46em; padding:6px 10px" class="language-typescript">// src/routes/courses.routes.ts
 coursesRouter.patch('/:id', requireAuth,
   requireRole('INSTRUCTOR', 'ADMIN'),
@@ -651,7 +650,7 @@ coursesRouter.patch('/:id', requireAuth,
   coursesController.update);</code></pre>
           </div>
           <div class="callout callout-good" style="padding:24px 12px 6px">
-            <p class="callout-label">3 · Después: el mismo curl</p>
+            <p class="callout-label">3 · Después: el mismo curl (📋 S5·10)</p>
             <pre><code data-trim style="font-size:0.46em; padding:6px 10px" class="language-bash"># → HTTP/1.1 200 OK
 # {"id":1, … "price":"20", … "instructorId":1, …}</code></pre>
             <p style="font-size:0.45em; margin:2px 0 0"><code>z.object</code> descarta <code>instructorId</code> <strong>en silencio</strong>: el precio cambia, el dueño no. Que sea visible (<code>400</code>) con <code>z.strictObject</code>: la práctica</p>
@@ -670,7 +669,8 @@ coursesRouter.patch('/:id', requireAuth,
           Marta) y checks/s5.ts fallaría: arreglarlo con Prisma Studio
           (npm run db:studio, instructorId → 1). La respuesta del login
           sale sin salto de línea, pegada al prompt: que no copien las
-          comillas. Si usan un curso de otro instructor → 403 del
+          comillas. TOKEN e ID se teclean a mano; los curl usan $TOKEN y
+          $ID y se copian de la web. Si usan un curso de otro instructor → 403 del
           ownership de ayer. Debrief (3 min): el mito de los apuntes
           («z.object() deja pasar campos inventados») es FALSO: descarta
           en silencio y validateBody sustituye req.body; el peligro real
@@ -725,7 +725,7 @@ SELECT * FROM "Course" WHERE title ILIKE '%' OR '1'='1%'
       </section>
 
       <section>
-        <span class="badge badge-demo">Live coding</span>
+        <span class="badge badge-demo">Live coding · ✍️ a mano</span>
         <h2>Escribimos juntos: <code>search</code> en el repositorio</h2>
         <pre><code data-trim data-line-numbers class="language-typescript">// src/repositories/courses.repository.ts
 // 1) arriba, tras los imports y FUERA del objeto
@@ -740,10 +740,11 @@ search: (q: string) =&gt;
       AND title ILIKE ${'%' + escapeLike(q) + '%'}
     ORDER BY id
     LIMIT 20`,</code></pre>
-        <p>El template tag envía cada <code>${}</code> como <strong>parámetro</strong>, nunca concatenado</p>
+        <p style="font-size:0.85em">El template tag envía cada <code>${}</code> como <strong>parámetro</strong>, nunca concatenado</p>
         <aside class="notes">
           GET /api/v1/courses/search?q= en src/repositories/courses.repository.ts.
-          Lo escriben a la vez que tú. Comentarios del fichero: en LIKE, %
+          Lo escriben a la vez que tú (es lo que se teclea a mano de esta
+          sección; las otras capas se copian de la web). Comentarios del fichero: en LIKE, %
           y _ son comodines: sin escaparlos, q="%" devolvería todo (no es
           inyección SQL —el valor va parametrizado—, pero sí un filtro que
           no filtra). Fijaos en lo que NO hace: columnas explícitas en vez
@@ -752,25 +753,39 @@ search: (q: string) =&gt;
       </section>
 
       <section>
-        <span class="badge badge-demo">Live coding</span>
+        <span class="badge badge-demo">Copia y lee conmigo</span>
         <h2>Las otras capas, ya conocidas</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// src/schemas/course.schema.ts (añade)
+        <div class="compare-grid compare-2 grid-dense">
+          <div class="callout" style="padding:24px 12px 6px">
+            <p class="callout-label">Schema <span class="copy-id" style="font-size:1em; padding:0 6px; margin-left:6px">📋 S5·11</span></p>
+            <pre><code data-trim data-copia="S5-11" style="font-size:0.46em; padding:6px 10px" class="language-typescript">// src/schemas/course.schema.ts (añade, junto a listCoursesQuerySchema)
 export const searchQuerySchema = z.object({
   q: z.string().trim().min(2).max(50),
-});
-// src/services/courses.service.ts (dentro de coursesService)
-searchCourses: (q: string) =&gt; coursesRepository.search(q),
-// src/controllers/courses.controller.ts: amplía el import
-import { idParamSchema, listCoursesQuerySchema, searchQuerySchema }
-  from '../schemas/course.schema.js';
-// … y dentro de coursesController
+});</code></pre>
+          </div>
+          <div class="callout" style="padding:24px 12px 6px">
+            <p class="callout-label">Servicio <span class="copy-id" style="font-size:1em; padding:0 6px; margin-left:6px">📋 S5·12</span></p>
+            <pre><code data-trim data-copia="S5-12" style="font-size:0.46em; padding:6px 10px" class="language-typescript">// src/services/courses.service.ts (dentro de coursesService)
+searchCourses: (q: string) =&gt; coursesRepository.search(q),</code></pre>
+          </div>
+          <div class="callout" style="padding:24px 12px 6px">
+            <p class="callout-label">Controlador <span class="copy-id" style="font-size:1em; padding:0 6px; margin-left:6px">📋 S5·13</span></p>
+            <pre><code data-trim data-copia="S5-13" style="font-size:0.46em; padding:6px 10px" class="language-typescript">// src/controllers/courses.controller.ts (dentro de coursesController)
 search: async (req: Request, res: Response) =&gt; {
   const { q } = searchQuerySchema.parse(req.query);
   res.status(200).json(await coursesService.searchCourses(q));
-},
-// src/routes/courses.routes.ts: ANTES de '/:id'
+},</code></pre>
+          </div>
+          <div class="callout" style="padding:24px 12px 6px">
+            <p class="callout-label">Ruta <span class="copy-id" style="font-size:1em; padding:0 6px; margin-left:6px">📋 S5·14</span></p>
+            <pre><code data-trim data-copia="S5-14" style="font-size:0.46em; padding:6px 10px" class="language-typescript">// src/routes/courses.routes.ts: ANTES de la ruta '/:id'
 coursesRouter.get('/search', coursesController.search);</code></pre>
+          </div>
+        </div>
+        <p style="font-size:0.55em; margin:6px 0 0">✍️ A mano: añade <code>searchQuerySchema</code> al import de <code>../schemas/course.schema.js</code> en el controlador</p>
         <aside class="notes">
+          Copia y lee conmigo: cada bloque se copia de la web (📋) y lo
+          leemos juntos; solo el import del controlador se toca a mano.
           Schema, servicio, controlador y ruta, como en la sesión 3. La
           ruta va antes de /:id: si no, Express interpretaría "search" como
           un id y daría 400 de validación.
@@ -780,16 +795,16 @@ coursesRouter.get('/search', coursesController.search);</code></pre>
       <section>
         <span class="badge badge-practica">Minilab 2 · Inyección · 6 min</span>
         <h2>Demuestra que tu búsqueda solo busca texto</h2>
-        <p style="font-size:0.55em; margin:0"><code>--get --data-urlencode "q=…"</code>: <code>curl</code> codifica el texto (comillas, espacios, <code>%</code>) y lo añade como <code>?q=…</code> a un <code>GET</code></p>
+        <p style="font-size:0.5em; margin:0"><code>--get --data-urlencode "q=…"</code>: <code>curl</code> codifica el texto (comillas, espacios, <code>%</code>) y lo añade como <code>?q=…</code> a un <code>GET</code></p>
         <div class="compare-grid compare-2 grid-dense">
-          <div class="callout" style="padding:24px 12px 6px">
-            <p class="callout-label">0 · Rómpelo a propósito: sin escapeLike</p>
+          <div class="callout" style="padding:22px 12px 4px">
+            <p class="callout-label">0 · Rómpelo: sin escapeLike · ✍️ a mano</p>
             <pre><code data-trim style="font-size:0.46em; padding:6px 10px" class="language-typescript">// src/repositories/courses.repository.ts, en search
 AND title ILIKE ${'%' + q + '%'}</code></pre>
           </div>
-          <div class="callout callout-bad" style="padding:24px 12px 6px">
-            <p class="callout-label">1 · Antes</p>
-            <pre><code data-trim style="font-size:0.46em; padding:6px 10px" class="language-bash">curl -s --get --data-urlencode "q=' OR '1'='1" \
+          <div class="callout callout-bad" style="padding:22px 12px 4px">
+            <p class="callout-label">1 · Antes <span class="copy-id" style="font-size:1em; padding:0 6px; margin-left:6px">📋 S5·15</span></p>
+            <pre><code data-trim data-copia="S5-15" style="font-size:0.46em; padding:6px 10px" class="language-bash">curl -s --get --data-urlencode "q=' OR '1'='1" \
   $API/courses/search
 # → []
 curl -s --get --data-urlencode "q=%%" \
@@ -797,21 +812,25 @@ curl -s --get --data-urlencode "q=%%" \
 # → [{"id":1,"title":"TypeScript desde cero"},
 #    {"id":2,"title":"Prisma avanzado"}]</code></pre>
           </div>
-          <div class="callout" style="padding:24px 12px 6px">
-            <p class="callout-label">2 · Cambia: vuelve a poner escapeLike</p>
+          <div class="callout" style="padding:22px 12px 4px">
+            <p class="callout-label">2 · Cambia: con escapeLike · ✍️ a mano</p>
             <pre><code data-trim style="font-size:0.46em; padding:6px 10px" class="language-typescript">// src/repositories/courses.repository.ts, en search
 AND title ILIKE ${'%' + escapeLike(q) + '%'}</code></pre>
           </div>
-          <div class="callout callout-good" style="padding:24px 12px 6px">
-            <p class="callout-label">3 · Después: los mismos curl</p>
-            <pre><code data-trim style="font-size:0.46em; padding:6px 10px" class="language-bash"># ' OR '1'='1 → []
-# %%          → []
+          <div class="callout callout-good" style="padding:22px 12px 4px">
+            <p class="callout-label">3 · Después: los mismos y uno más <span class="copy-id" style="font-size:1em; padding:0 6px; margin-left:6px">📋 S5·16</span></p>
+            <pre><code data-trim data-copia="S5-16" style="font-size:0.46em; padding:6px 10px" class="language-bash">curl -s --get --data-urlencode "q=' OR '1'='1" \
+  $API/courses/search
+# → []
+curl -s --get --data-urlencode "q=%%" \
+  $API/courses/search
+# → []
 curl -s "$API/courses/search?q=Type"
 # → [{"id":1,"title":"TypeScript desde cero"}]</code></pre>
           </div>
         </div>
-        <p style="font-size:0.5em; margin:6px 0 0">La inyección da <code>[]</code> siempre: <code>$queryRaw</code> la manda como parámetro. <code>%%</code> no es inyección: son los comodines de <code>LIKE</code>, y eso lo arregla <code>escapeLike</code></p>
-        <p class="done-criteria" style="margin-top:8px">✓ Hecho cuando: <code>q=%%</code> antes 2 cursos → después <code>[]</code> (y <code>q=Type</code> sigue encontrando su curso)</p>
+        <p style="font-size:0.46em; margin:2px 0 0">La inyección da <code>[]</code> siempre (va como parámetro). <code>%%</code> no es inyección: son los comodines de <code>LIKE</code>; lo arregla <code>escapeLike</code></p>
+        <p class="done-criteria" style="margin-top:0">✓ Hecho cuando: <code>q=%%</code> antes 2 cursos → después <code>[]</code> (y <code>q=Type</code> sigue encontrando su curso)</p>
         <aside class="notes">
           6 min. Salidas reales (clon de origin/s5-start con la búsqueda
           del live coding). En el navegador: ?q=Type,
@@ -850,8 +869,8 @@ curl -s "$API/courses/search?q=Type"
         <p style="font-size:0.55em; margin:0"><strong>Ahora, antes de escribir nada</strong>: seis logins fallidos (<code>for … done</code> repite el <code>curl</code> 6 veces; <code>-o /dev/null -w …</code> deja solo el código, chuleta S3)</p>
         <div class="compare-grid compare-2 grid-dense" style="grid-template-columns: minmax(0,1.5fr) minmax(0,1fr)">
           <div class="callout callout-bad" style="padding:24px 12px 6px">
-            <p class="callout-label">1 · Antes</p>
-            <pre><code data-trim style="font-size:0.46em; padding:6px 10px" class="language-bash">for i in 1 2 3 4 5 6; do
+            <p class="callout-label">1 · Antes <span class="copy-id" style="font-size:1em; padding:0 6px; margin-left:6px">📋 S5·17</span></p>
+            <pre><code data-trim data-copia="S5-17" style="font-size:0.46em; padding:6px 10px" class="language-bash">for i in 1 2 3 4 5 6; do
   curl -s -o /dev/null -w "%{http_code}\n" \
     -H 'Content-Type: application/json' \
     -d '{"email":"marta@academia.dev","password":"mala"}' \
@@ -860,14 +879,14 @@ done
 # → 401 401 401 401 401 401   (nadie frena)</code></pre>
           </div>
           <div class="callout" style="padding:24px 12px 6px">
-            <p class="callout-label">Instala ya todo lo de hoy</p>
-            <pre><code data-trim style="font-size:0.46em; padding:6px 10px" class="language-bash">npm view express-rate-limit
+            <p class="callout-label">Instala ya todo lo de hoy <span class="copy-id" style="font-size:1em; padding:0 6px; margin-left:6px">📋 S5·18</span></p>
+            <pre><code data-trim data-copia="S5-18" style="font-size:0.46em; padding:6px 10px" class="language-bash">npm view express-rate-limit
 # el oficial, no "express-rate-limiter"
 npm install express-rate-limit helmet cors
 npm install -D @types/cors</code></pre>
           </div>
         </div>
-        <p style="font-size:0.55em"><strong>2 · Cambia</strong>: lo escribes en las <strong>4 slides siguientes</strong> → <code>src/middlewares/rate-limit.ts</code> (nuevo), <code>src/routes/auth.routes.ts</code>, <code>src/config.ts</code>, <code>src/app.ts</code> y <code>.env.example</code></p>
+        <p style="font-size:0.55em"><strong>2 · Cambia</strong>: en las <strong>4 slides siguientes</strong> (📋 casi todo de la web; ✍️ a mano <code>loginRateLimiter</code> y <code>TRUST_PROXY</code>) → <code>src/middlewares/rate-limit.ts</code> (nuevo), <code>src/routes/auth.routes.ts</code>, <code>src/config.ts</code>, <code>src/app.ts</code> y <code>.env.example</code></p>
         <p style="font-size:0.55em"><strong>3 · Después</strong>: el mismo bucle, en la slide «Minilab 3 · 2/2»</p>
         <aside class="notes">
           2 min aquí. Ya vieron el ataque en la slide de API4 (401 ×6):
@@ -877,18 +896,19 @@ npm install -D @types/cors</code></pre>
           ayer; no hace falta un atacante, un bug de cliente reintentando
           en bucle basta. npm view antes de instalar (slopsquatting).
           Instalan ya helmet y cors para no parar después. Las 4 slides
-          de código siguientes las escriben a la vez que tú.
+          de código siguientes: copian de la web los bloques 📋, los leemos
+          juntos y teclean a mano solo loginRateLimiter y TRUST_PROXY.
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
-        <h2><code>loginRateLimiter</code></h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// src/middlewares/rate-limit.ts (fichero nuevo)
+        <span class="badge badge-codigo">Código</span><span class="copy-id">📋 S5·19</span>
+        <h2><code>loginRateLimiter</code> · ✍️ a mano</h2>
+        <pre><code data-trim data-copia="S5-19" class="language-typescript" style="font-size:0.5em">// src/middlewares/rate-limit.ts (fichero nuevo)
 import { rateLimit } from 'express-rate-limit';
 import { config } from '../config.js';
-const skip = () =&gt; config.NODE_ENV === 'test';
-
+const skip = () =&gt; config.NODE_ENV === 'test';</code></pre>
+        <pre><code data-trim class="language-typescript" style="font-size:0.5em">// ✍️ a mano, debajo de skip
 export const loginRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutos
   limit: 5, // 5 intentos fallidos por IP en la ventana
@@ -911,9 +931,9 @@ export const loginRateLimiter = rateLimit({
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S5·20</span>
         <h2><code>registerRateLimiter</code></h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// sigue en src/middlewares/rate-limit.ts
+        <pre><code data-trim data-line-numbers data-copia="S5-20" class="language-typescript">// sigue en src/middlewares/rate-limit.ts
 // Registro: el 409 de "email ya registrado" permite enumerar
 // usuarios; limitar los intentos hace esa enumeración lenta y cara.
 export const registerRateLimiter = rateLimit({
@@ -927,29 +947,31 @@ export const registerRateLimiter = rateLimit({
   skip,
 });</code></pre>
         <aside class="notes">
-          Cierra el cabo suelto de la sesión 4: el 409 de registro revela
+          Se copia de la web (📋 S5·20) y lo leemos: mismo patrón que el
+          de login. Cierra el cabo suelto de la sesión 4: el 409 de registro revela
           emails existentes, y con 10 intentos por hora la enumeración deja
           de salir a cuenta.
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S5·21</span><span class="copy-id">📋 S5·22</span>
         <h2>Límite general y dónde se aplica cada uno</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// sigue en src/middlewares/rate-limit.ts
+        <pre><code data-trim data-copia="S5-21" class="language-typescript" style="font-size:0.48em">// sigue en src/middlewares/rate-limit.ts
 export const generalRateLimiter = rateLimit({
   windowMs: 60 * 1000, limit: 100,
   standardHeaders: 'draft-8', legacyHeaders: false, skip,
-});
-
-// src/routes/auth.routes.ts: añade el import y los limitadores
+});</code></pre>
+        <pre><code data-trim data-copia="S5-22" class="language-typescript" style="font-size:0.48em">// src/routes/auth.routes.ts (completo): limitadores delante de validateBody
+// …
 import { loginRateLimiter, registerRateLimiter }
   from '../middlewares/rate-limit.js';
+// …
 authRouter.post('/register', registerRateLimiter,
   validateBody(registerSchema), authController.register);
 authRouter.post('/login', loginRateLimiter,
   validateBody(loginSchema), authController.login);</code></pre>
-        <p>El general va en <code>src/app.ts</code>, <strong>antes</strong> de <code>express.json()</code>: siguiente slide</p>
+        <p style="font-size:0.55em; margin-top:4px">📋 S5·22 es el <code>auth.routes.ts</code> entero: sustituye el tuyo. El general va en <code>src/app.ts</code>, <strong>antes</strong> de <code>express.json()</code>: siguiente slide</p>
         <aside class="notes">
           Estricto en login y registro (src/routes/auth.routes.ts), general
           para toda la API (src/app.ts, antes de express.json(), en la
@@ -958,20 +980,22 @@ authRouter.post('/login', loginRateLimiter,
       </section>
 
       <section>
-        <span class="badge badge-seguridad">trust proxy</span>
+        <span class="badge badge-seguridad">trust proxy</span><span class="copy-id">📋 S5·23</span>
         <h2>Contar por la IP correcta</h2>
-        <ul>
+        <ul style="font-size:0.85em; margin-top:0">
           <li>Tras un proxy, sin <code>trust proxy</code> todo trae la IP del proxy</li>
           <li>Un <strong>número</strong> de saltos, nunca <code>true</code> (falsificable)</li>
         </ul>
-        <pre><code data-trim class="language-typescript">// src/config.ts: dentro de envSchema
-TRUST_PROXY: z.coerce.number().int().min(0).default(0),
-// src/app.ts: dos imports nuevos y dos líneas
+        <pre><code data-trim class="language-typescript" style="font-size:0.48em">// src/config.ts: dentro de envSchema (✍️ a mano)
+TRUST_PROXY: z.coerce.number().int().min(0).default(0),</code></pre>
+        <pre><code data-trim data-copia="S5-23" class="language-typescript" style="font-size:0.48em">// src/app.ts (completo tras el Minilab 3: sustituye el tuyo)
+// …
 import { config } from './config.js';
 import { generalRateLimiter } from './middlewares/rate-limit.js';
+// …
 app.set('trust proxy', config.TRUST_PROXY); // tras express()
 app.use('/api/v1', generalRateLimiter); // antes de express.json()</code></pre>
-        <p>En <code>.env.example</code>: <code>TRUST_PROXY=0</code> (el default; <code>.env</code> no cambia)</p>
+        <p style="font-size:0.6em; margin-top:4px">En <code>.env.example</code>: <code>TRUST_PROXY=0</code> (📋 S5·24; el default, <code>.env</code> no cambia) · ✍️ A mano: <code>TRUST_PROXY</code> en <code>config.ts</code></p>
         <aside class="notes">
           El limitador cuenta por req.ip. En producción la API suele estar
           detrás de un proxy o load balancer: sin decirle a Express que
@@ -989,11 +1013,11 @@ app.use('/api/v1', generalRateLimiter); // antes de express.json()</code></pre>
       <section>
         <span class="badge badge-practica">Minilab 3 · API4 · 2/2</span>
         <h2>Demuestra que el login frena la fuerza bruta</h2>
-        <p style="font-size:0.55em; margin:0"><strong>2 · Cambia</strong>: lo de las <strong>4 slides anteriores</strong> → <code>rate-limit.ts</code> (los tres limitadores) · <code>auth.routes.ts</code> (login y registro) · <code>config.ts</code> (<code>TRUST_PROXY</code>) · <code>app.ts</code> (<code>trust proxy</code> y límite general) · <code>.env.example</code></p>
+        <p style="font-size:0.55em; margin:0"><strong>2 · Cambia</strong>: lo de las <strong>4 slides anteriores</strong> (📋 S5·19–24 y ✍️) → <code>rate-limit.ts</code> (los tres limitadores) · <code>auth.routes.ts</code> (login y registro) · <code>config.ts</code> (<code>TRUST_PROXY</code>) · <code>app.ts</code> (<code>trust proxy</code> y límite general) · <code>.env.example</code></p>
         <div class="compare-grid compare-2 grid-dense" style="grid-template-columns: minmax(0,1.5fr) minmax(0,1fr)">
           <div class="callout callout-good" style="padding:24px 12px 6px">
-            <p class="callout-label">3 · Después: el mismo bucle</p>
-            <pre><code data-trim style="font-size:0.46em; padding:6px 10px" class="language-bash">for i in 1 2 3 4 5 6; do
+            <p class="callout-label">3 · Después: el mismo bucle <span class="copy-id" style="font-size:1em; padding:0 6px; margin-left:6px">📋 S5·25</span></p>
+            <pre><code data-trim data-copia="S5-25" style="font-size:0.46em; padding:6px 10px" class="language-bash">for i in 1 2 3 4 5 6; do
   curl -s -o /dev/null -w "%{http_code}\n" \
     -H 'Content-Type: application/json' \
     -d '{"email":"marta@academia.dev","password":"mala"}' \
@@ -1002,13 +1026,14 @@ done
 # → 401 401 401 401 401 429</code></pre>
           </div>
           <div class="callout callout-good" style="padding:24px 12px 6px">
-            <p class="callout-label">Y con -i, uno más</p>
-            <pre><code data-trim style="font-size:0.46em; padding:6px 10px" class="language-bash"># curl -i … (mismo login malo)
-HTTP/1.1 429 Too Many Requests
-RateLimit-Policy: "5-in-15min"; q=5; …
-RateLimit: "5-in-15min"; r=0; t=900
-{"error":"Too many login attempts,
-  try again later"}</code></pre>
+            <p class="callout-label">Y con -i, uno más <span class="copy-id" style="font-size:1em; padding:0 6px; margin-left:6px">📋 S5·26</span></p>
+            <pre><code data-trim data-copia="S5-26" style="font-size:0.46em; padding:6px 10px" class="language-bash">curl -i -H 'Content-Type: application/json' \
+  -d '{"email":"marta@academia.dev","password":"mala"}' \
+  $API/auth/login
+# → HTTP/1.1 429 Too Many Requests
+#   RateLimit-Policy: "5-in-15min"; q=5; …
+#   RateLimit: "5-in-15min"; r=0; t=900
+#   {"error":"Too many login attempts, try again later"}</code></pre>
           </div>
         </div>
         <p style="font-size:0.5em; margin:6px 0 0">El <code>429</code> sale en el <strong>6º fallo desde que arrancó la API</strong> (el contador vive en memoria; guardar un fichero de <code>src/</code> también reinicia). Después, también un login <em>correcto</em> da <code>429</code>: se bloquea la IP</p>
@@ -1101,8 +1126,8 @@ app.use(cors({ origin: config.CORS_ORIGINS }));</code></pre>
         <p style="font-size:0.55em; margin:0">«Leer» = el JS de una web en el <strong>navegador</strong>. <code>-D -</code>: imprime las cabeceras · <code>-o /dev/null</code>: tira el cuerpo (chuleta S3)</p>
         <div class="compare-grid compare-2 grid-dense" style="grid-template-columns: minmax(0,1fr) minmax(0,1.25fr)">
           <div class="callout callout-bad" style="padding:24px 12px 6px">
-            <p class="callout-label">1 · Antes (aún sin cors)</p>
-            <pre><code data-trim style="font-size:0.46em; padding:6px 10px" class="language-bash">curl -s -D - -o /dev/null \
+            <p class="callout-label">1 · Antes (aún sin cors) <span class="copy-id" style="font-size:1em; padding:0 6px; margin-left:6px">📋 S5·27</span></p>
+            <pre><code data-trim data-copia="S5-27" style="font-size:0.46em; padding:6px 10px" class="language-bash">curl -s -D - -o /dev/null \
   -H "Origin: http://localhost:5173" \
   $API/courses
 # → HTTP/1.1 200 OK
@@ -1111,22 +1136,19 @@ app.use(cors({ origin: config.CORS_ORIGINS }));</code></pre>
 #   (ni rastro de Access-Control-Allow-Origin)</code></pre>
           </div>
           <div class="callout" style="padding:24px 12px 6px">
-            <p class="callout-label">2 · Cambia (3 ficheros)</p>
-            <pre><code data-trim style="font-size:0.46em; padding:6px 10px" class="language-typescript">// src/config.ts: dentro de envSchema
+            <p class="callout-label">2 · Cambia (3 ficheros) <span class="copy-id" style="font-size:1em; padding:0 6px; margin-left:6px">📋 S5·28</span></p>
+            <pre><code data-trim data-copia="S5-28" style="font-size:0.46em; padding:6px 10px" class="language-typescript">// src/config.ts: dentro de envSchema
 CORS_ORIGINS: z.string()
   .default('http://localhost:5173')
-  .transform((s) =&gt; s.split(',')
-    .map((o) =&gt; o.trim())),
-// .env.example: añade la línea
-CORS_ORIGINS="http://localhost:5173"
-// src/app.ts: con los demás imports
+  .transform((s) =&gt; s.split(',').map((o) =&gt; o.trim())),</code></pre>
+            <pre><code data-trim style="font-size:0.46em; padding:6px 10px" class="language-typescript">// src/app.ts (✍️ a mano): con los demás imports
 import cors from 'cors';
 // … y justo ANTES de la línea
 // app.use('/api/v1', generalRateLimiter):
 app.use(cors({ origin: config.CORS_ORIGINS }));</code></pre>
           </div>
         </div>
-        <p style="font-size:0.5em; margin:6px 0 0"><code>config</code> ya está importado en <code>app.ts</code> desde el Minilab 3 · <code>import cors</code> sin llaves · el <code>.env</code> no se toca (es el default)</p>
+        <p style="font-size:0.5em; margin:6px 0 0">✍️ A mano: las dos líneas de <code>app.ts</code> (<code>import cors</code> sin llaves; <code>config</code> ya está importado) · <code>.env.example</code>: 📋 S5·29 (el <code>.env</code> no se toca: es el default)</p>
         <aside class="notes">
           Salida real de un clon de origin/s5-start con los minilabs 1–3:
           sin cors, ninguna respuesta lleva Access-Control-Allow-Origin
@@ -1142,8 +1164,8 @@ app.use(cors({ origin: config.CORS_ORIGINS }));</code></pre>
         <span class="badge badge-practica">Minilab 4 · API8 · 2/2</span>
         <h2>Demuestra que solo tu frontend lee tu API</h2>
         <div class="callout callout-good" style="padding:24px 12px 6px; margin-top:16px">
-          <p class="callout-label">3 · Después: el mismo curl, y dos más</p>
-          <pre><code data-trim style="font-size:0.46em; padding:6px 10px" class="language-bash">curl -s -D - -o /dev/null -H "Origin: http://localhost:5173" $API/courses
+          <p class="callout-label">3 · Después: el mismo curl, y dos más <span class="copy-id" style="font-size:1em; padding:0 6px; margin-left:6px">📋 S5·30</span></p>
+          <pre><code data-trim data-copia="S5-30" style="font-size:0.46em; padding:6px 10px" class="language-bash">curl -s -D - -o /dev/null -H "Origin: http://localhost:5173" $API/courses
 # → HTTP/1.1 200 OK · Access-Control-Allow-Origin: http://localhost:5173 · Vary: Origin
 curl -s -D - -o /dev/null -H "Origin: https://evil.example" $API/courses
 # → HTTP/1.1 200 OK · Vary: Origin   (sin Access-Control-Allow-Origin)
@@ -1236,8 +1258,8 @@ curl -s -H "Origin: https://evil.example" $API/courses
         <h2>Demuestra que tu API ya no delata su stack</h2>
         <div class="compare-grid compare-2 grid-dense" style="grid-template-columns: minmax(0,1fr) minmax(0,1.25fr)">
           <div class="callout callout-bad" style="padding:24px 12px 6px">
-            <p class="callout-label">1 · Antes (aún sin Helmet)</p>
-            <pre><code data-trim style="font-size:0.46em; padding:6px 10px" class="language-bash">curl -s -D - -o /dev/null $API/courses
+            <p class="callout-label">1 · Antes (aún sin Helmet) <span class="copy-id" style="font-size:1em; padding:0 6px; margin-left:6px">📋 S5·31</span></p>
+            <pre><code data-trim data-copia="S5-31" style="font-size:0.46em; padding:6px 10px" class="language-bash">curl -s -D - -o /dev/null $API/courses
 # → HTTP/1.1 200 OK
 #   X-Powered-By: Express
 #   Vary: Origin
@@ -1246,14 +1268,11 @@ curl -s -H "Origin: https://evil.example" $API/courses
             <p style="font-size:0.45em; margin:4px 0 0">O en el navegador: DevTools → Network → la petición → Headers</p>
           </div>
           <div class="callout" style="padding:24px 12px 6px">
-            <p class="callout-label">2 · Cambia: app.ts, en este orden</p>
-            <pre><code data-trim style="font-size:0.46em; padding:6px 10px" class="language-typescript">// src/app.ts · imports nuevos (más los de siempre)
+            <p class="callout-label">2 · Cambia: app.ts entero <span class="copy-id" style="font-size:1em; padding:0 6px; margin-left:6px">📋 S5·32</span></p>
+            <pre><code data-trim data-copia="S5-32" style="font-size:0.46em; padding:6px 10px" class="language-typescript">// src/app.ts (completo: sustituye el tuyo)
 import cors from 'cors';
 import helmet from 'helmet';
-import { config } from './config.js';
-import { generalRateLimiter }
-  from './middlewares/rate-limit.js';
-
+// … (los demás imports, en el bloque de la web)
 export const app = express();
 app.set('trust proxy', config.TRUST_PROXY);
 app.use(helmet());
@@ -1266,10 +1285,11 @@ app.use('/api/v1/users', usersRouter);
 app.use(errorHandler); // siempre el último</code></pre>
           </div>
         </div>
-        <p style="font-size:0.5em; margin:6px 0 0">Lo nuevo: <code>import helmet</code>, <code>app.use(helmet())</code> y <code>limit: '100kb'</code>; el resto ya lo tenías, solo se reordena</p>
+        <p style="font-size:0.5em; margin:6px 0 0">Copia el fichero entero de la web y sustituye el tuyo. Lo nuevo: <code>import helmet</code>, <code>app.use(helmet())</code> y <code>limit: '100kb'</code>; el resto ya lo tenías, solo se reordena</p>
         <aside class="notes">
           Salida real del «antes» en un clon de origin/s5-start con los
-          minilabs 1–4. Que apunten las cabeceras de antes: X-Powered-By:
+          minilabs 1–4. El app.ts se copia entero de la web (📋 S5·32):
+          lo leemos juntos línea a línea, que es lo que enseña el orden. Que apunten las cabeceras de antes: X-Powered-By:
           Express está ahí. En el fichero real, encima de los app.use, el
           comentario dice: "El orden importa: cabeceras → CORS → límite →
           parseo del body → rutas → errores". Lo explicamos dos slides más
@@ -1281,8 +1301,8 @@ app.use(errorHandler); // siempre el último</code></pre>
         <span class="badge badge-practica">Minilab 5 · API8 · 2/2</span>
         <h2>Demuestra que tu API ya no delata su stack</h2>
         <div class="callout callout-good" style="padding:24px 12px 6px; margin-top:16px">
-          <p class="callout-label">3 · Después: el mismo curl</p>
-          <pre><code data-trim style="font-size:0.46em; padding:6px 10px" class="language-bash">curl -s -D - -o /dev/null $API/courses
+          <p class="callout-label">3 · Después: el mismo curl <span class="copy-id" style="font-size:1em; padding:0 6px; margin-left:6px">📋 S5·33</span></p>
+          <pre><code data-trim data-copia="S5-33" style="font-size:0.46em; padding:6px 10px" class="language-bash">curl -s -D - -o /dev/null $API/courses
 # → HTTP/1.1 200 OK
 #   Content-Security-Policy: default-src 'self';base-uri 'self';…
 #   Cross-Origin-Opener-Policy: same-origin
@@ -1311,7 +1331,7 @@ app.use(errorHandler); // siempre el último</code></pre>
           <li>Helmet y CORS primero: cabeceras también en errores y <code>429</code></li>
           <li>Limitador <strong>antes</strong> del body: lo rechazado no gasta <code>JSON.parse</code></li>
           <li><code>errorHandler</code> siempre el último</li>
-          <li><code>limit: '100kb'</code>: también API4, 50 MB no llegan a parsearse. Para que sea <code>413</code> y no un <code>500</code>, añade su caso:</li>
+          <li><code>limit: '100kb'</code>: también API4, 50 MB no llegan a parsearse. Para que sea <code>413</code> y no un <code>500</code>, añade su caso (✍️ a mano):</li>
         </ul>
         <pre><code data-trim class="language-typescript" style="font-size:0.56em">// src/middlewares/error-handler.ts, junto al caso de JSON mal formado
 if ((err as { type?: string }).type === 'entity.too.large') {
@@ -1393,7 +1413,7 @@ if ((err as { type?: string }).type === 'entity.too.large') {
           <li><strong>Mass assignment visible</strong> (API3): <code>createCourseSchema</code> (<code>src/schemas/course.schema.ts</code>) → <code>z.strictObject()</code>. El <code>PATCH</code> del Minilab 1 pasa de <code>200</code> (descarte silencioso) a <code>400</code></li>
           <li><code>npx tsx checks/s5.ts</code>, con la API arrancada (siguiente slide)</li>
         </ol>
-        <p>¿Atrasado? Receta «Cambiar de rama» con <code>git switch -c mi-s5-cp origin/s5-checkpoint</code>: le faltan solo estas dos piezas (<code>// Práctica:</code>)</p>
+        <p>¿Atrasado? Receta «Cambiar de rama» con <code>git switch -c mi-s5-cp origin/s5-checkpoint</code> (📋 S5·34): le faltan solo estas dos piezas (<code>// Práctica:</code>)</p>
         <aside class="notes">
           18:35–19:15. 1) Solo el propio usuario o un ADMIN; cualquier
           otro, 403: la defensa de la slide «BOLA: cómo se defiende»; al
@@ -1409,9 +1429,9 @@ if ((err as { type?: string }).type === 'entity.too.large') {
       </section>
 
       <section>
-        <span class="badge badge-practica">Práctica · comprobación</span>
+        <span class="badge badge-practica">Práctica · comprobación</span><span class="copy-id">📋 S5·35</span>
         <h2><code>checks/s5.ts</code>: una vez por arranque</h2>
-        <pre><code data-trim class="language-bash"># en tu rama el script aún no está: tráetelo
+        <pre><code data-trim data-copia="S5-35" class="language-bash"># en tu rama el script aún no está: tráetelo
 git checkout origin/s5-checkpoint -- checks/s5.ts
 npx tsx checks/s5.ts   # lee la misma API que tus curl</code></pre>
         <ul>
@@ -1432,9 +1452,9 @@ npx tsx checks/s5.ts   # lee la misma API que tus curl</code></pre>
         </aside>      </section>
 
       <section class="solucion">
-        <span class="badge badge-codigo">Pista · solo tras intentarlo</span>
+        <span class="badge badge-codigo">Pista · solo tras intentarlo</span><span class="copy-id">📋 S5·36</span>
         <h2>BOLA en <code>enrollments.controller.ts</code></h2>
-        <pre><code data-trim class="language-typescript">const { id: userId } = idParamSchema.parse(req.params);
+        <pre><code data-trim data-copia="S5-36" class="language-typescript">const { id: userId } = idParamSchema.parse(req.params);
 // Ojo: sub viaja como string;
 // comparamos números (currentUserId ya convierte)
 if (currentUserId(req) !== userId &amp;&amp; req.user!.role !== 'ADMIN') {
@@ -1448,9 +1468,9 @@ if (currentUserId(req) !== userId &amp;&amp; req.user!.role !== 'ADMIN') {
       </section>
 
       <section class="solucion">
-        <span class="badge badge-codigo">Corrección</span>
+        <span class="badge badge-codigo">Corrección</span><span class="copy-id">📋 S5·37</span>
         <h2><code>z.strictObject()</code>: el rechazo, visible</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">export const createCourseSchema = z.strictObject({
+        <pre><code data-trim data-line-numbers data-copia="S5-37" class="language-typescript">export const createCourseSchema = z.strictObject({
   title: z.string().min(3).max(120),
   description: z.string().max(2000).optional(),
   price: z.number().positive(),

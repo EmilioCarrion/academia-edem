@@ -133,13 +133,13 @@
            ARRANQUE COMÚN (sin separador: se entra directamente)
            ================================================================ -->
       <section>
-        <span class="badge badge-practica">Ahora vosotros</span>
+        <span class="badge badge-practica">Ahora vosotros</span><span class="copy-id">📋 S6·01</span>
         <h2>Sigue en tu rama · receta «Cambiar de rama»</h2>
-        <p class="done-criteria">Sigue en tu rama. Si los checks del inicio de la sesión fallan o vas tarde, usa la receta «Cambiar de rama»</p>
+        <p class="done-criteria">Bloques para copiar: web del curso → Sesión 6 → Chuleta (📋) · a mano (✍️) solo 4 tests</p>
         <ul style="font-size:0.68em">
-          <li>Checks del inicio: <code>npm run seed</code>, la API recién arrancada y <code>npx tsx checks/s5.ts</code> → <strong>16 ok, 0 fallos</strong> (si sale 429, reinicia la API); <code>npm run typecheck</code> sin errores</li>
+          <li>Checks del inicio: <code>npm run seed</code>, la API recién arrancada y <code>npx tsx checks/s5.ts</code> → <strong>16 ok, 0 fallos</strong> (si sale 429, reinicia la API); <code>npm run typecheck</code> sin errores. <strong>Si fallan o vas tarde: esta receta</strong></li>
         </ul>
-        <pre><code data-trim class="language-bash" style="font-size:0.52em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
+        <pre><code data-trim data-copia="S6-01" class="language-bash" style="font-size:0.52em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
 git fetch origin
 git switch -c mi-s6 origin/s6-start   # checkpoint: mi-s6-cp origin/s6-checkpoint
 npm install
@@ -171,6 +171,11 @@ npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma mi
           rama. Sin npm install al pasar a s6-checkpoint: "vitest: command
           not found" (trae vitest y supertest nuevos). Sin prisma generate:
           "Cannot find module '../generated/prisma/client.js'".
+          Hoy el code-along es "copia y lee conmigo": la infraestructura de
+          test, los helpers y los tests que repiten patrón se copian de la
+          web (📋 S6·01–24) y se leen juntos en el proyector; a mano (✍️)
+          solo cuatro tests: 403 y dueño en el unitario, el primer GET con
+          Supertest y el PATCH de ownership (≈45 líneas).
           Mientras instalan, por qué testear y no "probar con Postman": corre
           en segundos y es repetible; detecta regresiones (si en 3 meses
           rompéis la autorización de la sesión 4, lo sabréis al instante); es
@@ -286,19 +291,21 @@ npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma mi
           35 min (20 de manos a la obra). Un solo concepto: una DB de test que
           no puede confundirse con la de desarrollo (guarda), que se crea y
           migra sola (globalSetup) y que se vacía antes de cada test
-          (resetDb). Cada fichero lo escriben ellos: que no sea un dictado.
+          (resetDb). Toda la sección se copia de la web (📋 S6·03–12): no
+          se teclea nada. El tiempo se usa en leer cada fichero en el
+          proyector y preguntar por qué está cada pieza (regex de la guarda,
+          override, base "postgres", migrate deploy, fileParallelism, orden
+          de resetDb).
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S6·03</span><span class="copy-id">📋 S6·04</span>
         <h2>Instalación — y npm test ya</h2>
-        <pre><code data-trim class="language-bash">npm install -D vitest@5 @vitest/coverage-v8@5 \
+        <pre><code data-trim data-copia="S6-03" class="language-bash">npm install -D vitest@5 @vitest/coverage-v8@5 \
   supertest@7 @types/supertest</code></pre>
-        <pre><code data-trim class="language-json">// package.json → "scripts" (extracto)
-"test": "vitest run",
-"test:watch": "vitest",
-"test:coverage": "vitest run --coverage"</code></pre>
+        <pre><code data-trim data-copia="S6-04" class="language-bash" style="white-space:pre-wrap">npm pkg set scripts.test="vitest run" scripts.test:watch="vitest" scripts.test:coverage="vitest run --coverage"</code></pre>
+        <p style="font-size:0.7em">Añade a <code>package.json</code> los scripts <code>test</code>, <code>test:watch</code> y <code>test:coverage</code> (como <code>npm pkg set</code> en la S1)</p>
         <p class="done-criteria">✓ Ejecutad ya <code>npm test</code> → «No test files found, exiting with code 1»: es lo esperado</p>
         <aside class="notes">
           Vitest 5 pide Node ≥ 22.12; el proyecto ya exige Node ≥ 24 desde la
@@ -313,14 +320,14 @@ npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma mi
       </section>
 
       <section>
-        <span class="badge badge-seguridad">Cuidado</span>
+        <span class="badge badge-seguridad">Cuidado</span><span class="copy-id">📋 S6·05</span>
         <h2>Nada carga .env.test por sí solo</h2>
         <p>Los tests hacen <code>deleteMany()</code>. Sin hacer nada, apuntarían a <code>academia</code> — y <strong>os borran los datos de desarrollo</strong>.</p>
-        <pre><code data-trim class="language-bash"># .env.test — en la raíz del proyecto
+        <pre><code data-trim data-copia="S6-05" class="language-bash"># .env.test — en la raíz del proyecto
 DATABASE_URL="postgresql://academia:academia@localhost:5432/academia_test"
 JWT_SECRET="secreto-solo-para-tests-de-al-menos-32-caracteres"
 NODE_ENV="test"</code></pre>
-        <p class="done-criteria">✓ Cread <code>.env.test</code> y comprobad que git lo ignora: <code>git check-ignore -v .env.test</code></p>
+        <p class="done-criteria">✓ Cread <code>.env.test</code> y comprobad que git lo ignora: <code>git check-ignore -v .env.test</code> (📋 S6·06)</p>
         <aside class="notes">
           Fichero completo, tres variables. En s6-start no existe
           .env.test.example (llega en s6-checkpoint): lo crean a mano. Si
@@ -337,9 +344,9 @@ NODE_ENV="test"</code></pre>
       </section>
 
       <section>
-        <span class="badge badge-seguridad">Guarda</span>
+        <span class="badge badge-seguridad">Guarda · copia y lee conmigo</span><span class="copy-id">📋 S6·07</span>
         <h2>loadTestEnv: se niega a hacer daño</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// test/load-test-env.ts
+        <pre><code data-trim data-line-numbers data-copia="S6-07" class="language-typescript">// test/load-test-env.ts
 import { config } from 'dotenv';
 
 export function loadTestEnv() {
@@ -354,7 +361,8 @@ export function loadTestEnv() {
   return url;
 }</code></pre>
         <aside class="notes">
-          Comentario del fichero: carga .env.test por encima de cualquier
+          Se copia (📋 S6·07): leed juntos la condición del if, que es la
+          guarda (¿qué URL pasa y cuál no?). Comentario del fichero: carga .env.test por encima de cualquier
           variable ya definida (override: true) y se niega a seguir si la URL
           no apunta a una base de datos *_test: los tests hacen deleteMany() y
           no queremos vaciar la base de datos de desarrollo.
@@ -362,9 +370,9 @@ export function loadTestEnv() {
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S6·08</span>
         <h2>setup-env.ts: antes de cada fichero</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// test/setup-env.ts — se ejecuta antes de cada fichero de test
+        <pre><code data-trim data-line-numbers data-copia="S6-08" class="language-typescript">// test/setup-env.ts — se ejecuta antes de cada fichero de test
 import { loadTestEnv } from './load-test-env.js';
 
 loadTestEnv();</code></pre>
@@ -381,9 +389,9 @@ loadTestEnv();</code></pre>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S6·09</span>
         <h2>globalSetup: crear y migrar, una vez</h2>
-        <pre><code data-trim data-line-numbers="1-17|6-14|15-16" class="language-typescript">// test/global-setup.ts
+        <pre><code data-trim data-line-numbers="1-17|6-14|15-16" data-copia="S6-09" class="language-typescript">// test/global-setup.ts
 import { execSync } from 'node:child_process';
 import pg from 'pg';
 import { loadTestEnv } from './load-test-env.js';
@@ -415,9 +423,9 @@ export default async function setup() {
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S6·10</span>
         <h2>vitest.config.ts</h2>
-        <pre><code data-trim data-line-numbers="1-15|6-9|10|11-13" class="language-typescript">// vitest.config.ts (en la raíz)
+        <pre><code data-trim data-line-numbers="1-15|6-9|10|11-13" data-copia="S6-10" class="language-typescript">// vitest.config.ts (en la raíz)
 import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
@@ -432,7 +440,7 @@ export default defineConfig({
         'src/server.ts', 'src/crud.ts'] },
   },
 });</code></pre>
-        <p class="done-criteria">✓ <code>tsconfig.json</code>: añade <code>"test"</code> y <code>"vitest.config.ts"</code> al <code>include</code> (typecheck de los tests)</p>
+        <p class="done-criteria">✓ <code>tsconfig.json</code>: añade <code>"test"</code> y <code>"vitest.config.ts"</code> al <code>include</code> (typecheck de los tests) · línea en 📋 S6·11</p>
         <aside class="notes">
           El include queda ["src", "checks", "test", "prisma7.config.ts",
           "vitest.config.ts"] (así está en s6-end): sin "test" y
@@ -450,9 +458,9 @@ export default defineConfig({
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S6·12</span>
         <h2>resetDb: orden inverso a las FKs</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// test/helpers.ts — primera parte
+        <pre><code data-trim data-line-numbers data-copia="S6-12" class="language-typescript">// test/helpers.ts — primera parte
 import { prisma } from '../src/db.js';
 
 // Borra en orden inverso a las FKs: primero lo que apunta
@@ -465,7 +473,8 @@ export async function resetDb() {
 }</code></pre>
         <p><code>beforeEach(resetDb)</code> a nivel de fichero, no dentro de un <code>describe</code>.</p>
         <aside class="notes">
-          Si se borra User
+          Se copia (📋 S6·12); pregunta antes de explicarlo: ¿por qué este
+          orden? Si se borra User
           antes que Course, la base de datos rechaza el
           borrado por la foreign key — otra vez las constraints de la sesión 2
           haciendo su trabajo. A nivel de fichero: así ningún bloque nuevo que
@@ -487,7 +496,9 @@ export async function resetDb() {
           capas de la sesión 3: testear coursesService.updateCourse(courseId,
           actor, data) — la misma firma de las sesiones 4 y 5, con actor = {
           id, role } — sin tocar la base de datos ni Express, mockeando
-          coursesRepository.
+          coursesRepository. Code-along: esqueleto, 404 y ADMIN se copian
+          (📋 S6·13–15) y se leen juntos; el 403 y el del dueño se teclean
+          (✍️), porque son los que enseñan qué y cómo se comprueba.
         </aside>
       </section>
 
@@ -514,9 +525,9 @@ export async function resetDb() {
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S6·13</span>
         <h2>vi.mock del repositorio</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// src/services/courses.service.test.ts
+        <pre><code data-trim data-line-numbers data-copia="S6-13" class="language-typescript">// src/services/courses.service.test.ts
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { coursesRepository }
   from '../repositories/courses.repository.js';
@@ -541,14 +552,14 @@ const course = (instructorId: number) =>
       </section>
 
       <section>
-        <span class="badge badge-concepto">Concepto</span>
+        <span class="badge badge-concepto">Concepto</span><span class="copy-id">📋 S6·13</span>
         <h2>describe · it · expect</h2>
         <ul>
           <li><code>describe</code> agrupa tests relacionados (por función o módulo)</li>
           <li><code>it</code> (alias de <code>test</code>) define un caso concreto</li>
           <li><code>expect(valor).matcher(esperado)</code>: <code>toBe</code>, <code>toEqual</code>, <code>toMatchObject</code>; en mocks, <code>toHaveBeenCalledWith</code> y <code>not.toHaveBeenCalled</code></li>
         </ul>
-        <pre><code data-trim class="language-typescript">// courses.service.test.ts — debajo de course()
+        <pre><code data-trim data-copia="S6-13" class="language-typescript">// … debajo de course(): viene en el mismo bloque
 describe('coursesService.updateCourse', () => {
   beforeEach(() => { vi.resetAllMocks(); });
   // aquí dentro, los it de las slides siguientes
@@ -565,7 +576,7 @@ describe('coursesService.updateCourse', () => {
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">✍️ Teclea</span>
         <h2>403: lanza y no escribe</h2>
         <pre><code data-trim data-line-numbers="1-13|10|12" class="language-typescript">it('lanza 403 si el usuario no es el dueño ni admin, y no actualiza',
   async () => {
@@ -580,7 +591,9 @@ describe('coursesService.updateCourse', () => {
 
     expect(coursesRepository.update).not.toHaveBeenCalled();
   });</code></pre>
+        <p class="done-criteria">✍️ A mano: todo el test, dentro del <code>describe</code></p>
         <aside class="notes">
+          Lo teclean ellos (no está en la chuleta como bloque copiable).
           Que lance 403 no basta: lo que protege los datos es que no se
           escriba. Por eso not.toHaveBeenCalled() sobre update. Con este
           primer test escrito, siguiente slide: lo ejecutan.
@@ -594,7 +607,7 @@ describe('coursesService.updateCourse', () => {
           <li><code>npm test</code> → <code>migrate deploy</code> aplica las 2 migraciones a <code>academia_test</code>; el test del 403, en verde</li>
           <li>En <code>.env.test</code>, cambiad <code>academia_test</code> por <code>academia</code> y lanzad <code>npm test</code></li>
           <li>Aborta: «DATABASE_URL de test no termina en _test». Arriba sale también «No test files found»: ignoradlo, el error que cuenta es el de la guarda. Restaurad el fichero</li>
-          <li>Seguid con 404, dueño y ADMIN (siguientes slides)</li>
+          <li>Seguid: 404 y ADMIN se copian (📋 S6·14 y S6·15); el del dueño, a mano</li>
         </ol>
         <p class="done-criteria">✓ Hecho cuando: la guarda os ha parado una vez y el 403 está en verde</p>
         <aside class="notes">
@@ -610,9 +623,9 @@ describe('coursesService.updateCourse', () => {
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S6·14</span>
         <h2>404: el curso no existe</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">it('lanza 404 si el curso no existe', async () => {
+        <pre><code data-trim data-line-numbers data-copia="S6-14" class="language-typescript">it('lanza 404 si el curso no existe', async () => {
   vi.mocked(coursesRepository.findById).mockResolvedValue(null);
 
   await expect(
@@ -627,7 +640,7 @@ describe('coursesService.updateCourse', () => {
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">✍️ Teclea</span>
         <h2>El dueño sí actualiza</h2>
         <pre><code data-trim data-line-numbers class="language-typescript">it('actualiza el curso cuando el usuario es el dueño', async () => {
   vi.mocked(coursesRepository.findById)
@@ -642,6 +655,7 @@ describe('coursesService.updateCourse', () => {
   expect(coursesRepository.update)
     .toHaveBeenCalledWith(1, { title: 'Nuevo título' });
 });</code></pre>
+        <p class="done-criteria">✍️ A mano: todo el test, dentro del <code>describe</code></p>
         <aside class="notes">
           Camino feliz: instructorId 42 = actor 42. Se comprueba el resultado
           y qué se escribió.
@@ -649,9 +663,9 @@ describe('coursesService.updateCourse', () => {
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S6·15</span>
         <h2>ADMIN: sí escribe aunque no sea el dueño</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">it('permite actualizar a un ADMIN aunque no sea el dueño',
+        <pre><code data-trim data-line-numbers data-copia="S6-15" class="language-typescript">it('permite actualizar a un ADMIN aunque no sea el dueño',
   async () => {
     vi.mocked(coursesRepository.findById)
       .mockResolvedValue(course(99));
@@ -737,15 +751,16 @@ if (!isOwner || !isAdmin)</code></pre>
         <aside class="notes">
           30 min (20 de manos a la obra). La pila completa: ruta → middleware
           → controller → service → repository → Prisma real contra
-          academia_test.
+          academia_test. Helpers, cabecera y los dos GET de seguridad se
+          copian (📋 S6·16–18); el primer test de Supertest se teclea (✍️).
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S6·16</span>
         <h2>Helpers: token de test</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// test/helpers.ts — añade estos imports arriba,
-// junto al de prisma, y las funciones al final
+        <pre><code data-trim data-line-numbers data-copia="S6-16" class="language-typescript">// test/helpers.ts — completo: sustituye al anterior
+// … (también trae el import de prisma y resetDb)
 import jwt from 'jsonwebtoken';
 import type { AuthPayload }
   from '../src/middlewares/require-auth.js';
@@ -766,9 +781,9 @@ export const bearer = (token: string) =>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S6·16</span>
         <h2>Helpers: usuarios reales</h2>
-        <pre><code data-trim data-line-numbers="1-14|12" class="language-typescript">// test/helpers.ts — al final
+        <pre><code data-trim data-line-numbers="1-14|12" data-copia="S6-16" class="language-typescript">// … sigue test/helpers.ts (mismo bloque)
 let seq = 0;
 export async function createUser(role: AuthPayload['role'],
   password = 'Passw0rd!') {
@@ -793,9 +808,9 @@ export async function createUser(role: AuthPayload['role'],
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S6·17</span>
         <h2>Sin app.listen() ni puerto fijo</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// test/courses.routes.test.ts
+        <pre><code data-trim data-line-numbers data-copia="S6-17" class="language-typescript">// test/courses.routes.test.ts
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { app } from '../src/app.js';
@@ -816,7 +831,7 @@ beforeEach(resetDb);</code></pre>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">✍️ Teclea</span>
         <h2>Primer test de integración</h2>
         <pre><code data-trim data-line-numbers class="language-typescript">// test/courses.routes.test.ts (sigue, tras el beforeEach)
 describe('GET /api/v1/courses', () => {
@@ -833,6 +848,7 @@ describe('GET /api/v1/courses', () => {
     expect(res.body).toHaveLength(1);
     expect(res.body[0].title).toBe('Publicado');
   });</code></pre>
+        <p class="done-criteria">✍️ A mano: el <code>describe</code> y este primer test, debajo del <code>beforeEach</code></p>
         <aside class="notes">
           Contraste explícito con los unitarios: aquí sí hay una base de datos
           real de por medio (prisma.course.createMany inserta filas de
@@ -843,9 +859,9 @@ describe('GET /api/v1/courses', () => {
       </section>
 
       <section>
-        <span class="badge badge-seguridad">Seguridad</span>
+        <span class="badge badge-seguridad">Seguridad · copia y lee</span><span class="copy-id">📋 S6·18</span>
         <h2>No expone datos · 404 y no 500</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">  // sigue dentro del describe GET
+        <pre><code data-trim data-line-numbers data-copia="S6-18" class="language-typescript">  // sigue dentro del describe GET
   it('no expone el email ni el hash del instructor', async () => {
     const { user } = await createUser('INSTRUCTOR');
     await prisma.course.create({ data: { title: 'Curso', price: 10,
@@ -876,14 +892,16 @@ describe('GET /api/v1/courses', () => {
         <h2>Rutas protegidas por JWT y el login</h2>
         <aside class="notes">
           25 min (15 de manos a la obra). Con createUser tenemos tokens válidos
-          sin pasar por el login en cada test.
+          sin pasar por el login en cada test. El describe POST y el fichero
+          del login se copian enteros (📋 S6·19 y S6·20) y se leen slide a
+          slide; el PATCH de ownership se teclea (✍️).
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S6·19</span>
         <h2>POST: 401 y 403</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// test/courses.routes.test.ts — añade al final
+        <pre><code data-trim data-line-numbers data-copia="S6-19" class="language-typescript">// test/courses.routes.test.ts — añade al final
 describe('POST /api/v1/courses', () => {
   const body = { title: 'Nuevo curso', price: 49.99 };
 
@@ -905,9 +923,9 @@ describe('POST /api/v1/courses', () => {
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S6·19</span>
         <h2>POST: 201 con el instructor correcto</h2>
-        <pre><code data-trim data-line-numbers="1-9|8" class="language-typescript">// dentro del describe POST (usa su body)
+        <pre><code data-trim data-line-numbers="1-9|8" data-copia="S6-19" class="language-typescript">// … dentro del describe POST (usa su body)
 it('201 como INSTRUCTOR, y el instructor es quien hace la petición',
   async () => {
     const { user, token } = await createUser('INSTRUCTOR');
@@ -924,9 +942,9 @@ it('201 como INSTRUCTOR, y el instructor es quien hace la petición',
       </section>
 
       <section>
-        <span class="badge badge-seguridad">Mass assignment</span>
+        <span class="badge badge-seguridad">Mass assignment · copia</span><span class="copy-id">📋 S6·19</span>
         <h2>POST: 400 con campos no permitidos</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// dentro del describe POST
+        <pre><code data-trim data-line-numbers data-copia="S6-19" class="language-typescript">// … dentro del describe POST
 it('400 si el body trae campos no permitidos (mass assignment)',
   async () => {
     const { token } = await createUser('INSTRUCTOR');
@@ -942,7 +960,7 @@ it('400 si el body trae campos no permitidos (mass assignment)',
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">✍️ Teclea</span>
         <h2>PATCH: ownership y el precio no cambió</h2>
         <pre><code data-trim data-line-numbers="1-15|11-13" class="language-typescript">// test/courses.routes.test.ts — al final
 describe('PATCH /api/v1/courses/:id (ownership)', () => {
@@ -959,6 +977,7 @@ describe('PATCH /api/v1/courses/:id (ownership)', () => {
       where: { id: course.id } })).price.toNumber()).toBe(10);
   });
 });</code></pre>
+        <p class="done-criteria">✍️ A mano: todo el <code>describe</code> PATCH, al final del fichero</p>
         <aside class="notes">
           Igual que en el unitario: lo importante no es solo el código de
           estado, sino que no se escribió nada. Se comprueba en la DB que el
@@ -970,9 +989,9 @@ describe('PATCH /api/v1/courses/:id (ownership)', () => {
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span>
+        <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S6·20</span>
         <h2>Fichero nuevo: login correcto</h2>
-        <pre><code data-trim data-line-numbers="1-16|10-15" class="language-typescript">// test/auth.routes.test.ts — fichero nuevo
+        <pre><code data-trim data-line-numbers="1-16|10-15" data-copia="S6-20" class="language-typescript">// test/auth.routes.test.ts — fichero nuevo
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { app } from '../src/app.js';
@@ -992,14 +1011,15 @@ describe('POST /api/v1/auth/login', () => {
           Fichero propio para el login, con su beforeEach(resetDb) a nivel de
           fichero. createUser devuelve también la contraseña en claro, y como
           guarda un hash Argon2id real, el login se prueba de verdad. El
-          describe se cierra en la slide siguiente.
+          describe se cierra en la slide siguiente (el bloque 📋 S6·20 ya
+          trae el fichero entero).
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-seguridad">Seguridad</span>
+        <span class="badge badge-seguridad">Seguridad · copia y lee</span><span class="copy-id">📋 S6·20</span>
         <h2>Login: mismo error para email y contraseña</h2>
-        <pre><code data-trim data-line-numbers="1-15|11-13" class="language-typescript">// test/auth.routes.test.ts — dentro del mismo describe
+        <pre><code data-trim data-line-numbers="1-15|11-13" data-copia="S6-20" class="language-typescript">// … dentro del mismo describe (mismo bloque)
 it('mismo 401 y mismo mensaje si falla el email o la contraseña',
   async () => {
     const { user } = await createUser('STUDENT');
@@ -1022,9 +1042,9 @@ it('mismo 401 y mismo mensaje si falla el email o la contraseña',
       </section>
 
       <section>
-        <span class="badge badge-practica">Ahora vosotros</span>
+        <span class="badge badge-practica">Ahora vosotros</span><span class="copy-id">📋 S6·21</span>
         <h2>npm test — dos veces seguidas</h2>
-        <pre><code data-trim class="language-bash">npm test   # 3 ficheros, 14 tests en verde, ~2-3 s
+        <pre><code data-trim data-copia="S6-21" class="language-bash">npm test   # 3 ficheros, 14 tests en verde, ~2-3 s
 npm test   # otra vez: mismo resultado (nada residual entre ejecuciones)</code></pre>
         <p>¿Y el rate limiter de la sesión 5? Se salta con <code>NODE_ENV="test"</code>: si no, tras unos cuantos logins fallidos, <code>429</code>.</p>
         <aside class="notes">
@@ -1043,9 +1063,9 @@ npm test   # otra vez: mismo resultado (nada residual entre ejecuciones)</code><
       </section>
 
       <section>
-        <span class="badge badge-concepto">Mención</span>
+        <span class="badge badge-concepto">Mención</span><span class="copy-id">📋 S6·22</span>
         <h2>Cobertura ≠ tests correctos · CI</h2>
-        <pre><code data-trim class="language-bash">npm run test:coverage            # informe en coverage/
+        <pre><code data-trim data-copia="S6-22" class="language-bash">npm run test:coverage            # informe en coverage/
 echo "coverage" &gt;&gt; .gitignore      # que no acabe en git</code></pre>
         <ul>
           <li>Dice <strong>qué líneas se ejecutaron</strong>, no si la lógica es correcta</li>
@@ -1070,11 +1090,12 @@ echo "coverage" &gt;&gt; .gitignore      # que no acabe en git</code></pre>
       <section class="slide-section">
         <span class="section-number">06</span>
         <h2>Práctica final: auditar una suite generada por IA</h2>
-        <p>¿Suite en rojo? Receta de la slide 5 con <code>git switch -c mi-s6-cp origin/s6-checkpoint</code>, luego <code>cp .env.test.example .env.test</code> y <code>npm test</code></p>
+        <p>¿Suite en rojo? Receta de la slide 5 con <code>git switch -c mi-s6-cp origin/s6-checkpoint</code> (📋 S6·23), luego <code>cp .env.test.example .env.test</code> y <code>npm test</code></p>
         <aside class="notes">
-          45 min (≈35 de trabajo + 10 de puesta en común). Comparte ahora en
-          el canal de la clase el fichero ia-review/s6-tests.ia.test.ts
-          (no está en ninguna rama del repo) y el enunciado. Punto de
+          45 min (≈35 de trabajo + 10 de puesta en común). El fichero
+          ia-review/s6-tests.ia.test.ts (no está en ninguna rama del repo)
+          está en la web como 📋 S6·24, y el enunciado en el documento de la
+          sesión: no hace falta repartir nada por el canal. Punto de
           control: quien no tenga la suite en verde, receta "Cambiar de rama"
           de la slide 5 con git switch -c mi-s6-cp origin/s6-checkpoint
           (= s6-end), luego cp .env.test.example .env.test y npm test. Le pedimos a un asistente de IA
@@ -1132,10 +1153,10 @@ it('lanza un error si algo va mal', async () => {
       </section>
 
       <section>
-        <span class="badge badge-practica">Práctica</span>
+        <span class="badge badge-practica">Práctica</span><span class="copy-id">📋 S6·24</span>
         <h2>¿Protege de algo?</h2>
         <ol class="ol-dense">
-          <li>Descargad <code>s6-tests.ia.test.ts</code> (en el canal de la clase) a <code>src/services/</code> → <code>npm test</code> en verde</li>
+          <li>Copia 📋 S6·24 de la web a <code>src/services/s6-tests.ia.test.ts</code> → <code>npm test</code> en verde</li>
           <li>Mutación en <code>getOwnedCourse</code> (o como se llame en tu código): <code>if (!isOwner &amp;&amp; !isAdmin)</code> → <code>if (isOwner &amp;&amp; !isAdmin)</code> (el dueño ya no puede y el ajeno sí)</li>
           <li>¿Qué tests de la IA siguen en verde? Explicad qué comprueba realmente cada uno</li>
           <li>Reescribid o añadid tests hasta que la mutación haga fallar alguno; deshaced la mutación</li>
@@ -1143,7 +1164,7 @@ it('lanza un error si algo va mal', async () => {
         </ol>
         <p class="done-criteria">✓ Hecho cuando: verde con el código correcto y al menos un test vuestro falla con la mutación</p>
         <aside class="notes">
-          Fichero y enunciado, en el canal de la clase. La mutación se aplica en
+          Fichero (📋 S6·24) y enunciado, en la web. La mutación se aplica en
           src/services/courses.service.ts. Los unitarios de referencia (doc §4) son
           la solución: no las enseñes hasta que hayan intentado el paso 4.
           Circula por la sala. Quien no llegue con la suite en verde:
