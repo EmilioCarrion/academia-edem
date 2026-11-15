@@ -9,9 +9,9 @@
 > Convención: contenido normal = lo que ve el alumno. Bloques `🧑‍🏫 Profesor` = notas solo para ti (timing, qué remarcar, errores típicos, preguntas para lanzar).
 
 > **Carga de la sesión**
-> - **Conceptos núcleo (6):** el OWASP API Top 10 como mapa + BOLA (API1) · API3: mass assignment y excessive data exposure · inyección con `$queryRaw` · rate limiting (con `trust proxy`) · CORS bien entendido + dónde guardar el token · Helmet y el orden de los middlewares.
+> - **Conceptos núcleo (6):** el OWASP API Top 10 como mapa y cuatro categorías a fondo, cada una con **qué es · cómo se ataca en AcademIA · cómo se defiende** (API1 BOLA · API3 mass assignment y excessive data exposure · API4 · API8) · inyección con `$queryRaw` (mismo patrón) · rate limiting (con `trust proxy`) · CORS bien entendido + dónde guardar el token · Helmet y el orden de los middlewares.
 > - **Mención (sin profundizar):** API2 (ya cubierto en la sesión 4), OWASP Top 10 para LLM y para agentes, slopsquatting (dentro del ejercicio de IA), gestión de secretos (solo en la checklist), store compartido para el rate limit.
-> - **Manos en el teclado:** 120 de 240 min (**50 %**; 56 % sin contar descansos). Cinco minilabs de 5–12 min, uno detrás de cada tema, comprobados al momento con `curl` o el navegador.
+> - **Manos en el teclado:** 118 de 240 min (**49 %**; 55 % sin contar descansos). Baja un poco respecto a la versión anterior (120 min, 50 %): entran 20 min de conceptos (API1, API3, API4, API8) antes de la auditoría de IA, que pasa de 12 a 8 min de parejas porque ahora es aplicar, no adivinar. Cinco minilabs de 5–12 min, uno detrás de cada tema, comprobados al momento con `curl` o el navegador, más el ataque BOLA en vivo (3 min).
 > - **Práctica final:** 40 min, BOLA en `GET /users/:id/enrollments` + `z.strictObject()` + `npx tsx checks/s5.ts` en verde.
 > - **Tarea para casa:** ninguna. Ayer fue la sesión 4.
 
@@ -21,7 +21,7 @@
 
 Al terminar, el alumno debe ser capaz de:
 
-1. Ubicar los fallos de una API dentro del OWASP API Security Top 10 (edición 2023), auditando código real generado por IA.
+1. Explicar BOLA (API1), API3, API4 y API8 del OWASP API Security Top 10 (edición 2023): qué son, cómo se atacan y cómo se defienden; y aplicarlo auditando código real generado por IA.
 2. Reconocer y corregir BOLA, mass assignment y excessive data exposure en endpoints propios.
 3. Explicar por qué Prisma protege de inyección SQL por defecto, cuándo ese blindaje se pierde, y escribir una búsqueda segura con `$queryRaw`.
 4. Configurar rate limiting contando por la IP correcta (`trust proxy`).
@@ -90,20 +90,23 @@ Traer un solo fichero sin cambiar de rama: `git checkout origin/s5-checkpoint --
 | Hora | Duración | Bloque | Tipo |
 |---|---|---|---|
 | 15:30–15:40 | 10 min | Repaso: los cabos sueltos de la sesión 4 · checks del inicio en tu rama (o `origin/s5-start`) y variable `API` definida | Preguntas a clase + 3 min teclado |
-| 15:40–16:05 | 25 min | Ejercicio IA: auditar `s5-patch-course.ia.ts` con el OWASP API Top 10 | **Parejas** (12 min) + `npm view` (2 min) + puesta en común |
-| 16:05–16:30 | 25 min | BOLA (recuerdo) y API3 · **Minilab 1**: `select` del instructor y mass assignment | Exposición + **manos en el teclado** (12 min) |
+| 15:40–16:00 | 20 min | El Top 10 como mapa + API1 (BOLA), API3, API4, API8: qué es · ataque · defensa | Exposición + **teclado** (3 min: el ataque BOLA) |
+| 16:00–16:15 | 15 min | Ejercicio IA: aplicar lo visto a `s5-patch-course.ia.ts` | **Parejas** (8 min, con `npm view`) + puesta en común (5) + slopsquatting y LLM (2) |
+| 16:15–16:30 | 15 min | **Minilab 1** (API3): `select` del instructor y mass assignment + debrief | **Manos en el teclado** (12 min) + debrief (3) |
 | 16:30–16:45 | 15 min | ☕ Descanso | |
 | 16:45–17:10 | 25 min | Inyección: `GET /courses/search` con `$queryRaw` · **Minilab 2**: atacarla | **Live coding** (15 min) + **manos en el teclado** (5 min) |
 | 17:10–17:35 | 25 min | Rate limiting y `trust proxy` · **Minilab 3**: el `429` | Exposición + **manos en el teclado** (2 + 10 min) |
 | 17:35–17:55 | 20 min | CORS · **Minilab 4** · dónde guardar el token | Exposición + **manos en el teclado** (6 min) |
 | 17:55–18:05 | 10 min | ☕ Descanso | |
 | 18:05–18:25 | 20 min | Helmet y el orden de `app.ts` · **Minilab 5** | Exposición + **manos en el teclado** (8 min) |
-| 18:25–18:35 | 10 min | Checklist pre-producción (incluye secretos): autoauditoría de tu proyecto | Exposición + **teclado** (5 min) |
+| 18:25–18:35 | 10 min | Checklist pre-producción (incluye secretos): autoauditoría de tu proyecto | Exposición (4) + **teclado** (6 min) |
 | 18:35–19:15 | 40 min | Práctica: BOLA + `z.strictObject()` + `checks/s5.ts` | **Manos en el teclado** |
 | 19:15–19:20 | 5 min | Corrección: se destapa `origin/s5-end` | Puesta en común |
 | 19:20–19:30 | 10 min | Cierre en cadena + puente a Testing (14 dic) | Preguntas a clase |
 
-Manos en el teclado: 3 + 14 + 12 + 20 + 12 + 6 + 8 + 5 + 40 = **120 min = 50 %** de la sesión (56 % de los 215 min de trabajo). Ningún tramo de exposición pasa de 15 min seguidos.
+Suma: 10 + 20 + 15 + 15 + 15 + 25 + 25 + 20 + 10 + 20 + 10 + 40 + 5 + 10 = **240 min**.
+
+Manos en el teclado: 3 (repaso) + 3 (ataque BOLA) + 8 (auditoría) + 12 (Minilab 1) + 20 (live coding + Minilab 2) + 12 (instalar + Minilab 3) + 6 + 8 + 6 (autoauditoría) + 40 = **118 min = 49 %** de la sesión (55 % de los 215 min de trabajo). Ningún tramo de exposición pasa de 15 min seguidos: el más largo es el de corrección + cierre (15); el bloque de conceptos (20) se parte en 6 + 3 de teclado + 11.
 
 ---
 
@@ -112,7 +115,7 @@ Manos en el teclado: 3 + 14 + 12 + 20 + 12 + 6 + 8 + 5 + 40 = **120 min = 50 %**
 Tres cosas quedaron abiertas ayer:
 
 1. **User enumeration:** `login` ya no lo revela; `register` sí (`409`).
-2. **BOLA:** `GET /users/:id/enrollments` sigue abierto a cualquier autenticado.
+2. **BOLA** (lo explicamos hoy, §2.2): en `GET /users/:id/enrollments` cualquier autenticado ve las inscripciones de otro.
 3. **Dónde guarda el token el frontend:** `localStorage` vs cookie `httpOnly`.
 
 Hoy estos tres dejan de ser "cosas que mencionamos" y pasan a tener nombre, categoría y solución concreta.
@@ -121,7 +124,7 @@ Hoy estos tres dejan de ser "cosas que mencionamos" y pasan a tener nombre, cate
 
 > 🧑‍🏫 **Profesor:** lee en voz alta (o pide que lo recuerden) los tres puntos:
 > 1. `login` devuelve el mismo `401 Invalid credentials` exista o no el email, y verifica contra un hash ficticio para que el tiempo de respuesta no lo delate. `register`, en cambio, **sí** lo revela (`409 Email already registered`): trade-off de UX reconocido, que se mitiga con rate limiting (lo hacemos hoy, §4) o verificando el email por correo.
-> 2. `GET /users/:id/enrollments` sigue abierto: es la práctica de hoy.
+> 2. `GET /users/:id/enrollments` sigue abierto. No definas la sigla aquí: es la primera slide de concepto (API1, §2.2), con el ataque en vivo, y la práctica de hoy.
 > 3. El token: §5.3.
 >
 > Mientras arrancan, pasea: quien no tenga la API respondiendo en 3 min, a `origin/s5-start`.
@@ -130,7 +133,9 @@ Hoy estos tres dejan de ser "cosas que mencionamos" y pasan a tener nombre, cate
 
 ## 2. OWASP API Top 10 en AcademIA (50 min)
 
-### 2.1 Las diez categorías
+Primero los conceptos (20 min), después la auditoría del código de IA (15 min), que ahora es **aplicar** lo que acabáis de ver, y el Minilab 1 (15 min).
+
+### 2.1 Las diez categorías: el mapa
 
 OWASP mantiene un ranking de las vulnerabilidades más críticas específicamente en APIs (distinto del OWASP Top 10 "web" general). La edición vigente sigue siendo la **2023**:
 
@@ -147,9 +152,119 @@ OWASP mantiene un ranking de las vulnerabilidades más críticas específicament
 | API9 | **Improper Inventory Management** | Endpoints viejos/de test olvidados y sin proteger |
 | API10 | **Unsafe Consumption of APIs** | Confiar ciegamente en datos de APIs de terceros |
 
-### 2.2 Ejercicio: audita lo que te ha dado la IA (25 min)
+No hay que memorizarla: es el mapa. **Hoy profundizamos en API1, API3, API4 y API8**, cada una con el mismo patrón: **qué es · cómo se ataca en AcademIA · cómo se defiende**. API2 (Broken Authentication) ya lo trabajasteis ayer: Argon2id, `login` que responde igual y tarda lo mismo (hash ficticio), JWT de 15 min con `algorithms: ['HS256']`; le falta el rate limiting en `/auth/login`, que es API4 (§2.4 y §4). API5 lo cubristeis con `requireRole`.
 
-En vez de leer la tabla, la rellenamos con fallos reales. Le pedimos a un asistente: *"Añade a mi API: PATCH /courses/:id para editar un curso, una búsqueda de cursos por título, y configura CORS y rate limiting"*. Esto es lo que devolvió (fragmento de `s5-patch-course.ia.ts`, en el canal de la clase):
+> 🧑‍🏫 **Profesor:** 2 min, sin leer la tabla entera. API6, API7, API9 y API10 quedan fuera del alcance (*"son reales, pero necesitan más contexto del que da un curso introductorio"*). El bloque de conceptos dura 20 min con 3 de teclado en medio (el ataque BOLA): ningún tramo expositivo pasa de 11 min seguidos.
+
+### 2.2 API1 · BOLA (Broken Object Level Authorization)
+
+**Qué es.** Estar autenticado no es lo mismo que poder acceder a **ese** objeto. La API comprueba *quién eres* (el token es válido), pero no *si ese id es tuyo*. Es la **nº 1** del ranking porque es la más frecuente en APIs reales: cada endpoint con un id en la ruta necesita su propia comprobación, y basta con olvidar una.
+
+**Cómo se ataca en AcademIA (pruébalo, 3 min).** `GET /api/v1/users/:id/enrollments` sigue sin proteger. Luis (STUDENT) hace login, copia su token (solo lo que va entre comillas tras `"token":`) y pide las inscripciones de **otro** usuario:
+
+```bash
+curl -s -H 'Content-Type: application/json' \
+  -d '{"email":"luis@academia.dev","password":"Passw0rd!"}' $API/auth/login
+TOKEN=pega-aqui-el-token
+# los ids son correlativos: prueba 4, 5, 6… (es lo que haría un atacante)
+curl -s -H "Authorization: Bearer $TOKEN" $API/users/6/enrollments
+```
+
+Salida real (base recién sembrada desde `origin/s5-start`, donde Sara es el usuario 6):
+
+```json
+[{"id":2,"userId":6,"courseId":1,"status":"COMPLETED","grade":9,"enrolledAt":"…","course":{"id":1,"title":"TypeScript desde cero"}}]
+```
+
+Un `200` con un `userId` que no es el suyo: Luis ve la nota de Sara. En tu base los alumnos pueden tener otros ids (el seed los crea en paralelo): prueba ids cercanos hasta dar con la inscripción `COMPLETED` con `"grade":9`. Sin token, la API responde `401`: la **autenticación** funciona; lo que falta es la **autorización** sobre ese objeto.
+
+**Cómo se defiende.** En **cada** acceso a un objeto por id, comprobar que es tuyo (o que eres `ADMIN`). Ayer lo hicisteis en las **escrituras** de cursos (`PATCH`/`DELETE /courses/:id`) con `getOwnedCourse` (`src/services/courses.service.ts`, o como se llame en tu código):
+
+```ts
+// src/services/courses.service.ts
+async function getOwnedCourse(courseId: number, actor: Actor) {
+  const course = await coursesRepository.findById(courseId);
+  if (!course) throw new NotFoundError('Course');
+
+  const isOwner = course.instructorId === actor.id;
+  const isAdmin = actor.role === 'ADMIN';
+  if (!isOwner && !isAdmin) throw new ForbiddenError('You do not own this course');
+
+  return course;
+}
+```
+
+Hoy falta en una **lectura**: `GET /users/:id/enrollments`. ¿Con `requireRole` o con ownership? Lo cerráis vosotros en la práctica (§7.2).
+
+> 🧑‍🏫 **Profesor:** 4 min de explicación + 3 de teclado; haz tú el ataque primero en el proyector. Pregunta directa: *"¿cómo protegeríais `GET /users/:id/enrollments`? ¿Con `requireRole` o con ownership?"* → ownership: comparar el usuario autenticado con el `:id`, salvo `ADMIN` (`requireRole` no sirve: Luis y Sara tienen el mismo rol). No des la pieza: recuerda solo la trampa de ayer (`sub` viaja como **string** en el JWT y `:id` lo convierte Zod a **número**) y que `currentUserId(req)` ya hace `Number(req.user!.sub)`.
+
+### 2.3 API3 · Broken Object Property Level Authorization
+
+**Qué es.** El objeto sí es tuyo (o es público), pero tocas o ves **propiedades** que no deberías. Tiene dos caras.
+
+**Cara 1: mass assignment** (el cliente **escribe** campos que no debería). Marta (INSTRUCTOR) edita el precio de **su** curso y, de paso, cuela el dueño:
+
+```bash
+curl -s -X PATCH -H 'Content-Type: application/json' \
+  -H "Authorization: Bearer $TOKEN" \
+  -d '{"price":1,"instructorId":2}' $API/courses/ID
+```
+
+`price` puede tocarlo; `instructorId`, no. Si el código hace `data: req.body` (pasar el body tal cual a Prisma), el curso cambia de dueño (el 2 es Pablo, el otro instructor del seed). ¿Qué hace **tu** API con ese body? Lo comprobáis en el Minilab 1.
+
+**Defensa:** el schema de Zod es la **lista blanca** de lo que el cliente puede escribir: `z.strictObject()` rechaza lo no previsto con `400`; y los campos sensibles (`instructorId`, `role`) salen de `req.user`, nunca del body.
+
+**Cara 2: excessive data exposure** (la API **devuelve** campos de más, confiando en que el frontend "no los pinte"; el JSON lo lee cualquiera). Con `include: { instructor: true }` en el `findMany` del repositorio, el listado **público**, sin token, devuelve esto (salida real, recortada):
+
+```bash
+curl -s "$API/courses?pageSize=1"
+```
+
+```json
+… "instructor":{"id":1,"email":"marta@academia.dev","name":"Marta","password":"$argon2id$v=19$m=65536,t=3,p=4$xlPI…","role":"INSTRUCTOR", …}
+```
+
+Sin login: el email y el **hash de la contraseña** de cada instructor. **Defensa:** `select` explícito con solo lo necesario (`id`, `name`). Lo hacéis en el Minilab 1.
+
+> 🧑‍🏫 **Profesor:** 5 min las dos caras. No reveles todavía qué hace hoy AcademIA con el `PATCH`: es la pregunta del Minilab 1 (comprobado en `origin/s5-start`: `200` y el `instructorId` sigue en 1). El ejemplo usa `price: 1` y no `0` porque `price` es `positive()` desde la S3: con `0` la API respondería `400` y despistaría.
+
+### 2.4 API4 · Unrestricted Resource Consumption
+
+**Qué es.** La API acepta todo lo que le manden, tan rápido y tan grande como se lo manden: sin límites de **peticiones**, de **tamaño** ni de **resultados**. Consecuencias: fuerza bruta, caídas (también sin malicia: un cliente con un bug que reintenta en bucle) y factura disparada.
+
+| Ataque | Hoy en AcademIA (`origin/s5-start`) | Defensa |
+|---|---|---|
+| 6 logins fallidos seguidos a `/auth/login` (el bucle del Minilab 3) | `401 401 401 401 401 401`: nadie frena | rate limit → `429` (§4) |
+| `GET $API/courses?pageSize=100000` | `400` `"Too big: expected number to be <=50"`: tope desde la S3 | paginación con tope |
+| Body JSON de 50 MB | `express.json()` lo corta en 100 kB (su default): no llega a parsearse | límite de body explícito, `limit: '100kb'` (§6.2) |
+
+**Cómo funciona un rate limiter:** una **ventana de tiempo** y un **contador por IP** (o por otra clave, como el usuario). Cada petición suma; al pasar el límite dentro de la ventana, la API responde `429 Too Many Requests` con cabeceras `RateLimit` (cuánto queda y cuándo se reinicia). Pasada la ventana, el contador vuelve a cero.
+
+> 🧑‍🏫 **Profesor:** 3 min. Lo de `pageSize` es para que vean que la sesión 3 ya les dio una defensa API4 sin llamarla así. Sobre el body de 50 MB: hoy la API responde con el `500` genérico del `errorHandler` (el error `entity.too.large` no tiene caso propio), pero no lo parsea.
+
+### 2.5 API8 · Security Misconfiguration
+
+**Qué es.** Nada falla en tu lógica: es la **configuración** (la de por defecto o la copiada) la que expone. Tres ejemplos típicos: CORS abierto (cualquier origen) con credenciales, cabeceras que delatan el stack y errores con trazas internas.
+
+**Cómo se ataca en AcademIA:** basta mirar las cabeceras (salida real de `origin/s5-start`, recortada):
+
+```bash
+curl -s -D - -o /dev/null $API/courses
+```
+
+```
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+```
+
+`X-Powered-By: Express` regala el stack a quien escanea buscando versiones vulnerables, y no hay ni una cabecera de seguridad.
+
+**Cómo se defiende:** lista explícita de orígenes en CORS (§5), Helmet (§6) y errores genéricos en producción (vuestro `errorHandler` de la sesión 3 ya responde `{"error":"Internal server error"}` sin stack trace).
+
+### 2.6 Ejercicio: audita lo que te ha dado la IA (15 min)
+
+Ahora lo aplicáis. Le pedimos a un asistente: *"Añade a mi API: PATCH /courses/:id para editar un curso, una búsqueda de cursos por título, y configura CORS y rate limiting"*. Esto es lo que devolvió (fragmento de `s5-patch-course.ia.ts`, en el canal de la clase):
 
 ```ts
 // Instalación sugerida por el asistente:
@@ -174,7 +289,7 @@ app.get('/api/v1/courses/search', async (req: Request, res: Response) => {
 });
 ```
 
-**Tarea (por parejas, 12 min):** para cada fallo, di su categoría del Top 10. Y antes de instalar nada, ejecutad vosotros:
+**Tarea (por parejas, 8 min):** con lo de §2.2–§2.5, ¿qué categoría (API1, API3, API4 o API8) es cada fallo? Uno de ellos no tiene categoría propia en el API Top 10: ¿cuál? Y antes de instalar nada, ejecutad vosotros:
 
 ```bash
 npm view express-rate-limiter
@@ -183,50 +298,19 @@ npm view express-rate-limit
 
 ¿Cuál de los dos es el que queríais?
 
-> 🧑‍🏫 **Profesor:** reparto: 3 min presentar la tabla (sin leerla entera), 12 min parejas, 7 min puesta en común (que la hagan ellos, una pareja por fallo), 2 min slopsquatting con el `npm view` que han ejecutado, 1 min la mención de LLM. Solución completa en `ia-review/CLAVE-PROFESOR.md` (S5). Resumen:
+> 🧑‍🏫 **Profesor:** reparto: 8 min parejas, 5 min puesta en común (que la hagan ellos, una pareja por fallo), 1–2 min slopsquatting con el `npm view` que han ejecutado, 1 min la mención de LLM. Ya no adivinan: aplican el patrón ataque/defensa de cada categoría. Solución completa en `ia-review/CLAVE-PROFESOR.md` (S5). Resumen:
 > - Sin ownership → **API1**. `data: req.body` → **API3** mass assignment (`instructorId`, `price: 0`). `include: { instructor: true }` → **API3** excessive data exposure: **sale el hash de la contraseña** del instructor.
 > - `cors({ origin: '*', credentials: true })` → **API8** (y CORS no es autenticación, lo vemos en §5). Sin rate limiting y `SELECT *` sin `LIMIT` → **API4**.
-> - `$queryRawUnsafe` con interpolación → inyección SQL. Ojo: en la edición 2023 **no tiene número propio** (en la de 2019 era API8), pero sigue siendo real; lo vemos en §3.
+> - `$queryRawUnsafe` con interpolación → inyección SQL, la que no tiene categoría propia: en la edición 2023 **no tiene número** (en la de 2019 era API8), pero sigue siendo real; lo vemos en §3.
 > - **Slopsquatting:** `express-rate-limiter` existe, pero **no es el oficial**: 781 descargas/semana y sin publicar desde 2022, frente a `express-rate-limit` con 95,8 M/semana (npm, 4–10 nov 2026). Los asistentes inventan o confunden nombres, y un atacante puede registrar el nombre inventado con código malicioso. Ejemplo de nombre plausible que hoy **no existe**: `express-ratelimit-middleware`. Antes de instalar: `npm view <paquete>` (autor, fecha, repo) y descargas en npmjs.com. Y de paso: nunca pegar `.env`, `JWT_SECRET` ni datos de clientes en un chat de IA.
->
-> No hay que memorizar los 10 con número: lo importante es reconocer el patrón en código real. Hoy en profundidad: API1, API3, API4, API8. API2 ya lo trabajasteis ayer (§2.3); API5 lo cubristeis con `requireRole`; API6, API7, API9 y API10 quedan fuera del alcance (*"son reales, pero necesitan más contexto del que da un curso introductorio"*).
 
 **Si vuestra API habla con un LLM (mención):** desde 2023 OWASP ha publicado el **Top 10 for LLM Applications 2026** y el **Top 10 for Agentic Applications 2026**. Si vuestra API llama a un modelo o expone herramientas a un agente, son las listas a mirar (el bloque de IA Aplicada las trabaja).
 
 **Lo que nos llevamos del ejercicio:** en veinte líneas, la IA ha metido fallos de cuatro categorías del Top 10, una inyección SQL de propina, y además os ha propuesto instalar el paquete equivocado. Ninguno salta al ejecutar: todo "funciona". El resto de la sesión es convertir cada uno de esos fallos en una línea de **vuestro** código que lo impide, y comprobarlo.
 
-### 2.3 API1 y API2: lo que ya hicisteis ayer (recuerdo)
+### 2.7 Minilab 1 · API3 en tu proyecto (12 min)
 
-El patrón de ownership de `PATCH`/`DELETE /courses/:id` (`getOwnedCourse` en `src/services/courses.service.ts`, o como se llame en tu código) es la mitigación de **BOLA**:
-
-```ts
-async function getOwnedCourse(courseId: number, actor: Actor) {
-  const course = await coursesRepository.findById(courseId);
-  if (!course) throw new NotFoundError('Course');
-
-  const isOwner = course.instructorId === actor.id;
-  const isAdmin = actor.role === 'ADMIN';
-  if (!isOwner && !isAdmin) throw new ForbiddenError('You do not own this course');
-
-  return course;
-}
-```
-
-**Dónde más aparece BOLA en AcademIA:** `GET /api/v1/users/:id/enrollments`. Hoy cualquier autenticado ve las inscripciones de **otro** cambiando el `:id`. Lo cerráis vosotros en la práctica (§7.2).
-
-**API2 — Broken Authentication**, también de ayer: Argon2id, `login` que responde igual y tarda lo mismo (hash ficticio), JWT de 15 min con `algorithms: ['HS256']`. Lo que falta es el **rate limiting en `/auth/login`** (§4).
-
-> 🧑‍🏫 **Profesor:** una sola slide, 3–4 min. Pregunta directa: *"¿cómo protegeríais `GET /users/:id/enrollments`? ¿Con `requireRole` o con ownership?"* → ownership: comparar el usuario autenticado con el `:id`, salvo `ADMIN`. No des la pieza: recuerda solo la trampa de ayer (`sub` viaja como **string** en el JWT y `:id` lo convierte Zod a **número**) y que `currentUserId(req)` ya hace `Number(req.user!.sub)`. Lo resuelven en la práctica.
-
-### 2.4 API3 — Broken Object Property Level Authorization (+ Minilab 1)
-
-Dos caras de la misma categoría.
-
-**Excessive data exposure** (devolver más de lo que hace falta). Con `include: { instructor: true }` (lo que hizo la IA) cada curso del listado público lleva el **email y el hash de la contraseña** de su instructor. La versión buena pide solo lo necesario con `select`.
-
-**Mass assignment** (permitir modificar campos que no deberían ser editables). Aquí hay una afirmación típica de los apuntes de seguridad: *"`z.object()` deja pasar campos inventados"*. En vez de creérosla, la comprobáis.
-
-#### Minilab 1 · API3 en tu proyecto (12 min)
+Las dos caras de §2.3, en vuestra API. Primero la **excessive data exposure**; después, el **mass assignment**, con una afirmación típica de los apuntes de seguridad: *"`z.object()` deja pasar campos inventados"*. En vez de creérosla, la comprobáis.
 
 1. En `src/repositories/courses.repository.ts`, en el `include` de `findMany`, añade primero lo que haría la IA: `instructor: true`. Abre `http://localhost:3000/api/v1/courses` en el navegador. ¿Qué ves dentro de `instructor`?
 2. Cámbialo por la versión buena:
@@ -260,21 +344,33 @@ Dos caras de la misma categoría.
 
 ¿Entonces está bien así? Funciona, pero el cliente no se entera de que su `instructorId` se ha ignorado. Hacer ese rechazo **visible** (`400`) es una de las dos piezas de la práctica (§7.2).
 
-> 🧑‍🏫 **Profesor:** errores típicos: tocar el `include` de `findById` en vez del de `findMany` (el listado no cambia); el `PATCH` con un `id` de curso de otro instructor (→ `403` del ownership de ayer, también vale como repaso). Conecta con la sesión 3: el schema de Zod no es solo "validar tipos", es **la lista blanca de qué puede tocar el cliente**. Y el `instructorId` del `POST` sale de `currentUserId(req)` en el controlador, nunca del body. Commit al acabar.
+> 🧑‍🏫 **Profesor:** 12 min de minilab + 3 de debrief. Errores típicos: tocar el `include` de `findById` en vez del de `findMany` (el listado no cambia); el `PATCH` con un `id` de curso de otro instructor (→ `403` del ownership de ayer, también vale como repaso). Conecta con la sesión 3: el schema de Zod no es solo "validar tipos", es **la lista blanca de qué puede tocar el cliente**. Y el `instructorId` del `POST` sale de `currentUserId(req)` en el controlador, nunca del body. Commit al acabar.
 
 ---
 
 ## 3. Inyección: Prisma y `$queryRaw` (25 min)
 
-Con el Prisma Client normal estáis a salvo: cada método parametriza solo, aunque el valor venga directo del usuario (`src/services/auth.service.ts`):
+El mismo patrón que en §2: qué es, cómo se ataca, cómo se defiende.
+
+**Qué es.** El input del usuario acaba **dentro** del SQL y cambia la consulta. En el API Top 10 2023 no tiene número propio (cae en los fallos generales; en la edición de 2019 era API8); el OWASP Top 10 general (web) sí la mantiene como categoría propia (*Injection*).
+
+**Cómo se ataca.** La búsqueda de la IA (§2.6) mete `q` dentro del string. Con `q = ' OR '1'='1`, la consulta queda así:
+
+```sql
+SELECT * FROM "Course" WHERE title ILIKE '%' OR '1'='1%'
+```
+
+`ILIKE '%'` casa con todo: devuelve **todos** los cursos, también el que no está publicado (*SQL para backend*). En clase se lee, no se ejecuta.
+
+**Cómo se defiende.** Que el valor viaje como **parámetro**, separado del SQL. Con el Prisma Client normal estáis a salvo: cada método parametriza solo, aunque el valor venga directo del usuario (`src/services/auth.service.ts`):
 
 ```ts
 const user = await prisma.user.findUnique({ where: { email: input.email } });
 ```
 
-**El riesgo aparece con SQL crudo construido como string**, como la búsqueda de la IA: con `q=' OR '1'='1` la condición pasa a ser siempre cierta.
+En SQL crudo, **regla para la clase:** `$queryRaw` (template tag) parametriza; `$queryRawUnsafe` (string plano) NO. Si veis `Unsafe` en un método de una librería, es la librería diciéndoos "aquí la responsabilidad es tuya".
 
-**Regla para la clase:** `$queryRaw` (template tag) parametriza; `$queryRawUnsafe` (string plano) NO. Si veis `Unsafe` en un método de una librería, es la librería diciéndoos "aquí la responsabilidad es tuya".
+> 🧑‍🏫 **Profesor:** 4 min de concepto. La salida está comprobada ejecutando esa SQL contra la base del seed (3 cursos, incluido el no publicado); en clase no se ejecuta.
 
 ### 3.1 Live coding: `GET /api/v1/courses/search?q=` (15 min, lo escribís a la vez)
 
@@ -345,12 +441,12 @@ Después, **quita `escapeLike` un momento** (deja `${'%' + q + '%'}`) y repite e
 
 ## 4. Rate limiting (25 min)
 
-**API4 — Unrestricted Resource Consumption.** Sin límites, una API sufre fuerza bruta sobre `/auth/login` (el API2 pendiente de ayer), scraping masivo de `/courses` y DoS simples, incluso no maliciosos (un cliente con un bug que reintenta en bucle).
+**API4 — Unrestricted Resource Consumption** (qué es y cómo se ataca: §2.4). Aquí, la defensa de la primera fila de aquella tabla: el login que aguantaba seis fallos seguidos (el API2 pendiente de ayer). Un rate limiter es una ventana de tiempo + un contador por IP: al pasar el límite, `429`.
 
 Instalad ya todo lo de hoy (2 min):
 
 ```bash
-npm view express-rate-limit   # el oficial, no "express-rate-limiter" (§2.2)
+npm view express-rate-limit   # el oficial, no "express-rate-limiter" (§2.6)
 npm install express-rate-limit helmet cors
 npm install -D @types/cors
 ```
@@ -527,7 +623,7 @@ No hay respuesta universal: con cookie el riesgo principal es CSRF y se mitiga c
 
 ## 6. Helmet y el `app.ts` completo (20 min)
 
-**API8 — Security Misconfiguration** incluye la ausencia de cabeceras HTTP de seguridad básicas. [Helmet](https://helmetjs.github.io/) las ajusta con una línea: `app.use(helmet())`.
+**API8 — Security Misconfiguration** (§2.5) incluye la ausencia de cabeceras HTTP de seguridad básicas y el `X-Powered-By: Express` que visteis allí. [Helmet](https://helmetjs.github.io/) las ajusta con una línea: `app.use(helmet())`.
 
 Qué notaréis **de verdad** en una API JSON (es lo que comprueba `checks/s5.ts`):
 
@@ -593,7 +689,7 @@ app.use(errorHandler); // siempre el último
 
 ### 7.1 Checklist de seguridad pre-producción (10 min)
 
-La checklist de todo el bloque, incluida la gestión de secretos. **Autoauditoría (5 min):** con vuestro proyecto abierto, marcad qué tenéis ya; lo que falte de la parte de identidad y datos es justo la práctica.
+La checklist de todo el bloque, incluida la gestión de secretos (en el deck, una sola slide con las 16 líneas). **Autoauditoría (6 min):** con vuestro proyecto abierto, marcad qué tenéis ya; lo que falte de la parte de identidad y datos es justo la práctica.
 
 - [ ] Contraseñas hasheadas con **Argon2id** (bcrypt solo en sistemas legados; nunca texto plano)
 - [ ] JWT con expiración corta, `algorithms` fijado en `jwt.verify` y secreto fuerte validado al arrancar
@@ -630,8 +726,8 @@ git checkout origin/s5-checkpoint -- checks/s5.ts
 
 **Enunciado:**
 
-1. **BOLA** en `GET /api/v1/users/:id/enrollments` (`src/controllers/enrollments.controller.ts`): solo el propio usuario o un `ADMIN`; cualquier otro, `403`. Es la pregunta de §2.3. `ForbiddenError` está en `src/errors/app-error.ts`; el controlador aún no lo importa: `import { ForbiddenError } from '../errors/app-error.js';`.
-2. **Mass assignment visible:** `createCourseSchema` (`src/schemas/course.schema.ts`) pasa de `z.object()` a `z.strictObject()`. `updateCourseSchema` sigue siendo su `.partial()`: ¿qué responde ahora el `PATCH` del Minilab 1?
+1. **BOLA** en `GET /api/v1/users/:id/enrollments` (`src/controllers/enrollments.controller.ts`): solo el propio usuario o un `ADMIN`; cualquier otro, `403`. Es la defensa de §2.2: al acabar, el `curl` de Luis pidiendo las de Sara debe dar `403`. `ForbiddenError` está en `src/errors/app-error.ts`; el controlador aún no lo importa: `import { ForbiddenError } from '../errors/app-error.js';`.
+2. **Mass assignment visible** (API3, §2.3): `createCourseSchema` (`src/schemas/course.schema.ts`) pasa de `z.object()` a `z.strictObject()`. `updateCourseSchema` sigue siendo su `.partial()`: ¿qué responde ahora el `PATCH` del Minilab 1?
 3. **Comprobación completa**, con la API arrancada y el seed ejecutado (lee la misma variable `API` que tus `curl`):
 
    ```bash
@@ -702,7 +798,7 @@ Hoy terminamos de **construir y asegurar** AcademIA. Recorrido rápido de las 5 
 2. **Sesión 2:** ¿cuándo una relación N:M necesita modelo explícito, y qué es el problema N+1?
 3. **Sesión 3:** ¿qué gana un proyecto con la arquitectura en capas?
 4. **Sesión 4:** ¿diferencia entre autenticación y autorización, y entre RBAC y ownership?
-5. **Sesión 5 (hoy):** dos vulnerabilidades del OWASP API Top 10 con su mitigación concreta.
+5. **Sesión 5 (hoy):** una categoría del OWASP API Top 10: qué es, cómo se ataca y cómo se defiende.
 
 > 🧑‍🏫 **Profesor:** el repaso en cadena, con cada persona respondiendo sobre "su" sesión, funciona mejor que un resumen tuyo: hace explícito que fue una progresión con hilo conductor (AcademIA), no 5 clases sueltas.
 
