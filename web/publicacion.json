@@ -1,9 +1,21 @@
 {
   "_comentario": "Qué está publicado de cada sesión. Se cambia con: npm run publicar s3",
-  "s1": { "soluciones": false },
-  "s2": { "soluciones": false },
-  "s3": { "soluciones": false },
-  "s4": { "soluciones": false },
-  "s5": { "soluciones": false },
-  "s6": { "soluciones": false }
+  "s1": {
+    "soluciones": true
+  },
+  "s2": {
+    "soluciones": false
+  },
+  "s3": {
+    "soluciones": false
+  },
+  "s4": {
+    "soluciones": false
+  },
+  "s5": {
+    "soluciones": false
+  },
+  "s6": {
+    "soluciones": false
+  }
 }
