@@ -292,9 +292,9 @@ export const coursesRepository = {
 };
 ```
 
-El query string hay que validarlo y convertirlo (llega como texto). Escribimos ya el primer schema de Zod; en §5 vemos cómo funciona. El esqueleto se copia: el import, el `z.object` vacío y el tipo.
+El query string hay que validarlo y convertirlo (llega como texto). Escribimos ya el primer schema de Zod; en §5 vemos cómo funciona. En clase copiamos el esqueleto (el import, el `z.object` y el tipo) y tecleamos los tres campos; en 📋 S3·07 tienes el fichero completo.
 
-<!-- copia S3-07: course.schema.ts, esqueleto (de momento, solo el del listado) -->
+<!-- copia S3-07: course.schema.ts completo (de momento, solo el del listado) -->
 
 ```ts
 // src/schemas/course.schema.ts (de momento, solo el del listado)
@@ -302,18 +302,15 @@ import { z } from 'zod';
 
 export const listCoursesQuerySchema = z.object({
   // ✍️ a mano: page, pageSize y categoryId, con z.coerce
+  page: z.coerce.number().int().positive().default(1),
+  pageSize: z.coerce.number().int().positive().max(50).default(10),
+  categoryId: z.coerce.number().int().positive().optional(),
 });
 
 export type ListCoursesQuery = z.infer<typeof listCoursesQuerySchema>;
 ```
 
-✍️ **A mano, dentro del `z.object`:** los tres campos con `z.coerce` (el query string llega como texto).
-
-```ts
-  page: z.coerce.number().int().positive().default(1),
-  pageSize: z.coerce.number().int().positive().max(50).default(10),
-  categoryId: z.coerce.number().int().positive().optional(),
-```
+✍️ **Lo que se teclea en clase:** los tres campos con `z.coerce` dentro del `z.object` (el query string llega como texto).
 
 El servicio traduce `page`/`pageSize` a `skip`/`take`, y no conoce `req` ni `res`:
 
@@ -349,9 +346,9 @@ import { Router } from 'express';
 
 Regla: lo que solo usas como tipo (`: Request`, `ListCoursesQuery`) va con `import type`. Si olvidas el import del todo, TypeScript usa el `Request` global de `fetch` y verás `Property 'query' does not exist on type 'Request'`.
 
-Los imports, el objeto y la firma del `list` se copian (el router, en el bloque siguiente):
+En clase copiamos los imports, el objeto y la firma del `list`, y tecleamos sus dos líneas; en 📋 S3·09 tienes el fichero completo (el router, en el bloque siguiente):
 
-<!-- copia S3-09: courses.controller.ts, esqueleto (de momento, solo list) -->
+<!-- copia S3-09: courses.controller.ts completo (de momento, solo list) -->
 
 ```ts
 // src/controllers/courses.controller.ts
@@ -364,16 +361,13 @@ import { listCoursesQuerySchema } from '../schemas/course.schema.js';
 export const coursesController = {
   list: async (req: Request, res: Response) => {
     // ✍️ a mano: parse(req.query) y la respuesta
+    const query = listCoursesQuerySchema.parse(req.query); // ZodError → 400
+    res.status(200).json(await coursesService.listCourses(query));
   },
 };
 ```
 
-✍️ **A mano, dentro del `list`:** las dos líneas que enseñan la idea — validar el query string y responder.
-
-```ts
-    const query = listCoursesQuerySchema.parse(req.query); // ZodError → 400
-    res.status(200).json(await coursesService.listCourses(query));
-```
+✍️ **Lo que se teclea en clase:** las dos líneas del `list` que enseñan la idea — validar el query string y responder. El `await` solo hace falta aquí: el repositorio y el servicio devuelven la `Promise` tal cual, y el controlador es el único que necesita el valor.
 
 <!-- copia S3-10: courses.routes.ts completo (de momento) -->
 
