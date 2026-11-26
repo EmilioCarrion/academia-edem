@@ -391,7 +391,7 @@ loadTestEnv();</code></pre>
       <section>
         <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S6·09</span>
         <h2>globalSetup: crear y migrar, una vez</h2>
-        <pre><code data-trim data-line-numbers="1-17|6-14|15-16" data-copia="S6-09" class="language-typescript">// test/global-setup.ts
+        <pre><code data-trim data-line-numbers="|1-17|6-14|15-16" data-copia="S6-09" class="language-typescript">// test/global-setup.ts
 import { execSync } from 'node:child_process';
 import pg from 'pg';
 import { loadTestEnv } from './load-test-env.js';
@@ -425,7 +425,7 @@ export default async function setup() {
       <section>
         <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S6·10</span>
         <h2>vitest.config.ts</h2>
-        <pre><code data-trim data-line-numbers="1-15|6-9|10|11-13" data-copia="S6-10" class="language-typescript">// vitest.config.ts (en la raíz)
+        <pre><code data-trim data-line-numbers="|1-15|6-9|10|11-13" data-copia="S6-10" class="language-typescript">// vitest.config.ts (en la raíz)
 import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
@@ -578,7 +578,7 @@ describe('coursesService.updateCourse', () => {
       <section>
         <span class="badge badge-codigo">✍️ Teclea</span>
         <h2>403: lanza y no escribe</h2>
-        <pre><code data-trim data-line-numbers="1-13|10|12" class="language-typescript">it('lanza 403 si el usuario no es el dueño ni admin, y no actualiza',
+        <pre><code data-trim data-line-numbers="|1-13|10|12" class="language-typescript">it('lanza 403 si el usuario no es el dueño ni admin, y no actualiza',
   async () => {
     vi.mocked(coursesRepository.findById)
       .mockResolvedValue(course(99));
@@ -783,7 +783,7 @@ export const bearer = (token: string) =>
       <section>
         <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S6·16</span>
         <h2>Helpers: usuarios reales</h2>
-        <pre><code data-trim data-line-numbers="1-14|12" data-copia="S6-16" class="language-typescript">// … sigue test/helpers.ts (mismo bloque)
+        <pre><code data-trim data-line-numbers="|1-14|12" data-copia="S6-16" class="language-typescript">// … sigue test/helpers.ts (mismo bloque)
 let seq = 0;
 export async function createUser(role: AuthPayload['role'],
   password = 'Passw0rd!') {
@@ -925,7 +925,7 @@ describe('POST /api/v1/courses', () => {
       <section>
         <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S6·19</span>
         <h2>POST: 201 con el instructor correcto</h2>
-        <pre><code data-trim data-line-numbers="1-9|8" data-copia="S6-19" class="language-typescript">// … dentro del describe POST (usa su body)
+        <pre><code data-trim data-line-numbers="|1-9|8" data-copia="S6-19" class="language-typescript">// … dentro del describe POST (usa su body)
 it('201 como INSTRUCTOR, y el instructor es quien hace la petición',
   async () => {
     const { user, token } = await createUser('INSTRUCTOR');
@@ -962,7 +962,7 @@ it('400 si el body trae campos no permitidos (mass assignment)',
       <section>
         <span class="badge badge-codigo">✍️ Teclea</span>
         <h2>PATCH: ownership y el precio no cambió</h2>
-        <pre><code data-trim data-line-numbers="1-15|11-13" class="language-typescript">// test/courses.routes.test.ts — al final
+        <pre><code data-trim data-line-numbers="|1-15|11-13" class="language-typescript">// test/courses.routes.test.ts — al final
 describe('PATCH /api/v1/courses/:id (ownership)', () => {
   it('403 si otro instructor intenta editar el curso', async () => {
     const owner = await createUser('INSTRUCTOR');
@@ -991,7 +991,7 @@ describe('PATCH /api/v1/courses/:id (ownership)', () => {
       <section>
         <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S6·20</span>
         <h2>Fichero nuevo: login correcto</h2>
-        <pre><code data-trim data-line-numbers="1-16|10-15" data-copia="S6-20" class="language-typescript">// test/auth.routes.test.ts — fichero nuevo
+        <pre><code data-trim data-line-numbers="|1-16|10-15" data-copia="S6-20" class="language-typescript">// test/auth.routes.test.ts — fichero nuevo
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { app } from '../src/app.js';
@@ -1019,7 +1019,7 @@ describe('POST /api/v1/auth/login', () => {
       <section>
         <span class="badge badge-seguridad">Seguridad · copia y lee</span><span class="copy-id">📋 S6·20</span>
         <h2>Login: mismo error para email y contraseña</h2>
-        <pre><code data-trim data-line-numbers="1-15|11-13" data-copia="S6-20" class="language-typescript">// … dentro del mismo describe (mismo bloque)
+        <pre><code data-trim data-line-numbers="|1-15|11-13" data-copia="S6-20" class="language-typescript">// … dentro del mismo describe (mismo bloque)
 it('mismo 401 y mismo mensaje si falla el email o la contraseña',
   async () => {
     const { user } = await createUser('STUDENT');

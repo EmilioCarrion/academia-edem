@@ -275,7 +275,7 @@ model Category {
       <section>
         <span class="badge badge-codigo">Code-along · a mano</span>
         <h2>El modelo Enrollment</h2>
-        <pre><code data-trim data-line-numbers="10" class="language-prisma">model Enrollment {
+        <pre><code data-trim data-line-numbers="|10" class="language-prisma">model Enrollment {
   id         Int              @id @default(autoincrement())
   userId     Int
   courseId   Int
@@ -376,7 +376,7 @@ ALTER TABLE "Enrollment" ADD CONSTRAINT "Enrollment_userId_fkey"
       <section>
         <span class="badge badge-codigo">Seed 1/4 · copia y lee conmigo</span><span class="copy-id">📋 S2·05</span>
         <h2>Seed idempotente: <code>upsert</code></h2>
-        <pre><code data-copia="S2-05" data-trim data-line-numbers="8-12" class="language-typescript">// src/seed-manual.ts — sustituye entero el de la S1
+        <pre><code data-copia="S2-05" data-trim data-line-numbers="|8-12" class="language-typescript">// src/seed-manual.ts — sustituye entero el de la S1
 import { prisma } from './db.js';
 
 const PLACEHOLDER = 'hashed-password-placeholder'; // sesión 4: Argon2id
@@ -428,7 +428,7 @@ async function main() {
       <section>
         <span class="badge badge-codigo">Seed 3/4 · copia y lee conmigo</span><span class="copy-id">📋 S2·05</span>
         <h2>Seed: resetear y crear los cursos de Marta</h2>
-        <pre><code data-copia="S2-05" data-trim data-line-numbers="2-4|5-10" class="language-typescript">  // … sigue dentro de main(). Course no tiene campo único aparte del id:
+        <pre><code data-copia="S2-05" data-trim data-line-numbers="|2-4|5-10" class="language-typescript">  // … sigue dentro de main(). Course no tiene campo único aparte del id:
   // reseteamos los cursos de Marta (primero sus inscripciones, por el RESTRICT)
   await prisma.enrollment.deleteMany({ where: { course: { instructorId: marta.id } } });
   await prisma.course.deleteMany({ where: { instructorId: marta.id } });
@@ -560,7 +560,7 @@ console.log('include →', withEnrollments?.title,
       <section>
         <span class="badge badge-codigo">Código · ✍️ a mano</span>
         <h2>Inscribir a Omar: <code>upsert</code> + <code>connect</code></h2>
-        <pre><code data-trim data-line-numbers="2-3|5|7-10" class="language-typescript">// sigue en main() de src/playground/queries.ts
+        <pre><code data-trim data-line-numbers="|2-3|5|7-10" class="language-typescript">// sigue en main() de src/playground/queries.ts
 const omar = await prisma.user.findUniqueOrThrow({ where: { email: 'omar@academia.dev' } });
 const sql = await prisma.course.findFirstOrThrow({ where: { title: 'SQL para backend' } });
 const enrollment = await prisma.enrollment.upsert({
@@ -621,7 +621,7 @@ console.log('connect →', enrollment);</code></pre>
       <section>
         <span class="badge badge-codigo">Código · copia y lee conmigo</span><span class="copy-id">📋 S2·08</span>
         <h2>Offset: <code>skip</code> / <code>take</code></h2>
-        <pre><code data-copia="S2-08" data-trim data-line-numbers="5" class="language-typescript">const page = 1, pageSize = 2;
+        <pre><code data-copia="S2-08" data-trim data-line-numbers="|5" class="language-typescript">const page = 1, pageSize = 2;
 const offsetPage = await prisma.course.findMany({
   skip: (page - 1) * pageSize,
   take: pageSize,
@@ -637,7 +637,7 @@ const offsetPage = await prisma.course.findMany({
       <section>
         <span class="badge badge-codigo">Código · ✍️ a mano</span>
         <h2>Cursor: <code>cursor</code> / <code>take</code></h2>
-        <pre><code data-trim data-line-numbers="2-7" class="language-typescript">const first = await prisma.course.findMany({ take: 2, orderBy: { id: 'asc' } });
+        <pre><code data-trim data-line-numbers="|2-7" class="language-typescript">const first = await prisma.course.findMany({ take: 2, orderBy: { id: 'asc' } });
 const next = await prisma.course.findMany({
   take: 2,
   skip: 1, // saltar el propio cursor
@@ -729,7 +729,7 @@ console.log('cursor →', first.map((c) => c.id), '→', next.map((c) => c.id));
       <section>
         <span class="badge badge-codigo">Código · solo se lee, no se teclea</span>
         <h2>Así se escribe: <code>$transaction</code></h2>
-        <pre><code data-trim data-line-numbers="1|2-5|6-8" class="language-typescript">await prisma.$transaction(async (tx) => {
+        <pre><code data-trim data-line-numbers="|1|2-5|6-8" class="language-typescript">await prisma.$transaction(async (tx) => {
   await tx.enrollment.update({
     where: { userId_courseId: { userId: omar.id, courseId: sql.id } },
     data: { status: 'CANCELLED' },
@@ -941,7 +941,7 @@ export async function enrollStudent(userId: number, courseId: number) {
       <section>
         <span class="badge badge-codigo">Solución · se lee</span>
         <h2>✓ <code>Serializable</code> + reintento</h2>
-        <pre><code data-trim data-line-numbers="4-5|6-8" class="language-typescript" style="font-size:0.66em">// src/services/enrollments.service.ts · enrollStudent (resumida)
+        <pre><code data-trim data-line-numbers="|4-5|6-8" class="language-typescript" style="font-size:0.66em">// src/services/enrollments.service.ts · enrollStudent (resumida)
 for (let attempt = 1; ; attempt++) {
   try {
     return await prisma.$transaction(async (tx) => { /* leer, comprobar, insertar */ },
@@ -1015,7 +1015,7 @@ for (let attempt = 1; ; attempt++) {
       <section>
         <span class="badge badge-codigo">Código · copia y lee conmigo</span><span class="copy-id">📋 S2·11</span>
         <h2>Contar queries: logging por eventos</h2>
-        <pre><code data-copia="S2-11" data-trim data-line-numbers="2-4|6-9|11-12" class="language-typescript">// src/playground/list-students.ts
+        <pre><code data-copia="S2-11" data-trim data-line-numbers="|2-4|6-9|11-12" class="language-typescript">// src/playground/list-students.ts
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../generated/prisma/client.js'; // dos ../
@@ -1126,7 +1126,7 @@ npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma mi
       <section class="solucion">
         <span class="badge badge-codigo">Código</span><span class="copy-id">📋 S2·15</span>
         <h2>✓ <code>_count</code>: el número lo calcula la DB</h2>
-        <pre><code data-copia="S2-15" data-trim data-line-numbers="4" class="language-typescript" style="font-size:0.56em">async function listStudentsCount() {
+        <pre><code data-copia="S2-15" data-trim data-line-numbers="|4" class="language-typescript" style="font-size:0.56em">async function listStudentsCount() {
   const students = await prisma.user.findMany({
     where: { role: 'STUDENT' },
     orderBy: { id: 'asc' }, // sin orden, cada versión puede devolverlos en un orden distinto
