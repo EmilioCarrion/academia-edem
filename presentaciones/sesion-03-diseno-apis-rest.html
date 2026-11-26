@@ -752,13 +752,12 @@ export type CreateCourseInput = z.infer&lt;typeof createCourseSchema&gt;;</code>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Código</span><span class="copy-id">📋 S3·16</span>
+        <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S3·16</span>
         <h2>Middleware <code>validateBody</code></h2>
-        <pre><code data-trim data-copia="S3-16" class="language-typescript" style="font-size:0.52em">// src/middlewares/validate.ts
+        <pre><code data-trim data-copia="S3-16" data-line-numbers class="language-typescript" style="font-size:0.64em">// src/middlewares/validate.ts
 import type { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
-// ✍️ a mano: el middleware validateBody</code></pre>
-        <pre><code data-trim data-line-numbers class="language-typescript" style="font-size:0.52em">export const validateBody = (schema: z.ZodType) =>
+export const validateBody = (schema: z.ZodType) =>
   (req: Request, res: Response, next: NextFunction) => {
     const result = schema.safeParse(req.body);
     if (!result.success) {
@@ -771,10 +770,10 @@ import { z } from 'zod';
     req.body = result.data;
     next();
   };</code></pre>
-        <p class="done-criteria">✍️ A mano: el middleware entero (es el patrón). De 📋, solo los imports</p>
+        <p class="done-criteria">📋 S3·16 entero: cópialo y léelo conmigo (es el patrón de todo middleware)</p>
         <aside class="notes">
-          Este sí se teclea entero contigo: es el patrón de todo middleware
-          (req, res, next). 📋 S3·16 trae solo los imports. Quien se pierda:
+          Se copia entero de 📋 S3·16 y lo leemos juntos: es el patrón de todo
+          middleware (req, res, next). Quien se pierda:
           git checkout origin/s3-checkpoint -- src/middlewares/validate.ts.
           Valida y sustituye req.body. Se usa en la ruta, delante del
           controlador: validateBody(createCourseSchema). Lo enchufan ellos en

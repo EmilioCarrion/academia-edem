@@ -14,7 +14,7 @@
 >
 > - **Conceptos core (5):** recursos, verbos y códigos de estado · arquitectura en capas · validación con Zod (incluida la trampa de `req.query` en Express 5) · `errorHandler` centralizado (errores de Prisma → HTTP) · auditoría de código generado por IA.
 > - **Solo mención:** statelessness, versionado, el matiz de la idempotencia, `Decimal` como string, `PUT` y `422`.
-> - **Manos al teclado:** 130 de 240 min (**54 %**). Primer teclado en el minuto 45. En los code-along se copia de la web (📋) y se teclea a mano solo lo que enseña la idea (✍️): `listCoursesQuerySchema`, el `list` del controlador, parte de `createCourseSchema`, `validateBody` y los `if` del `errorHandler`.
+> - **Manos al teclado:** 130 de 240 min (**54 %**). Primer teclado en el minuto 45. En los code-along se copia de la web (📋) y se teclea a mano solo lo que enseña la idea (✍️): `listCoursesQuerySchema`, el `list` del controlador, parte de `createCourseSchema` y los `if` del `errorHandler`.
 > - **Práctica:** 65 min (auditoría de la IA + CRUD de `Course`).
 > - **Deberes:** ninguno. Lo que no termines en clase está en `s3-end`.
 
@@ -77,7 +77,7 @@ Si vienes de tu propia rama, `migrate dev` **pedirá reset**: es lo esperado (tu
 | 16:15–16:45 | 30 min | **Code-along:** Express 5 + `GET /courses` (copiáis de la web, leemos juntos, tecleáis las líneas ✍️) | **Manos** |
 | 16:45–17:00 | 15 min | ☕ Descanso | — |
 | 17:00–17:10 | 10 min | Zod: schemas, `coerce` y la trampa de `req.query` | Exposición |
-| 17:10–17:30 | 20 min | **Code-along:** `course.schema.ts` + `validateBody` (✍️ `validateBody` a mano) | **Manos** |
+| 17:10–17:30 | 20 min | **Code-along:** `course.schema.ts` + `validateBody` (📋 `validateBody` copiado y leído) | **Manos** |
 | 17:30–17:40 | 10 min | Errores: el problema, `AppError`, Express 5 y los errores async | Exposición |
 | 17:40–17:55 | 15 min | **Code-along:** `errorHandler` (✍️ los `if` a mano) + `?page=abc` → `400` | **Manos** |
 | 17:55–18:05 | 10 min | ☕ Descanso | — |
@@ -491,21 +491,15 @@ El schema de actualización (`updateCourseSchema`) lo escribís vosotros en la p
 
 ### 5.2 Middleware de validación del body
 
-De 📋 S3·16, solo los imports:
+Copiad 📋 S3·16 entero y leedlo conmigo: es el patrón de todo middleware de Express (`req`, `res`, `next`).
 
-<!-- copia S3-16: validate.ts, esqueleto (solo los imports) -->
+<!-- copia S3-16: validate.ts completo -->
 
 ```ts
 // src/middlewares/validate.ts
 import type { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
 
-// ✍️ a mano: el middleware validateBody
-```
-
-✍️ **A mano, debajo de los imports:** el middleware entero (es el patrón de todo middleware de Express: `req`, `res`, `next`).
-
-```ts
 // Valida y sustituye req.body. (En Express 5 req.query es de solo lectura:
 // query y params se validan con schema.parse() dentro del controlador.)
 export const validateBody = (schema: z.ZodType) =>
