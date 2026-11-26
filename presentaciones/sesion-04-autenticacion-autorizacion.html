@@ -328,7 +328,7 @@ export const verifyPassword = (plain: string, hash: string) =>
       <section>
         <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S4·04</span>
         <h2>Seed con contraseñas reales</h2>
-        <pre><code data-trim data-line-numbers="|2-4,7,12-13" data-copia="S4-04" class="language-typescript" style="font-size:0.6em; white-space:pre-wrap">// src/seed-manual.ts (fichero completo: sustituye el tuyo)
+        <pre><code data-trim data-line-numbers data-copia="S4-04" class="language-typescript" style="font-size:0.6em; white-space:pre-wrap">// src/seed-manual.ts (fichero completo: sustituye el tuyo)
 import { hashPassword } from './services/password.js';
 export const SEED_PASSWORD = 'Passw0rd!';
 const passwordHash = await hashPassword(SEED_PASSWORD);
@@ -497,7 +497,7 @@ JWT_SECRET=</code></pre>
       <section>
         <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S4·08</span><span class="copy-id">📋 S4·09</span>
         <h2>src/config.ts: validar al arrancar</h2>
-        <pre><code data-trim data-line-numbers="|5-9" data-copia="S4-08" class="language-typescript" style="white-space:pre-wrap">// src/config.ts
+        <pre><code data-trim data-line-numbers data-copia="S4-08" class="language-typescript" style="white-space:pre-wrap">// src/config.ts
 import 'dotenv/config';
 import { z } from 'zod';
 // Si falta una variable o es insegura, la app no arranca (mejor que un 500 a medianoche).
@@ -556,7 +556,7 @@ const email = z.string().trim().toLowerCase().pipe(z.email());</code></pre>
         <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S4·11</span><span class="copy-id">📋 S4·12</span>
         <h2>auth.service.ts (1/3): imports y <code>DUMMY_HASH</code></h2>
         <pre><code data-trim data-copia="S4-11" class="language-bash">npm install jsonwebtoken &amp;&amp; npm install -D @types/jsonwebtoken</code></pre>
-        <pre><code data-trim data-line-numbers="|9-12" data-copia="S4-12" class="language-typescript" style="font-size:0.62em">// src/services/auth.service.ts
+        <pre><code data-trim data-line-numbers data-copia="S4-12" class="language-typescript" style="font-size:0.62em">// src/services/auth.service.ts
 import jwt from 'jsonwebtoken';
 import { config } from '../config.js';
 import { prisma } from '../db.js';
@@ -611,7 +611,7 @@ export const authService = {
       <section>
         <span class="badge badge-codigo">Code-along · a mano</span><span class="copy-id">📋 S4·14</span>
         <h2>auth.service.ts (3/3): login con <code>DUMMY_HASH</code> y JWT</h2>
-        <pre><code data-trim data-line-numbers="|4-6|8-13" data-copia="S4-14" class="language-typescript" style="font-size:0.62em">  // dentro de authService, después de register
+        <pre><code data-trim data-line-numbers data-copia="S4-14" class="language-typescript" style="font-size:0.62em">  // dentro de authService, después de register
   login: async (input: LoginInput) => {
     const user = await prisma.user.findUnique({ where: { email: input.email } });
     // Email inexistente: verificamos contra DUMMY_HASH → tarda lo mismo
@@ -964,7 +964,7 @@ export const requireRole = (...roles: AuthPayload['role'][]) =>
       <section>
         <span class="badge badge-codigo">Code-along</span><span class="copy-id">📋 S4·24</span>
         <h2>Rutas de <code>/courses</code> protegidas</h2>
-        <pre><code data-trim data-line-numbers="|2-3|5-7" data-copia="S4-24" class="language-typescript" style="font-size:0.62em">// src/routes/courses.routes.ts (fichero completo)
+        <pre><code data-trim data-line-numbers data-copia="S4-24" class="language-typescript" style="font-size:0.62em">// src/routes/courses.routes.ts (fichero completo)
 import { requireAuth } from '../middlewares/require-auth.js';
 import { requireRole } from '../middlewares/require-role.js';
 // Escritura: autenticación → rol → validación → controlador (el ownership, en el servicio)
