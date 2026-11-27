@@ -130,6 +130,85 @@
       <!-- ================================================================
            REPASO SESIÓN 3 + PUNTO DE PARTIDA (10 min · 15:30–15:40)
            ================================================================ -->
+      <section class="slide-section">
+        <span class="section-number">00</span>
+        <h2>Repaso rápido de la sesión 3</h2>
+        <aside class="notes">
+          15:30. Cinco minutos como mucho: cuatro ideas, cada una con la
+          pregunta del quiz del jueves que más falló. Pregunta primero,
+          deja que contesten y luego enseña la respuesta.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">Repaso S3</span>
+        <h2>El viaje de una petición</h2>
+        <pre><code data-trim class="language-plaintext" style="font-size:0.62em">POST /api/v1/courses
+  → router        coursesRouter.post('/', coursesController.create)
+  → controller    createCourseSchema.parse(req.body)   valida y traduce HTTP ↔ dominio
+  → service       reglas de negocio                    no conoce req ni res
+  → repository    prisma.course.create(...)            solo acceso a datos
+  ← 201 + JSON
+
+  si algo lanza en cualquier capa  →  errorHandler  →  400 / 404 / 409 / 500</code></pre>
+        <p class="done-criteria">¿Dónde va «solo el dueño puede editar su curso»? En el quiz acertó el 30 %</p>
+        <aside class="notes">
+          Respuesta: en el service. Es una regla de negocio, no de HTTP ni
+          de datos. El controller solo traduce la petición y la respuesta;
+          el repository solo habla con Prisma. Hoy la escribimos de verdad
+          (ownership): por eso importa tenerlo claro.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">Repaso S3</span>
+        <h2>Un 500 ante un input malo es un bug nuestro</h2>
+        <div class="compare-grid compare-2">
+          <div class="callout callout-bad">
+            <p class="callout-label">✗ Sin validar</p>
+            <p><code>GET /courses?page=abc</code> → Prisma recibe <code>NaN</code> → <strong>500</strong></p>
+            <p><code>POST</code> con lo que mande el cliente → directo a la base de datos</p>
+          </div>
+          <div class="callout callout-good">
+            <p class="callout-label">✓ Validar en la entrada</p>
+            <p>Query y params: <code>schema.parse()</code> con <code>z.coerce</code> (llegan como texto)</p>
+            <p>Body: <code>validateBody(schema)</code> o <code>parse(req.body)</code> → <strong>400</strong></p>
+          </div>
+        </div>
+        <p class="done-criteria">En el quiz: «?page=abc da 500» → el 60 % dijo «el servidor está caído»; «el fallo más grave del create de la IA» → 20 % acertó «datos sin validar»</p>
+        <aside class="notes">
+          500 significa «nos hemos roto nosotros»; un input malo del cliente
+          es un 400. Y el fallo más grave del create de la IA no era el 200
+          ni el try/catch: era meter el body tal cual en la base de datos.
+          Enlaza con hoy: el instructorId sigue llegando en el body, y eso
+          es lo que arreglamos con autenticación.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">Repaso S3</span>
+        <h2>Errores: lanza y olvídate</h2>
+        <pre><code data-trim class="language-typescript" style="font-size:0.6em">// service: lanza un error de dominio
+if (!course) throw new NotFoundError('Course');
+
+// controller: sin try/catch (Express 5 pasa el error de un handler async a next)
+get: async (req, res) =&gt; {
+  const { id } = idParamSchema.parse(req.params);
+  res.status(200).json(await coursesService.getCourse(id));
+},
+
+// errorHandler, el último app.use(): traduce a HTTP en un solo sitio
+AppError → su código · ZodError → 400 · P2002 → 409 · P2025 → 404 · P2003 → 409 · resto → 500</code></pre>
+        <p class="done-criteria">En el quiz acertó el 20 %: la mayoría puso un try/catch en el controlador. Fue lo que más os costó (5 de 10)</p>
+        <aside class="notes">
+          Hoy añadimos dos errores nuevos (UnauthorizedError 401 y
+          ForbiddenError 403) y no tocamos ningún controlador para que
+          funcionen: los lanzan los middlewares y el service, y el
+          errorHandler ya los traduce porque son AppError. Ese es el premio
+          de haberlo centralizado.
+        </aside>
+      </section>
+
       <section class="slide-question">
         <span class="badge badge-pregunta">Pregunta</span>
         <p class="question-text">
@@ -149,10 +228,10 @@
 
       <section>
         <span class="badge badge-codigo">Código</span><span class="copy-id">📋 S4·01</span>
-        <h2>Sigue en tu rama · receta «Cambiar de rama»</h2>
-        <p class="done-criteria">Sigue en tu rama. Si los checks del inicio de la sesión fallan o vas tarde, usa la receta «Cambiar de rama»</p>
+        <h2>Hoy todos partimos de <code>s4-start</code></h2>
+        <p class="done-criteria">Guarda lo tuyo y salta a <code>origin/s4-start</code>: es la solución completa de la sesión 3</p>
         <ul style="font-size:0.72em">
-          <li>Checks del inicio: <code>npm run seed</code>, la API arrancada (<code>npm run dev</code>) y <code>npx tsx checks/s3.ts</code> → <strong>17 ok, 0 fallos</strong>; <code>npm run typecheck</code> sin errores</li>
+          <li>Después: <code>npm run seed</code>, la API arrancada (<code>npm run dev</code>) y <code>npx tsx checks/s3.ts</code> → <strong>17 ok, 0 fallos</strong></li>
           <li><strong>Bloques para copiar: web del curso → Sesión 4 → Chuleta</strong> (cada uno con su 📋 S4·NN)</li>
         </ul>
         <pre><code data-trim data-copia="S4-01" class="language-bash" style="font-size:0.56em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
@@ -165,9 +244,11 @@ npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma mi
           <li>Con <code>docker compose up -d</code> levantado · <strong>Windows: todo en Git Bash (no PowerShell)</strong></li>
         </ul>
         <aside class="notes">
-          Política única del bloque: quien pasa los checks del inicio sigue
-          en su rama (su código de la S3 vale tal cual: s4-start solo añade
-          estilo). Quien no, o va tarde, receta con origin/s4-start. En un
+          Hoy, excepción a la política del bloque: en la S3 no dio tiempo a
+          todo y parte se hizo en pantalla, así que nadie tiene el repo al
+          día. Todos parten de origin/s4-start (= s3-end, la solución
+          completa de la S3, con el CRUD de la práctica). Se les avisó por
+          mensaje para hacerlo antes de clase. En un
           clon las ramas s4-* solo existen como origin/s4-*: por eso la
           receta usa git switch -c con origin/. Hoy no hay migraciones
           nuevas: quien ya estaba en una rama del repo no verá reset; quien

@@ -4,7 +4,7 @@
 **Fecha:** Lunes 30 de noviembre · 15:30–19:30 (4h)
 **Stack:** Node.js ≥ 24, TypeScript, Express 5, Prisma 7, Zod 4, argon2 (Argon2id), jsonwebtoken
 **Continúa de:** [Sesión 3 — Diseño de APIs REST con Express](./sesion-03-diseno-apis-rest.md)
-**Repo:** `academia-api` · partimos de tu rama (rescate: `s4-start`) · antes de la práctica, `s4-checkpoint` · solución `s4-end` (se publica al cierre)
+**Repo:** `academia-api` · hoy todos partimos de `s4-start` (= solución de la sesión 3) · antes de la práctica, `s4-checkpoint` · solución `s4-end` (se publica al cierre)
 **Bloques para copiar:** web del curso → Sesión 4 → Chuleta. Cada bloque lleva un ID (📋 S4·07) que verás en la slide. Lo que la slide marca con ✍️ se teclea a mano: es lo que enseña la idea.
 
 <!-- alumno:fuera -->
@@ -43,7 +43,7 @@ El jueves dejamos la API de AcademIA completamente abierta. Hoy la cerramos: sol
 
 | Hora | Duración | Bloque | Formato |
 |---|---|---|---|
-| 15:30–15:40 | 10 min | Repaso sesión 3: "la API está abierta" + punto de partida | Conversación |
+| 15:30–15:40 | 10 min | Repaso rápido de la sesión 3 (3 slides) + "la API está abierta" + todos a `s4-start` | Conversación |
 | 15:40–15:50 | 10 min | Autenticación vs autorización | Exposición |
 | 15:50–16:00 | 10 min | Por qué Argon2id y qué aporta el salt | Exposición |
 | 16:00–16:20 | 20 min | `password.ts` + seed con hashes reales | **Code-along** |
@@ -68,11 +68,7 @@ El jueves dejamos la API de AcademIA completamente abierta. Hoy la cerramos: sol
 
 ## 0. Punto de partida y plan de rescate
 
-Cada uno trabaja en **su clon de `academia-api`, en su propia rama**. **Sigue en tu rama. Si los checks del inicio de la sesión fallan o vas tarde, usa la receta "Cambiar de rama".** Las ramas `s4-*` son el punto de rescate: no hace falta llegar con todo perfecto.
-
-**Checks del inicio** (con `docker compose up -d` levantado): `npm run seed`, la API arrancada (`npm run dev`) y, en otra terminal, `npx tsx checks/s3.ts` → **17 ok, 0 fallos**; `npm run typecheck` sin errores.
-
-**Si fallan o vas tarde**, receta **"Cambiar de rama"** hacia `s4-start`. En un clon, las ramas `s4-*` solo existen como remotas (`origin/s4-*`):
+Cada uno trabaja en **su clon de `academia-api`**. **Hoy todos partimos de `s4-start`**: es la solución completa de la sesión 3 (incluido el CRUD de la práctica), así que da igual dónde se quedara tu rama el jueves. Guarda lo tuyo con un commit y salta con la receta **"Cambiar de rama"**. En un clon, las ramas `s4-*` solo existen como remotas (`origin/s4-*`):
 
 <!-- copia S4-01: receta «Cambiar de rama» hacia origin/s4-start (terminal) -->
 
@@ -86,6 +82,8 @@ npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma mi
 ```
 
 Hoy no hay migraciones nuevas: si ya estabas en una rama del repo, `migrate dev` no pedirá reset. Si vienes de tu propia rama, **lo pedirá**: es lo esperado (tus migraciones tienen otro timestamp); después, `npm run seed`.
+
+**Comprueba que estás al día** (con `docker compose up -d` levantado): `npm run seed`, la API arrancada (`npm run dev`) y, en otra terminal, `npx tsx checks/s3.ts` → **17 ok, 0 fallos**.
 
 **Windows: todo en Git Bash (no PowerShell).** Los comandos y `curl` de hoy dan por hecho una terminal bash.
 
