@@ -441,14 +441,18 @@ Si alguien manda `price: "gratis"` al crear un curso, o `?page=abc` al listar, P
 
 ### 5.1 El schema de creación y el de params
 
-Completamos `src/schemas/course.schema.ts`. Se copian los campos opcionales:
+Completamos `src/schemas/course.schema.ts`. En clase copiamos los campos opcionales y tecleamos los obligatorios; en 📋 S3·14 tienes el schema completo:
 
-<!-- copia S3-14: createCourseSchema, esqueleto (añade en course.schema.ts) -->
+<!-- copia S3-14: createCourseSchema completo (añade en course.schema.ts) -->
 
 ```ts
 // añade en src/schemas/course.schema.ts (el import de z ya está)
 export const createCourseSchema = z.object({
   // ✍️ a mano: title, price e instructorId
+  title: z.string().min(3).max(120),
+  price: z.number().positive(),
+  // ⚠ Provisional: en la sesión 4 se toma de req.user
+  instructorId: z.number().int().positive(),
   description: z.string().max(2000).optional(),
   level: z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED']).optional(),
   published: z.boolean().optional(),
@@ -457,14 +461,7 @@ export const createCourseSchema = z.object({
 });
 ```
 
-✍️ **A mano, en el sitio del comentario:** los tres campos obligatorios — un string con límites, un número positivo y un entero.
-
-```ts
-  title: z.string().min(3).max(120),
-  price: z.number().positive(),
-  // ⚠ Provisional: en la sesión 4 se toma de req.user
-  instructorId: z.number().int().positive(),
-```
+✍️ **Lo que se teclea en clase:** los tres campos obligatorios — un string con límites, un número positivo y un entero.
 
 <!-- copia S3-15: idParamSchema y CreateCourseInput (añade en course.schema.ts) -->
 
@@ -607,9 +604,9 @@ export class ForbiddenError extends AppError {
 
 ### 6.4 Middleware final de errores
 
-Los imports y la firma de la función se copian de 📋 S3·19:
+En clase copiamos los imports y la firma, y tecleamos el cuerpo; en 📋 S3·19 tienes el fichero completo:
 
-<!-- copia S3-19: error-handler.ts, esqueleto (imports y firma) -->
+<!-- copia S3-19: error-handler.ts completo -->
 
 ```ts
 // src/middlewares/error-handler.ts
@@ -624,12 +621,6 @@ export function errorHandler(
   err: unknown, req: Request, res: Response, _next: NextFunction,
 ) {
   // ✍️ a mano: los if, el switch de Prisma y el 500 final
-}
-```
-
-✍️ **A mano, dentro de la función:** los `if` (`AppError`, `ZodError`, JSON mal formado), el `switch` de Prisma y el `500` final.
-
-```ts
   if (err instanceof AppError) {
     return res.status(err.statusCode).json({ error: err.message });
   }
@@ -653,7 +644,10 @@ export function errorHandler(
   }
   console.error(err); // en producción: un logger de verdad
   return res.status(500).json({ error: 'Internal server error' });
+}
 ```
+
+✍️ **Lo que se teclea en clase:** los `if` (`AppError`, `ZodError`, JSON mal formado), el `switch` de Prisma y el `500` final.
 
 Y en `src/app.ts`, como **último** `app.use()`, después de todas las rutas:
 
