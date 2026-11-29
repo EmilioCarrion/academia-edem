@@ -607,23 +607,22 @@ const adapter = new PrismaPg({ connectionString: config.DATABASE_URL });</code><
       </section>
 
       <section>
-        <span class="badge badge-codigo">Code-along</span><span class="copy-id">📋 S4·10</span>
+        <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S4·10</span>
         <h2>src/schemas/auth.schema.ts</h2>
         <pre><code data-trim data-copia="S4-10" class="language-typescript" style="font-size:0.56em">// src/schemas/auth.schema.ts
 import { z } from 'zod';
-// ✍️ a mano: const email = … (limpia y después valida)
+// Limpia y DESPUÉS valida: " Ana@X.com " → "ana@x.com" (al revés, 400)
+const email = z.string().trim().toLowerCase().pipe(z.email());
 export const registerSchema = z.object({
   email,
   password: z.string().min(8).max(128), // tope para no hashear megas de texto
   name: z.string().min(2).max(80),
 });
 // … loginSchema (email y password) y los tipos RegisterInput y LoginInput</code></pre>
-        <pre><code data-trim class="language-typescript" style="font-size:0.56em">// Limpia y DESPUÉS valida: " Ana@X.com " → "ana@x.com" (al revés, 400)
-const email = z.string().trim().toLowerCase().pipe(z.email());</code></pre>
-        <p style="font-size:0.7em">✍️ A mano: la línea <code>const email = …</code>, en el sitio del comentario · el resto, copia 📋 S4·10</p>
+        <p style="font-size:0.7em">📋 S4·10 entero · fíjate en la línea <code>const email</code>: primero limpia, después valida</p>
         <aside class="notes">
-          Copian el fichero de la web y teclean solo la línea del email:
-          es la que enseña algo (el orden limpiar → validar).
+          Se copia entero; señala la línea del email: lo que enseña es el
+          orden limpiar → validar.
           Zod 4: z.email() sustituye al antiguo z.string().email(), que
           está deprecado. Con z.email().trim() se validaba ANTES de
           recortar: " Ana@X.com " daba 400 Invalid email address. Con
@@ -649,19 +648,19 @@ const ACCESS_TOKEN_TTL = '15m';
 // … DUMMY_HASH: hash de una contraseña que nadie tiene (lo usa login, 3/3)
 const DUMMY_HASH = await hashPassword('dummy-password-for-timing');
 export const authService = {
-  // register (2/3) y login (3/3): los tecleas tú
+  // register (2/3) y login (3/3), en las slides siguientes
 };</code></pre>
         <aside class="notes">
           El esqueleto se copia de la web (📋 S4·12): imports, TTL,
-          DUMMY_HASH y el objeto vacío. Lo leemos juntos; register y login
-          (2/3 y 3/3) son los que se teclean a mano. El await de DUMMY_HASH
+          DUMMY_HASH y el objeto vacío. Lo leemos juntos; register se copia
+          entero y de login solo se teclea el jwt.sign. El await de DUMMY_HASH
           está a nivel de módulo: en ESM ("type": "module") se puede usar
           await fuera de una función; se calcula una vez al arrancar.
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Code-along · a mano</span><span class="copy-id">📋 S4·13</span>
+        <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S4·13</span>
         <h2>auth.service.ts (2/3): register, 409 y sin hash</h2>
         <pre><code data-trim data-line-numbers data-copia="S4-13" class="language-typescript" style="font-size:0.64em">  // dentro de export const authService = { ... }
   register: async (input: RegisterInput) => {
@@ -678,9 +677,9 @@ export const authService = {
         createdAt: true }, // nunca el hash
     });
   },</code></pre>
-        <p style="font-size:0.7em">✍️ A mano: <code>register</code> entero · ¿vas tarde? copia 📋 S4·13</p>
+        <p style="font-size:0.7em">📋 S4·13 entero: cópialo y léelo conmigo (409 si el email existe, hash, y un <code>select</code> que nunca devuelve el hash)</p>
         <aside class="notes">
-          A mano: register lo teclean contigo.
+          Se copia entero y lo leemos juntos.
           El select explícito evita devolver el hash: es más robusto que
           hacer destructuring después, porque el hash nunca sale de la
           base de datos. El 409 es un trade-off de UX consciente: sí
@@ -690,7 +689,7 @@ export const authService = {
       </section>
 
       <section>
-        <span class="badge badge-codigo">Code-along · a mano</span><span class="copy-id">📋 S4·14</span>
+        <span class="badge badge-codigo">Copia y teclea la firma</span><span class="copy-id">📋 S4·14</span>
         <h2>auth.service.ts (3/3): login con <code>DUMMY_HASH</code> y JWT</h2>
         <pre><code data-trim data-line-numbers data-copia="S4-14" class="language-typescript" style="font-size:0.62em">  // dentro de authService, después de register
   login: async (input: LoginInput) => {
@@ -699,17 +698,18 @@ export const authService = {
     const valid = await verifyPassword(input.password, user?.password ?? DUMMY_HASH);
     if (!user || !valid) throw new UnauthorizedError('Invalid credentials');
 
-    const token = jwt.sign(
+    // ✍️ a mano: firma el JWT con el algoritmo fijado
+    return { token };
+  },</code></pre>
+        <pre><code data-trim data-line-numbers class="language-typescript" style="font-size:0.62em">    const token = jwt.sign(
       { sub: String(user.id), role: user.role }, // sub: string (RFC 7519)
       config.JWT_SECRET,
       { algorithm: 'HS256', expiresIn: ACCESS_TOKEN_TTL },
-    );
-    return { token };
-  },</code></pre>
-        <p style="font-size:0.7em">✍️ A mano: <code>login</code> entero · ¿vas tarde? copia 📋 S4·14 (o el fichero: <code>git checkout origin/s4-checkpoint -- src/services/auth.service.ts</code>)</p>
+    );</code></pre>
+        <p style="font-size:0.7em">✍️ A mano: solo el <code>jwt.sign</code> (payload mínimo y algoritmo fijado) · el resto, de 📋 S4·14</p>
         <aside class="notes">
-          A mano: login lo teclean contigo; al acabar, que borren el
-          comentario del esqueleto. Mención, no bloque propio: user enumeration. Pregunta "¿por qué
+          Se copia login y se teclea solo el jwt.sign; al acabar, que
+          borren el comentario del esqueleto. Mención, no bloque propio: user enumeration. Pregunta "¿por qué
           no decir 'ese email no existe' para ayudar al usuario?" →
           permitiría a un atacante enumerar qué emails están registrados.
           Login responde el mismo 401 exista o no el email; y sin
@@ -1020,7 +1020,7 @@ export const currentUserId = (req: Request) => Number(req.user!.sub);</code></pr
       </section>
 
       <section>
-        <span class="badge badge-codigo">Code-along · a mano</span><span class="copy-id">📋 S4·23</span>
+        <span class="badge badge-codigo">Copia y teclea los if</span><span class="copy-id">📋 S4·23</span>
         <h2>src/middlewares/require-role.ts</h2>
         <pre><code data-trim data-line-numbers data-copia="S4-23" class="language-typescript">// src/middlewares/require-role.ts
 import type { NextFunction, Request, Response } from 'express';
@@ -1030,14 +1030,15 @@ import type { AuthPayload } from './require-auth.js';
 // Siempre DESPUÉS de requireAuth: no hay rol sin saber quién eres
 export const requireRole = (...roles: AuthPayload['role'][]) =>
   (req: Request, _res: Response, next: NextFunction) => {
-    if (!req.user) throw new UnauthorizedError(); // 401: ¿quién eres?
-    if (!roles.includes(req.user.role)) // 403: sabemos quién eres y no puedes
-      throw new ForbiddenError('Insufficient permissions');
+    // ✍️ a mano: los dos if (401 sin usuario, 403 sin rol)
     next();
   };</code></pre>
-        <p style="font-size:0.7em">✍️ A mano: el fichero entero (es la idea de RBAC) · ¿vas tarde? copia 📋 S4·23</p>
+        <pre><code data-trim data-line-numbers class="language-typescript">    if (!req.user) throw new UnauthorizedError(); // 401: ¿quién eres?
+    if (!roles.includes(req.user.role)) // 403: sabemos quién eres y no puedes
+      throw new ForbiddenError('Insufficient permissions');</code></pre>
+        <p style="font-size:0.7em">✍️ A mano: solo los dos <code>if</code> (es la idea de RBAC) · imports y firma, de 📋 S4·23</p>
         <aside class="notes">
-          A mano: lo teclean contigo. RBAC = Role-Based Access Control. Fijaos en que distingue los
+          Copian imports y firma; teclean contigo los dos if. RBAC = Role-Based Access Control. Fijaos en que distingue los
           dos códigos: sin usuario es 401, con usuario sin el rol es 403.
         </aside>
       </section>

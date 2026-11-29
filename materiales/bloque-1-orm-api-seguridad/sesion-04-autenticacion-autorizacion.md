@@ -14,7 +14,7 @@
 > **Carga de la sesión**
 > - **Conceptos core (5):** autenticación vs autorización (`401`/`403`) · hashing con Argon2id + salt · JWT con algoritmo fijado y qué va en el payload · `requireAuth` *fail-closed* (auditado de código de IA) · RBAC + ownership.
 > - **Solo mención:** bcrypt (legado), HS256 vs RS256, user enumeration y `DUMMY_HASH`, refresh tokens, OAuth2.
-> - **El *code-along* es «copia, leemos juntos y teclea lo ✍️»:** el boilerplate (seed, `.env`, `config.ts`, `db.ts`, imports y esqueleto de `auth.service.ts`, controlador, rutas, `app.ts`, contrato de `require-auth.ts`, curl) se copia de la web (📋 S4·NN). A mano quedan unas 45 líneas: `password.ts`, la línea `email` del schema, `register` y `login`, `requireRole`, la cadena de middlewares de `POST /courses` y `actorOf`.
+> - **El *code-along* es «copia, leemos juntos y teclea lo ✍️»:** el boilerplate (seed, `.env`, `config.ts`, `db.ts`, imports y esqueleto de `auth.service.ts`, controlador, rutas, `app.ts`, contrato de `require-auth.ts`, curl) se copia de la web (📋 S4·NN). A mano quedan unas 15 líneas, solo las que enseñan la idea: `password.ts`, el `jwt.sign` de `login`, los dos `if` de `requireRole`, la cadena de middlewares de `POST /courses` y `actorOf`. `register` y el resto de `login` se copian: son el eslabón más frágil de la cadena y un error al teclear rompe todo lo que viene después.
 > - **Manos en el teclado (estimación honesta):** unos 117 de 215 min lectivos (**≈ 54 %**). Los 67 min de *code-along* no son todos de teclear: hay explicación, lectura del bloque copiado, demo y curl entre medias (≈ 46 min reales: 15 de `password.ts` + seed, 23 de config + auth, 8 de `requireRole` + rutas). A eso se suman 25 min del ejercicio por parejas (los 5 de puesta en común son de mirar) y los 46 min de práctica.
 > - **`requireAuth` no es un *code-along*:** cada pareja escribe su versión corregida dentro del **contrato** (§6.1, 📋 S4·21), que está visible en el deck. Quien no llegue se lo trae con `git checkout origin/s4-checkpoint -- src/middlewares/require-auth.ts`.
 > - **Práctica final:** 46 min, con red de seguridad en `s4-checkpoint`. Sin deberes: la sesión 5 es mañana.
@@ -377,13 +377,14 @@ Sin este cambio, el seed (que solo importa `db.ts`) no pasaría por `config.ts` 
 
 El schema se copia con un hueco:
 
-<!-- copia S4-10: auth.schema.ts, esqueleto (src/schemas/auth.schema.ts) -->
+<!-- copia S4-10: auth.schema.ts completo (src/schemas/auth.schema.ts) -->
 
 ```ts
 // src/schemas/auth.schema.ts
 import { z } from 'zod';
 
-// ✍️ a mano: const email = … (limpia y después valida)
+// Limpia y DESPUÉS valida: " Ana@X.com " → "ana@x.com" (al revés, 400)
+const email = z.string().trim().toLowerCase().pipe(z.email());
 
 export const registerSchema = z.object({
   email,
@@ -400,12 +401,7 @@ export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 ```
 
-✍️ **A mano, en el sitio del comentario:** la línea `const email = …`.
-
-```ts
-// Limpia y DESPUÉS valida: " Ana@X.com " → "ana@x.com" (al revés, 400)
-const email = z.string().trim().toLowerCase().pipe(z.email());
-```
+Se copia entero. Fíjate en la línea `const email = …`:
 
 **El orden importa:** primero se limpia (`trim`, `toLowerCase`) y después se valida con `.pipe(z.email())`. Con `z.email().trim()` el email se valida antes de recortar y `" Ana@X.com "` da `400 Invalid email address`. (Zod 4: `z.email()` sustituye al antiguo `z.string().email()`, que está deprecado.)
 
@@ -438,11 +434,11 @@ const ACCESS_TOKEN_TTL = '15m';
 const DUMMY_HASH = await hashPassword('dummy-password-for-timing');
 
 export const authService = {
-  // register (2/3) y login (3/3): los tecleas tú
+  // register (2/3) y login (3/3), en las slides siguientes
 };
 ```
 
-**2/3, ✍️ a mano:** `register`, dentro de `authService`. `409` si el email existe, la contraseña hasheada y un `select` que nunca devuelve el hash.
+**2/3, se copia y lo leemos juntos:** `register`, dentro de `authService`. `409` si el email existe, la contraseña hasheada y un `select` que nunca devuelve el hash.
 
 <!-- copia S4-13: register (dentro de authService, en auth.service.ts) -->
 
@@ -464,7 +460,7 @@ export const authService = {
   },
 ```
 
-**3/3, ✍️ a mano:** `login`, después de `register`. Verifica contra `DUMMY_HASH` si el email no existe y firma el JWT con el algoritmo fijado.
+**3/3, se copia; ✍️ a mano solo el `jwt.sign`:** `login`, después de `register`. Verifica contra `DUMMY_HASH` si el email no existe y firma el JWT con el algoritmo fijado. En clase copiamos el resto y tecleamos la firma (las líneas bajo el comentario ✍️); en 📋 S4·14 viene completo.
 
 <!-- copia S4-14: login (dentro de authService, después de register) -->
 
@@ -476,6 +472,7 @@ export const authService = {
     const valid = await verifyPassword(input.password, user?.password ?? DUMMY_HASH);
     if (!user || !valid) throw new UnauthorizedError('Invalid credentials');
 
+    // ✍️ a mano: firma el JWT con el algoritmo fijado
     const token = jwt.sign(
       { sub: String(user.id), role: user.role }, // sub: string (RFC 7519)
       config.JWT_SECRET,
@@ -736,7 +733,7 @@ Si tu versión corregida difiere, alinéala con esta (o tráetela con `git check
 
 ### 7.1 RBAC (Role-Based Access Control): middleware `requireRole` (code-along)
 
-✍️ **A mano:** `require-role.ts` entero: es la idea de RBAC (sin usuario, `401`; con usuario sin el rol, `403`).
+Se copian los imports y la firma; ✍️ **a mano, solo los dos `if`**: son la idea de RBAC (sin usuario, `401`; con usuario sin el rol, `403`). En 📋 S4·23 viene el fichero completo.
 
 <!-- copia S4-23: require-role.ts completo (src/middlewares/require-role.ts) -->
 
@@ -749,6 +746,7 @@ import type { AuthPayload } from './require-auth.js';
 // Siempre DESPUÉS de requireAuth: no hay rol sin saber quién eres
 export const requireRole = (...roles: AuthPayload['role'][]) =>
   (req: Request, _res: Response, next: NextFunction) => {
+    // ✍️ a mano: los dos if (401 sin usuario, 403 sin rol)
     if (!req.user) throw new UnauthorizedError(); // 401: ¿quién eres?
     if (!roles.includes(req.user.role)) // 403: sabemos quién eres y no puedes
       throw new ForbiddenError('Insufficient permissions');
