@@ -742,6 +742,22 @@ Si tu versión corregida difiere, alinéala con esta (o tráetela con `git check
 
 ---
 
+### ¿Vas atrasado? Ponte al día hasta la hoja 43
+
+Esto trae de una vez todo lo hecho hasta aquí (contraseñas, seed, `config.ts`, registro y login, y el `requireAuth` corregido), sin cambiar de rama. No trae `require-role.ts` ni las rutas de `/courses`: eso es lo que hacemos ahora.
+
+```bash
+git add -A && git commit -m "wip: antes de la hoja 43"
+git fetch origin
+git checkout origin/s4-checkpoint -- package.json package-lock.json src/config.ts src/db.ts src/services/password.ts src/seed-manual.ts src/schemas/auth.schema.ts src/services/auth.service.ts src/controllers/auth.controller.ts src/routes/auth.routes.ts src/app.ts src/middlewares/require-auth.ts
+npm install
+# JWT_SECRET en .env (solo si aún no lo tienes):
+grep -q '^JWT_SECRET=' .env || echo "JWT_SECRET=\"$(node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))")\"" >> .env
+npm run seed
+```
+
+Comprueba con `npm run dev` y el login de Marta (📋 S4·18): debe devolver `{ "token": … }`. Si la API no arranca con un error de `JWT_SECRET`, el que tienes en `.env` es demasiado corto: bórralo y vuelve a lanzar la línea del `grep`.
+
 ## 7. Autorización: RBAC y ownership (12 min code-along + 10 min)
 
 ### 7.1 RBAC (Role-Based Access Control): middleware `requireRole` (code-along)
