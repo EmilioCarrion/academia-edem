@@ -586,6 +586,19 @@ TOKEN_LUIS=$(curl -s -X POST $API/auth/login \
 
 ---
 
+### ¿Te has quedado atrás en el login? Ponte al día de golpe
+
+Si llegaste hasta el `JWT_SECRET` en `.env` (hoja 24) y no te dio tiempo a lo demás, esto trae de una vez `config.ts`, el schema, el servicio, el controlador y las rutas de auth (hojas 25 a 33), sin tocar lo tuyo ni cambiar de rama:
+
+```bash
+git add -A && git commit -m "wip: hasta la hoja 24"
+git fetch origin
+git checkout origin/s4-checkpoint -- src/config.ts src/db.ts src/schemas/auth.schema.ts src/services/auth.service.ts src/controllers/auth.controller.ts src/routes/auth.routes.ts src/app.ts
+npm install jsonwebtoken && npm install -D @types/jsonwebtoken
+```
+
+Comprueba con `npm run dev` y el login de Marta (📋 S4·18): debe devolver `{ "token": … }`. Hace falta el `JWT_SECRET` de la hoja 24 en tu `.env` (32 caracteres o más) o la API no arranca.
+
 ## 6. Middleware de autenticación: auditar código generado por IA (30 min, por parejas)
 
 Hoy no escribimos `requireAuth` desde cero: os damos uno que ha generado un asistente de IA (`s4-require-auth.ia.ts`, cópialo de la web: 📋 S4·20) con el prompt *"Middleware de Express que compruebe el JWT del header Authorization y deje el usuario en req.user. Que no rompa si algo falla."*
