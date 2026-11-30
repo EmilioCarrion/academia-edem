@@ -27,6 +27,7 @@ export default defineConfig({
       pagination: true,
       sidebar: [
         { label: 'Cómo empezar', slug: 'como-empezar' },
+        { label: 'Chuleta de comandos', slug: 'comandos' },
         sesion(1, 'ORM y Prisma'),
         sesion(2, 'Relaciones y transacciones'),
         sesion(3, 'APIs REST'),
