@@ -234,11 +234,11 @@ next(); // ✗ con la firma manipulada, la petición pasa igual</code></pre>
       </section>
 
       <section>
-        <span class="badge badge-codigo">Tu rama</span><span class="copy-id">📋 S5·01</span>
-        <h2>Sigue en tu rama · receta «Cambiar de rama»</h2>
-        <p class="done-criteria">Sigue en tu rama. Si los checks del inicio de la sesión fallan o vas tarde, usa la receta «Cambiar de rama»</p>
+        <span class="badge badge-codigo">Punto de partida</span><span class="copy-id">📋 S5·01</span>
+        <h2>Hoy todos partimos de <code>s5-start</code></h2>
+        <p class="done-criteria">Guarda lo tuyo y salta a <code>origin/s5-start</code>: es la solución completa de la sesión 4</p>
         <ul style="font-size:0.66em; margin-bottom:0">
-          <li>Checks del inicio: <code>npm run seed</code>, la API recién arrancada y <code>npx tsx checks/s4.ts</code> → <strong>19 ok, 0 fallos</strong> (¿otro puerto? el <code>export API</code> de la slide siguiente); <code>npm run typecheck</code> sin errores</li>
+          <li>Después: <code>npm run seed</code>, la API recién arrancada y <code>npx tsx checks/s4.ts</code> → <strong>19 ok, 0 fallos</strong> (¿otro puerto? el <code>export API</code> de la slide siguiente)</li>
         </ul>
         <pre><code data-trim data-copia="S5-01" class="language-bash" style="font-size:0.52em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
 git fetch origin
@@ -251,7 +251,9 @@ npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma mi
           <li><strong>Bloques para copiar: web del curso → Sesión 5 → Chuleta</strong> (📋 se copia · ✍️ a mano)</li>
         </ul>
         <aside class="notes">
-          En un clon las ramas solo existen como remotas: por eso origin/
+          Hoy todos parten de origin/s5-start (= s4-end, la solución
+          completa de la S4, con ownership): así nadie arrastra la práctica
+          de ayer a medias. En un clon las ramas solo existen como remotas: por eso origin/
           delante siempre (sin él, git dice "not a commit"). Si el commit
           dice "nothing to commit", no pasa nada: sigue. origin/s5-start = final de
           la sesión 4 (auth, roles, ownership en cursos y GET

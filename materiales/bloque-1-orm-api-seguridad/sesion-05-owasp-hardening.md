@@ -3,7 +3,7 @@
 **Bloque:** ORMs, APIs REST y Seguridad (última sesión de construcción; el bloque se cierra con Testing el 14 dic)
 **Fecha:** Martes 1 de diciembre · 15:30–19:30 (4h)
 **Stack:** Node.js ≥ 24, TypeScript, Express 5, Prisma 7, Zod 4, Helmet 8, cors, express-rate-limit 8
-**Repo de referencia:** `academia-api` · partes de tu rama (rescate: `origin/s5-start`) · punto de control `origin/s5-checkpoint` · solución `origin/s5-end` (se destapa al cierre)
+**Repo de referencia:** `academia-api` · hoy todos partimos de `origin/s5-start` (= solución de la sesión 4) · punto de control `origin/s5-checkpoint` · solución `origin/s5-end` (se destapa al cierre)
 **Continúa de:** [Sesión 4 — Autenticación y autorización](./sesion-04-autenticacion-autorizacion.md)
 
 <!-- alumno:fuera -->
@@ -57,13 +57,13 @@ git add -A && git commit -m "S5 minilab N"
 
 ## Tu rama y los puntos de recuperación
 
-Trabajas en tu clon de `academia-api`, en **tu propia rama**. **Sigue en tu rama. Si los checks del inicio de la sesión fallan o vas tarde, usa la receta "Cambiar de rama".**
+Trabajas en tu clon de `academia-api`. **Hoy todos partimos de `origin/s5-start`**: es la solución completa de la sesión 4 (con el ownership de la práctica), así que da igual dónde se quedara tu rama ayer. Guarda lo tuyo con un commit y salta con la receta **"Cambiar de rama"** de abajo.
 
-**Checks del inicio:** `npm run seed`, la API recién arrancada (`npm run dev`) y, en otra terminal, `npx tsx checks/s4.ts` → **19 ok, 0 fallos** (¿otro puerto? el `export API` de la sección siguiente); `npm run typecheck` sin errores. `checks/s4.ts` hace varios logins: ejecútalo con la API recién arrancada (si sale un 429, reinicia la API).
+**Comprueba que estás al día** (después de la receta): `npm run seed`, la API recién arrancada (`npm run dev`) y, en otra terminal, `npx tsx checks/s4.ts` → **19 ok, 0 fallos** (¿otro puerto? el `export API` de la sección siguiente); `npm run typecheck` sin errores. `checks/s4.ts` hace varios logins: ejecútalo con la API recién arrancada (si sale un 429, reinicia la API).
 
 El repo trae dos ramas de rescate para hoy:
 
-- **`origin/s5-start`** = final de la sesión 4: auth, roles, ownership en cursos y `GET /users/:id/enrollments` construido pero **sin proteger**. Para quien no pasa los checks del inicio, **al empezar**.
+- **`origin/s5-start`** = final de la sesión 4: auth, roles, ownership en cursos y `GET /users/:id/enrollments` construido pero **sin proteger**. Hoy, **para todos, al empezar**.
 - **`origin/s5-checkpoint`** = todo lo que hacemos en clase hasta la práctica: Helmet, CORS, rate limiters, `TRUST_PROXY`, el `select` del instructor y la búsqueda segura. Le faltan exactamente las dos piezas de la práctica (marcadas con comentarios `// Práctica:`). Para quien se ha quedado atrás, **antes de la práctica** (§7.2).
 
 En un clon, las ramas solo existen como remotas (`origin/…`): sin `origin/` delante, git responde `not a commit` o `invalid reference`. Receta **Cambiar de rama**:
@@ -111,7 +111,7 @@ export API=http://localhost:3000/api/v1   # export: si no, los checks no la ven
 
 | Hora | Duración | Bloque | Tipo |
 |---|---|---|---|
-| 15:30–15:40 | 10 min | Repaso rápido de la sesión 4 (3 slides, desde el quiz) + los cabos sueltos · checks del inicio en tu rama (o `origin/s5-start`) y variable `API` definida | Preguntas a clase + 3 min teclado |
+| 15:30–15:40 | 10 min | Repaso rápido de la sesión 4 (3 slides, desde el quiz) + los cabos sueltos · todos a `origin/s5-start` y variable `API` definida | Preguntas a clase + 3 min teclado |
 | 15:40–16:00 | 20 min | El Top 10 como mapa + API1 (BOLA), API3, API4, API8: qué es · ataque · defensa | Exposición + **teclado** (3 min: el ataque BOLA) |
 | 16:00–16:15 | 15 min | Ejercicio IA: aplicar lo visto a `s5-patch-course.ia.ts` | **Parejas** (8 min, con `npm view`) + puesta en común (5) + slopsquatting y LLM (2) |
 | 16:15–16:30 | 15 min | **Minilab 1** (API3): `select` del instructor y mass assignment + debrief | **Manos en el teclado** (12 min) + debrief (3) |
