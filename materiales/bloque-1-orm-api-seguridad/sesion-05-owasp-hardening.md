@@ -111,7 +111,7 @@ export API=http://localhost:3000/api/v1   # export: si no, los checks no la ven
 
 | Hora | Duración | Bloque | Tipo |
 |---|---|---|---|
-| 15:30–15:40 | 10 min | Repaso: los cabos sueltos de la sesión 4 · checks del inicio en tu rama (o `origin/s5-start`) y variable `API` definida | Preguntas a clase + 3 min teclado |
+| 15:30–15:40 | 10 min | Repaso rápido de la sesión 4 (3 slides, desde el quiz) + los cabos sueltos · checks del inicio en tu rama (o `origin/s5-start`) y variable `API` definida | Preguntas a clase + 3 min teclado |
 | 15:40–16:00 | 20 min | El Top 10 como mapa + API1 (BOLA), API3, API4, API8: qué es · ataque · defensa | Exposición + **teclado** (3 min: el ataque BOLA) |
 | 16:00–16:15 | 15 min | Ejercicio IA: aplicar lo visto a `s5-patch-course.ia.ts` | **Parejas** (8 min, con `npm view`) + puesta en común (5) + slopsquatting y LLM (2) |
 | 16:15–16:30 | 15 min | **Minilab 1** (API3): `select` del instructor y mass assignment + debrief | **Manos en el teclado** (12 min) + debrief (3) |

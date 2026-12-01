@@ -128,6 +128,83 @@
       <!-- ================================================================
            01 · REPASO Y PUNTO DE PARTIDA
            ================================================================ -->
+      <section class="slide-section">
+        <span class="section-number">00</span>
+        <h2>Repaso rápido de la sesión 4</h2>
+        <aside class="notes">
+          15:30. Cinco minutos como mucho: las tres ideas que más fallaron
+          en el quiz de ayer (9 alumnos). Pregunta primero, deja que
+          contesten y luego enseña la respuesta.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">Repaso S4</span>
+        <h2>401 o 403: ¿sabemos quién eres?</h2>
+        <div class="compare-grid compare-2">
+          <div class="card">
+            <h3>401 · ¿quién eres?</h3>
+            <p>Sin token, token caducado o firma inválida</p>
+            <p class="card-note"><code>requireAuth</code></p>
+          </div>
+          <div class="card">
+            <h3>403 · sé quién eres, y no puedes</h3>
+            <p>Token válido, pero sin el rol o sin ser el dueño</p>
+            <p class="card-note"><code>requireRole</code> y <code>getOwnedCourse</code></p>
+          </div>
+        </div>
+        <p class="done-criteria">«Pablo, instructor con token válido, edita un curso de Marta»: el 70 % dijo 401. Es 403</p>
+        <aside class="notes">
+          El nombre 401 Unauthorized despista: debería llamarse
+          Unauthenticated. Regla práctica: si el problema se arregla
+          haciendo login, es 401; si da igual cuántas veces hagas login,
+          es 403. Hoy BOLA es exactamente un 403 que falta.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">Repaso S4</span>
+        <h2>Ante la duda, 401: fail-closed</h2>
+        <pre><code data-trim data-line-numbers class="language-typescript" style="font-size:0.64em">try {
+  req.user = jwt.verify(token, config.JWT_SECRET) as AuthPayload;
+} catch {
+  // que no rompa si algo falla
+}
+next(); // ✗ con la firma manipulada, la petición pasa igual</code></pre>
+        <p class="done-criteria">En el quiz, el 70 % creyó que esto responde 401. Deja pasar la petición: es fail-open</p>
+        <aside class="notes">
+          verify sí lanza, pero el catch se lo traga y next() deja pasar
+          la petición sin req.user (o con el de antes). En seguridad, ante
+          cualquier cosa rara la respuesta es 401: el catch tiene que
+          lanzar UnauthorizedError. Fue también lo que más os costó según
+          la encuesta (auditar el requireAuth, 4 de 10).
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">Repaso S4</span>
+        <h2>Hash y JWT: lo que se ve y lo que no</h2>
+        <div class="compare-grid compare-2">
+          <div class="card">
+            <h3>El hash de la contraseña</h3>
+            <p>Cada hash lleva su propia <strong>sal aleatoria</strong>: misma contraseña, hashes distintos</p>
+            <p class="card-note">Por eso se compara con <code>verifyPassword</code>, nunca con <code>===</code></p>
+          </div>
+          <div class="card">
+            <h3>El payload del JWT</h3>
+            <p>Va en base64, <strong>sin cifrar</strong>: cualquiera lee <code>sub</code>, <code>role</code> y <code>exp</code></p>
+            <p class="card-note">La firma impide cambiarlo, no leerlo: nada secreto en el payload</p>
+          </div>
+        </div>
+        <p class="done-criteria">En el quiz, cada una la acertó solo el 60 %</p>
+        <aside class="notes">
+          Sal: el 40 % pensó que Prisma añade el id del usuario. Payload:
+          4 de 10 creyeron que solo se ve la cabecera o la firma. Enlaza
+          con hoy: API3 (excessive data exposure) es justo devolver datos
+          que no deberían salir, como el hash.
+        </aside>
+      </section>
+
       <section>
         <span class="badge badge-concepto">Repaso</span>
         <h2>Tres cosas que quedaron abiertas ayer</h2>
