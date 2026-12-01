@@ -229,20 +229,20 @@ next(); // ✗ con la firma manipulada, la petición pasa igual</code></pre>
           Anúncialo así: "hoy estos tres dejan de ser 'cosas que
           mencionamos' y pasan a tener nombre, categoría y solución
           concreta". Últimos 3 min: que todos tengan la API respondiendo;
-          quien no pase los checks del inicio, a origin/s5-start (siguiente slide) ahora.
+          todos a origin/s5-broken (siguiente slide) ahora.
         </aside>
       </section>
 
       <section>
         <span class="badge badge-codigo">Punto de partida</span><span class="copy-id">📋 S5·01</span>
-        <h2>Hoy todos partimos de <code>s5-start</code></h2>
-        <p class="done-criteria">Guarda lo tuyo y salta a <code>origin/s5-start</code>: es la solución completa de la sesión 4</p>
+        <h2>Hoy todos partimos de <code>s5-broken</code></h2>
+        <p class="done-criteria">Guarda lo tuyo y salta a <code>origin/s5-broken</code>: la solución de la sesión 4 con dos fallos de la IA dentro, para los minilabs</p>
         <ul style="font-size:0.66em; margin-bottom:0">
           <li>Después: <code>npm run seed</code>, la API recién arrancada y <code>npx tsx checks/s4.ts</code> → <strong>19 ok, 0 fallos</strong> (¿otro puerto? el <code>export API</code> de la slide siguiente)</li>
         </ul>
         <pre><code data-trim data-copia="S5-01" class="language-bash" style="font-size:0.52em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
 git fetch origin
-git switch -c mi-s5 origin/s5-start   # checkpoint: mi-s5-cp origin/s5-checkpoint
+git switch -c mi-s5 origin/s5-broken   # checkpoint: mi-s5-cp origin/s5-checkpoint
 npm install
 npx prisma generate
 npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma migrate reset y npm run seed</code></pre>
@@ -251,9 +251,11 @@ npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma mi
           <li><strong>Bloques para copiar: web del curso → Sesión 5 → Chuleta</strong> (📋 se copia · ✍️ a mano)</li>
         </ul>
         <aside class="notes">
-          Hoy todos parten de origin/s5-start (= s4-end, la solución
-          completa de la S4, con ownership): así nadie arrastra la práctica
-          de ayer a medias. En un clon las ramas solo existen como remotas: por eso origin/
+          Hoy todos parten de origin/s5-broken: es s5-start (= s4-end, la
+          solución completa de la S4, con ownership) más los dos fallos de
+          la IA del Minilab 1 ya metidos (include: { instructor: true } en
+          el listado y el PATCH sin validateBody). Así nadie arrastra la
+          práctica de ayer a medias y el Minilab 1 empieza roto. En un clon las ramas solo existen como remotas: por eso origin/
           delante siempre (sin él, git dice "not a commit"). Si el commit
           dice "nothing to commit", no pasa nada: sigue. origin/s5-start = final de
           la sesión 4 (auth, roles, ownership en cursos y GET
@@ -652,9 +654,9 @@ app.patch('/api/v1/courses/:id', requireAuth, async (req: Request, res: Response
         <h2>Demuestra que el listado no regala el hash</h2>
         <div class="compare-grid compare-2 grid-dense">
           <div class="callout" style="padding:24px 12px 6px">
-            <p class="callout-label">0 · Rómpelo a propósito · ✍️ a mano</p>
+            <p class="callout-label">0 · Así viene en s5-broken (lo de la IA)</p>
             <pre><code data-trim style="font-size:0.46em; padding:6px 10px" class="language-typescript">// src/repositories/courses.repository.ts
-// en el include de findMany (lo de la IA):
+// en el include de findMany, ya está así:
 include: {
   category: true,
   instructor: true,
@@ -688,8 +690,8 @@ include: {
         <p class="done-criteria">✓ Hecho cuando: antes <code>"password":"$argon2id…"</code> → después <code>"instructor":{"id":…,"name":"Marta"}</code> (el id de Marta: míralo en el listado)</p>
         <aside class="notes">
           Es la defensa de la slide «API3 (2/2): excessive data exposure».
-          Salidas reales de un clon de origin/s5-start. Paso 0 a propósito:
-          con instructor: true (lo de la IA) cada curso del listado público
+          Salidas reales de un clon de origin/s5-broken. No hay que romper
+          nada: s5-broken ya trae instructor: true (lo de la IA) cada curso del listado público
           lleva el email y el HASH de la contraseña de su instructor; que lo
           vean también en el navegador antes de arreglarlo. Error típico:
           tocar findById en vez de findMany (el listado no cambia). Al
@@ -703,9 +705,9 @@ include: {
         <p style="font-size:0.55em; margin:0">Primero: login de Marta <span class="copy-id" style="font-size:1em; padding:0 6px; margin-left:4px">📋 S5·09</span> como en BOLA · ✍️ A mano: <code>TOKEN=…</code> (su token) e <code>ID=…</code> (el 1º del listado, suyo; recién sembrada, <code>ID=1</code>)</p>
         <div class="compare-grid compare-2 grid-dense">
           <div class="callout" style="padding:24px 12px 6px">
-            <p class="callout-label">0 · Rómpelo (= data: req.body) · ✍️ a mano</p>
-            <pre><code data-trim style="font-size:0.46em; padding:6px 10px" class="language-typescript">// src/routes/courses.routes.ts: en el PATCH,
-// quita validateBody(updateCourseSchema)
+            <p class="callout-label">0 · Así viene en s5-broken (= data: req.body)</p>
+            <pre><code data-trim style="font-size:0.46em; padding:6px 10px" class="language-typescript">// src/routes/courses.routes.ts: el PATCH,
+// ya está sin validateBody
 coursesRouter.patch('/:id', requireAuth,
   requireRole('INSTRUCTOR', 'ADMIN'),
   coursesController.update);</code></pre>
@@ -738,8 +740,8 @@ coursesRouter.patch('/:id', requireAuth,
         <p class="done-criteria">✓ Hecho cuando: antes <code>409</code> (el campo llega a la BD) → después <code>200</code>, con el <code>"instructorId"</code> de Marta</p>
         <aside class="notes">
           El ataque de la slide «API3 (1/2): mass assignment», contra su
-          propia API. Salidas reales (clon de origin/s5-start). Quitar
-          validateBody del PATCH equivale al data: req.body de la IA: el
+          propia API. Salidas reales (clon de origin/s5-broken, que ya trae
+          el PATCH sin validateBody). Sin validateBody, el PATCH equivale al data: req.body de la IA: el
           body llega tal cual a prisma.course.update. Con el 999 la clave
           foránea lo rechaza (409 de nuestro errorHandler, P2003) y nadie
           pierde nada. Si alguien prueba el 2 con la ruta rota: 200 con
@@ -807,26 +809,21 @@ SELECT * FROM "Course" WHERE title ILIKE '%' OR '1'='1%'
         <span class="badge badge-demo">Live coding · ✍️ a mano</span>
         <h2>Escribimos juntos: <code>search</code> en el repositorio</h2>
         <pre><code data-trim data-line-numbers class="language-typescript">// src/repositories/courses.repository.ts
-// 1) arriba, tras los imports y FUERA del objeto
-const escapeLike = (s: string) =&gt;
-  s.replace(/[\\%_]/g, (c) =&gt; '\\' + c);
-
-// 2) DENTRO de coursesRepository, tras findMany
+// DENTRO de coursesRepository, tras findMany
 search: (q: string) =&gt;
   prisma.$queryRaw&lt;{ id: number; title: string }[]&gt;`
     SELECT id, title FROM "Course"
     WHERE published = true
-      AND title ILIKE ${'%' + escapeLike(q) + '%'}
+      AND title ILIKE ${'%' + q + '%'}
     ORDER BY id
     LIMIT 20`,</code></pre>
         <p style="font-size:0.85em">El template tag envía cada <code>${}</code> como <strong>parámetro</strong>, nunca concatenado</p>
         <aside class="notes">
           GET /api/v1/courses/search?q= en src/repositories/courses.repository.ts.
           Lo escriben a la vez que tú (es lo que se teclea a mano de esta
-          sección; las otras capas se copian de la web). Comentarios del fichero: en LIKE, %
-          y _ son comodines: sin escaparlos, q="%" devolvería todo (no es
-          inyección SQL —el valor va parametrizado—, pero sí un filtro que
-          no filtra). Fijaos en lo que NO hace: columnas explícitas en vez
+          sección; las otras capas se copian de la web). Sin escapeLike a
+          propósito: el Minilab 2 descubre que, aunque no haya inyección,
+          los comodines % y _ hacen que el filtro no filtre. Fijaos en lo que NO hace: columnas explícitas en vez
           de SELECT *, solo publicados, y LIMIT 20 (API4).
         </aside>
       </section>
@@ -877,7 +874,7 @@ coursesRouter.get('/search', coursesController.search);</code></pre>
         <p style="font-size:0.5em; margin:0"><code>--get --data-urlencode "q=…"</code>: <code>curl</code> codifica el texto (comillas, espacios, <code>%</code>) y lo añade como <code>?q=…</code> a un <code>GET</code></p>
         <div class="compare-grid compare-2 grid-dense">
           <div class="callout" style="padding:22px 12px 4px">
-            <p class="callout-label">0 · Rómpelo: sin escapeLike · ✍️ a mano</p>
+            <p class="callout-label">0 · Así quedó en el live coding</p>
             <pre><code data-trim style="font-size:0.46em; padding:6px 10px" class="language-typescript">// src/repositories/courses.repository.ts, en search
 AND title ILIKE ${'%' + q + '%'}</code></pre>
           </div>
@@ -893,7 +890,10 @@ curl -s --get --data-urlencode "q=%%" \
           </div>
           <div class="callout" style="padding:22px 12px 4px">
             <p class="callout-label">2 · Cambia: con escapeLike · ✍️ a mano</p>
-            <pre><code data-trim style="font-size:0.46em; padding:6px 10px" class="language-typescript">// src/repositories/courses.repository.ts, en search
+            <pre><code data-trim style="font-size:0.46em; padding:6px 10px" class="language-typescript">// arriba, FUERA del objeto: escapa % y _
+const escapeLike = (s: string) =&gt;
+  s.replace(/[\\%_]/g, (c) =&gt; '\\' + c);
+// en search:
 AND title ILIKE ${'%' + escapeLike(q) + '%'}</code></pre>
           </div>
           <div class="callout callout-good" style="padding:22px 12px 4px">
@@ -911,8 +911,8 @@ curl -s "$API/courses/search?q=Type"
         <p style="font-size:0.46em; margin:2px 0 0">La inyección da <code>[]</code> siempre (va como parámetro). <code>%%</code> no es inyección: son los comodines de <code>LIKE</code>; lo arregla <code>escapeLike</code></p>
         <p class="done-criteria" style="margin-top:0">✓ Hecho cuando: <code>q=%%</code> antes 2 cursos → después <code>[]</code> (y <code>q=Type</code> sigue encontrando su curso)</p>
         <aside class="notes">
-          6 min. Salidas reales (clon de origin/s5-start con la búsqueda
-          del live coding). En el navegador: ?q=Type,
+          6 min. Salidas reales (clon con la búsqueda del live coding, sin
+          escapeLike: el minilab empieza roto sin tocar nada). En el navegador: ?q=Type,
           ?q=%27%20OR%20%271%27%3D%271 y ?q=%25%25. El payload de
           inyección devuelve [] con y sin escapeLike: se ha buscado
           literalmente ese texto en los títulos. %% sin escapeLike devuelve

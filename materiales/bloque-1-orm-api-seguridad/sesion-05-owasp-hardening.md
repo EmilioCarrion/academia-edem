@@ -3,7 +3,7 @@
 **Bloque:** ORMs, APIs REST y Seguridad (última sesión de construcción; el bloque se cierra con Testing el 14 dic)
 **Fecha:** Martes 1 de diciembre · 15:30–19:30 (4h)
 **Stack:** Node.js ≥ 24, TypeScript, Express 5, Prisma 7, Zod 4, Helmet 8, cors, express-rate-limit 8
-**Repo de referencia:** `academia-api` · hoy todos partimos de `origin/s5-start` (= solución de la sesión 4) · punto de control `origin/s5-checkpoint` · solución `origin/s5-end` (se destapa al cierre)
+**Repo de referencia:** `academia-api` · hoy todos partimos de `origin/s5-broken` (= solución de la sesión 4 con dos fallos de la IA para los minilabs) · punto de control `origin/s5-checkpoint` · solución `origin/s5-end` (se destapa al cierre)
 **Continúa de:** [Sesión 4 — Autenticación y autorización](./sesion-04-autenticacion-autorizacion.md)
 
 <!-- alumno:fuera -->
@@ -37,7 +37,7 @@ Hoy formalizamos los cabos que dejamos sueltos a propósito ayer (user enumerati
 **Cómo es la sesión de hoy:** después de cada tema hay un **minilab** de 6–12 min en el que lo aplicáis en vuestro proyecto. Todos siguen la misma plantilla:
 
 - **Título: «Demuestra que …»**: lo que vas a demostrar.
-- **0 · Rómpelo a propósito** (solo si hace falta para ver el fallo): un cambio temporal que el paso 2 deshace.
+- **0 · Así viene** (solo en algunos): el código roto con el que empiezas, sin tocar nada; el paso 2 lo arregla.
 - **1 · Antes:** un comando (📋, se copia de la web) y la salida que verás **ahora**.
 - **2 · Cambia:** el fichero y el código exactos (✍️ a mano lo que enseña la idea; 📋 de la web el resto).
 - **3 · Después:** el mismo comando (📋) y la salida que debes ver.
@@ -45,7 +45,7 @@ Hoy formalizamos los cabos que dejamos sueltos a propósito ayer (user enumerati
 
 **Bloques para copiar:** web del curso → Sesión 5 → Chuleta. Cada bloque lleva un ID (📋 S5·07) que también verás en la slide; lo marcado ✍️ se teclea a mano.
 
-Los minilabs se construyen uno sobre otro, partiendo de tu rama de la sesión 4 (o de `origin/s5-start`). Al acabar cada uno, **commit**:
+Los minilabs se construyen uno sobre otro, partiendo de `origin/s5-broken`. Al acabar cada uno, **commit**:
 
 ```bash
 git add -A && git commit -m "S5 minilab N"
@@ -57,13 +57,14 @@ git add -A && git commit -m "S5 minilab N"
 
 ## Tu rama y los puntos de recuperación
 
-Trabajas en tu clon de `academia-api`. **Hoy todos partimos de `origin/s5-start`**: es la solución completa de la sesión 4 (con el ownership de la práctica), así que da igual dónde se quedara tu rama ayer. Guarda lo tuyo con un commit y salta con la receta **"Cambiar de rama"** de abajo.
+Trabajas en tu clon de `academia-api`. **Hoy todos partimos de `origin/s5-broken`**: es la solución completa de la sesión 4 (con el ownership de la práctica) con dos fallos de la IA ya metidos para el Minilab 1, así que da igual dónde se quedara tu rama ayer. Guarda lo tuyo con un commit y salta con la receta **"Cambiar de rama"** de abajo.
 
 **Comprueba que estás al día** (después de la receta): `npm run seed`, la API recién arrancada (`npm run dev`) y, en otra terminal, `npx tsx checks/s4.ts` → **19 ok, 0 fallos** (¿otro puerto? el `export API` de la sección siguiente); `npm run typecheck` sin errores. `checks/s4.ts` hace varios logins: ejecútalo con la API recién arrancada (si sale un 429, reinicia la API).
 
 El repo trae dos ramas de rescate para hoy:
 
-- **`origin/s5-start`** = final de la sesión 4: auth, roles, ownership en cursos y `GET /users/:id/enrollments` construido pero **sin proteger**. Hoy, **para todos, al empezar**.
+- **`origin/s5-broken`** = final de la sesión 4 (auth, roles, ownership en cursos y `GET /users/:id/enrollments` construido pero **sin proteger**) más dos fallos de la IA: el listado incluye al instructor entero y el `PATCH` no valida el body. Hoy, **para todos, al empezar**.
+- **`origin/s5-start`** = lo mismo sin esos dos fallos (la solución limpia de la sesión 4).
 - **`origin/s5-checkpoint`** = todo lo que hacemos en clase hasta la práctica: Helmet, CORS, rate limiters, `TRUST_PROXY`, el `select` del instructor y la búsqueda segura. Le faltan exactamente las dos piezas de la práctica (marcadas con comentarios `// Práctica:`). Para quien se ha quedado atrás, **antes de la práctica** (§7.2).
 
 En un clon, las ramas solo existen como remotas (`origin/…`): sin `origin/` delante, git responde `not a commit` o `invalid reference`. Receta **Cambiar de rama**:
@@ -73,7 +74,7 @@ En un clon, las ramas solo existen como remotas (`origin/…`): sin `origin/` de
 ```bash
 git add -A && git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
 git fetch origin
-git switch -c mi-s5 origin/s5-start   # checkpoint: mi-s5-cp origin/s5-checkpoint
+git switch -c mi-s5 origin/s5-broken   # checkpoint: mi-s5-cp origin/s5-checkpoint
 npm install
 npx prisma generate
 npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma migrate reset y npm run seed
@@ -111,7 +112,7 @@ export API=http://localhost:3000/api/v1   # export: si no, los checks no la ven
 
 | Hora | Duración | Bloque | Tipo |
 |---|---|---|---|
-| 15:30–15:40 | 10 min | Repaso rápido de la sesión 4 (3 slides, desde el quiz) + los cabos sueltos · todos a `origin/s5-start` y variable `API` definida | Preguntas a clase + 3 min teclado |
+| 15:30–15:40 | 10 min | Repaso rápido de la sesión 4 (3 slides, desde el quiz) + los cabos sueltos · todos a `origin/s5-broken` y variable `API` definida | Preguntas a clase + 3 min teclado |
 | 15:40–16:00 | 20 min | El Top 10 como mapa + API1 (BOLA), API3, API4, API8: qué es · ataque · defensa | Exposición + **teclado** (3 min: el ataque BOLA) |
 | 16:00–16:15 | 15 min | Ejercicio IA: aplicar lo visto a `s5-patch-course.ia.ts` | **Parejas** (8 min, con `npm view`) + puesta en común (5) + slopsquatting y LLM (2) |
 | 16:15–16:30 | 15 min | **Minilab 1** (API3): `select` del instructor y mass assignment + debrief | **Manos en el teclado** (12 min) + debrief (3) |
@@ -144,14 +145,14 @@ Tres cosas quedaron abiertas ayer:
 
 Hoy estos tres dejan de ser "cosas que mencionamos" y pasan a tener nombre, categoría y solución concreta.
 
-**Antes de seguir (3 min):** API arrancada (`npm run dev`) y `http://localhost:3000/api/v1/courses` respondiendo en el navegador. Hoy vamos a tocar `app.ts`, `config.ts`, las rutas y el repositorio de cursos; define también la variable `API` ([arriba](#tu-terminal-una-variable-api-para-toda-la-sesión)). Si tu proyecto no arranca o no pasa los checks del inicio, ahora es el momento de `origin/s5-start` ([comandos arriba](#tu-rama-y-los-puntos-de-recuperación)), no a mitad de sesión.
+**Antes de seguir (3 min):** API arrancada (`npm run dev`) y `http://localhost:3000/api/v1/courses` respondiendo en el navegador. Hoy vamos a tocar `app.ts`, `config.ts`, las rutas y el repositorio de cursos; define también la variable `API` ([arriba](#tu-terminal-una-variable-api-para-toda-la-sesión)). Si tu proyecto no arranca o no pasa los checks del inicio, ahora es el momento de `origin/s5-broken` ([comandos arriba](#tu-rama-y-los-puntos-de-recuperación)), no a mitad de sesión.
 
 > 🧑‍🏫 **Profesor:** lee en voz alta (o pide que lo recuerden) los tres puntos:
 > 1. `login` devuelve el mismo `401 Invalid credentials` exista o no el email, y verifica contra un hash ficticio para que el tiempo de respuesta no lo delate. `register`, en cambio, **sí** lo revela (`409 Email already registered`): trade-off de UX reconocido, que se mitiga con rate limiting (lo hacemos hoy, §4) o verificando el email por correo.
 > 2. `GET /users/:id/enrollments` sigue abierto. No definas la sigla aquí: es la primera slide de concepto (API1, §2.2), con el ataque en vivo, y la práctica de hoy.
 > 3. El token: §5.3.
 >
-> Mientras arrancan, pasea: quien no tenga la API respondiendo en 3 min, a `origin/s5-start`.
+> Mientras arrancan, pasea: quien no tenga la API respondiendo en 3 min, a `origin/s5-broken`.
 
 ---
 
@@ -358,11 +359,11 @@ npm view express-rate-limit
 
 ### 2.7 Minilab 1 · API3 en tu proyecto (12 min)
 
-Las dos caras de §2.3, en vuestra API, con la plantilla de hoy. Salidas reales de un clon de `origin/s5-start`.
+Las dos caras de §2.3, en vuestra API, con la plantilla de hoy. Salidas reales de un clon de `origin/s5-broken`, que ya trae los dos fallos de la IA.
 
 #### 1/2 · Demuestra que el listado no regala el hash
 
-**0 · Rómpelo a propósito, para verlo** (✍️ a mano). En `src/repositories/courses.repository.ts`, en el `include` de `findMany`, pon lo que hizo la IA:
+**0 · Así viene en `s5-broken`** (lo que hizo la IA; no toques nada). En `src/repositories/courses.repository.ts`, el `include` de `findMany`:
 
 ```ts
 // src/repositories/courses.repository.ts, en el include de findMany
@@ -422,10 +423,10 @@ curl -s -H 'Content-Type: application/json' \
 
 ✍️ **A mano**, con tus valores: `TOKEN=` + el token (sin comillas) e `ID=` + el id de ese curso (en una base recién sembrada, `ID=1`). Los `curl` de abajo usan `$TOKEN` y `$ID`.
 
-**0 · Rómpelo a propósito (= el `data: req.body` de la IA)** (✍️ a mano). En `src/routes/courses.routes.ts`, quita `validateBody(updateCourseSchema)` del `PATCH`: el body llega tal cual a `prisma.course.update`:
+**0 · Así viene en `s5-broken`** (= el `data: req.body` de la IA; no toques nada). En `src/routes/courses.routes.ts`, el `PATCH` no lleva `validateBody(updateCourseSchema)`: el body llega tal cual a `prisma.course.update`:
 
 ```ts
-// src/routes/courses.routes.ts: el PATCH, SIN validateBody (temporal)
+// src/routes/courses.routes.ts: el PATCH, SIN validateBody (así viene)
 coursesRouter.patch('/:id', requireAuth,
   requireRole('INSTRUCTOR', 'ADMIN'),
   coursesController.update);
@@ -503,18 +504,13 @@ En SQL crudo, **regla para la clase:** `$queryRaw` (template tag) parametriza; `
 
 ```ts
 // src/repositories/courses.repository.ts
-// 1) Arriba del fichero, tras los imports y FUERA del objeto coursesRepository:
-// En LIKE, % y _ son comodines: sin escaparlos, q="%" devolvería todo.
-// (No es inyección SQL —el valor va parametrizado—, pero sí un filtro que no filtra.)
-const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => '\\' + c);
-
-// 2) DENTRO de coursesRepository, después de findMany:
+// DENTRO de coursesRepository, después de findMany:
 // SQL crudo con $queryRaw (template tag): los ${} se envían como parámetros,
 // nunca se concatenan. $queryRawUnsafe con un string construido = inyección SQL.
 search: (q: string) =>
   prisma.$queryRaw<{ id: number; title: string }[]>`
     SELECT id, title FROM "Course"
-    WHERE published = true AND title ILIKE ${'%' + escapeLike(q) + '%'}
+    WHERE published = true AND title ILIKE ${'%' + q + '%'}
     ORDER BY id
     LIMIT 20`,
 ```
@@ -562,10 +558,10 @@ La ruta va **antes** de `/:id`: si no, Express interpretaría `search` como un i
 
 `--get --data-urlencode "q=…"`: `curl` codifica el texto para la URL (comillas, espacios, `%`) y lo añade como `?q=…` a una petición `GET`; sin `--get`, lo mandaría como body de un `POST`. En el navegador: `…/courses/search?q=%27%20OR%20%271%27%3D%271` y `…/courses/search?q=%25%25`.
 
-**0 · Rómpelo a propósito, para verlo** (✍️ a mano): quita `escapeLike` de `search`:
+**0 · Así quedó en el live coding** (no toques nada): `search` mete `q` tal cual dentro del `LIKE`:
 
 ```ts
-// src/repositories/courses.repository.ts, en search (temporal)
+// src/repositories/courses.repository.ts, en search
 AND title ILIKE ${'%' + q + '%'}
 ```
 
@@ -583,10 +579,16 @@ curl -s --get --data-urlencode "q=%%" \
 #    {"id":2,"title":"Prisma avanzado"}]
 ```
 
-**2 · Cambia** (✍️ a mano): vuelve a poner `escapeLike`:
+**2 · Cambia** (✍️ a mano): escapa los comodines con `escapeLike` y úsalo en `search`:
 
 ```ts
-// src/repositories/courses.repository.ts, en search
+// src/repositories/courses.repository.ts
+// 1) Arriba del fichero, tras los imports y FUERA del objeto coursesRepository:
+// En LIKE, % y _ son comodines: sin escaparlos, q="%" devolvería todo.
+// (No es inyección SQL —el valor va parametrizado—, pero sí un filtro que no filtra.)
+const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => '\\' + c);
+
+// 2) En search:
 AND title ILIKE ${'%' + escapeLike(q) + '%'}
 ```
 
