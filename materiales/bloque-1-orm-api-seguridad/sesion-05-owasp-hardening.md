@@ -86,7 +86,7 @@ Traer un solo fichero sin cambiar de rama: `git checkout origin/s5-checkpoint --
 
 **Ojo con el checkpoint:** si cambias a `origin/s5-checkpoint` a mitad de sesión con cambios sin commitear, pierdes el trabajo de los minilabs (o Git se niega a cambiar). Commit primero, siempre.
 
-> 🧑‍🏫 **Profesor:** la distribución del repo (GitHub o zip en el campus) está pendiente de cerrar; sea cual sea, las ramas `origin/s5-start`, `origin/s5-checkpoint` y `origin/s5-end` tienen que estar dentro. Verificado: en `origin/s5-checkpoint`, `npx tsx checks/s5.ts` da **14 ok, 2 fallos** (los dos de la práctica); en `origin/s5-end`, **16 ok, 0 fallos**.
+> 🧑‍🏫 **Profesor:** la distribución del repo (GitHub o zip en el campus) está pendiente de cerrar; sea cual sea, las ramas `origin/s5-broken`, `origin/s5-start`, `origin/s5-checkpoint` y `origin/s5-end` tienen que estar dentro. Verificado: en `origin/s5-checkpoint`, `npx tsx checks/s5.ts` da **14 ok, 2 fallos** (los dos de la práctica); en `origin/s5-end`, **16 ok, 0 fallos**.
 
 ---
 
@@ -206,7 +206,7 @@ curl -s -H "Authorization: Bearer $TOKEN" $API/users/6/enrollments
 #        "course":{"id":1,"title":"TypeScript desde cero"}}]
 ```
 
-La salida es real (base recién sembrada desde `origin/s5-start`, donde Sara es el usuario 6). Los ids son correlativos: probar 4, 5, 6… es lo que haría un atacante.
+La salida es real (base recién sembrada desde `origin/s5-broken`, donde Sara es el usuario 6). Los ids son correlativos: probar 4, 5, 6… es lo que haría un atacante.
 
 Un `200` con un `userId` que no es el suyo: Luis ve la nota de Sara. En tu base los alumnos pueden tener otros ids (el seed los crea en paralelo): prueba ids cercanos hasta dar con la inscripción `COMPLETED` con `"grade":9`. Sin token, la API responde `401`: la **autenticación** funciona; lo que falta es la **autorización** sobre ese objeto.
 
@@ -258,13 +258,13 @@ curl -s "$API/courses?pageSize=1"
 
 Sin login: el email y el **hash de la contraseña** de cada instructor. **Defensa:** `select` explícito con solo lo necesario (`id`, `name`). Lo hacéis en el Minilab 1.
 
-> 🧑‍🏫 **Profesor:** 5 min las dos caras. Comprobado en un clon de `origin/s5-start`: quitando `validateBody(updateCourseSchema)` del `PATCH` (equivale al `data: req.body` de la IA), el `curl` de arriba da `200` con `"instructorId":2` y después Marta recibe `403` en ese curso; con el schema puesto, `200` y el `instructorId` sigue en 1. El Minilab 1 lo enseña con un `999` (no existe: la base lo rechaza con `409` y nadie pierde su curso). Que **no** prueben el 2 con la ruta rota: el curso pasaría a Pablo y `npm run seed` no lo devuelve (solo rehace los cursos que siguen siendo de Marta); `checks/s5.ts` fallaría con `403`. Si pasa: Prisma Studio (`npm run db:studio`) y `instructorId` → 1. El ejemplo usa `price: 1` y no `0` porque `price` es `positive()` desde la S3: con `0` la API respondería `400` y despistaría.
+> 🧑‍🏫 **Profesor:** 5 min las dos caras. Comprobado en un clon de `origin/s5-broken`: quitando `validateBody(updateCourseSchema)` del `PATCH` (equivale al `data: req.body` de la IA), el `curl` de arriba da `200` con `"instructorId":2` y después Marta recibe `403` en ese curso; con el schema puesto, `200` y el `instructorId` sigue en 1. El Minilab 1 lo enseña con un `999` (no existe: la base lo rechaza con `409` y nadie pierde su curso). Que **no** prueben el 2 con la ruta rota: el curso pasaría a Pablo y `npm run seed` no lo devuelve (solo rehace los cursos que siguen siendo de Marta); `checks/s5.ts` fallaría con `403`. Si pasa: Prisma Studio (`npm run db:studio`) y `instructorId` → 1. El ejemplo usa `price: 1` y no `0` porque `price` es `positive()` desde la S3: con `0` la API respondería `400` y despistaría.
 
 ### 2.4 API4 · Unrestricted Resource Consumption
 
 **Qué es.** La API acepta todo lo que le manden, tan rápido y tan grande como se lo manden: sin límites de **peticiones**, de **tamaño** ni de **resultados**. Consecuencias: fuerza bruta, caídas (también sin malicia: un cliente con un bug que reintenta en bucle) y factura disparada.
 
-| Ataque | Hoy en AcademIA (`origin/s5-start`) | Defensa |
+| Ataque | Hoy en AcademIA (`origin/s5-broken`) | Defensa |
 |---|---|---|
 | 6 logins fallidos seguidos a `/auth/login` (el bucle del Minilab 3) | `401 401 401 401 401 401`: nadie frena | rate limit → `429` (§4) |
 | `GET $API/courses?pageSize=100000` | `400` `"Too big: expected number to be <=50"`: tope desde la S3 | paginación con tope |
@@ -278,7 +278,7 @@ Sin login: el email y el **hash de la contraseña** de cada instructor. **Defens
 
 **Qué es.** Nada falla en tu lógica: es la **configuración** (la de por defecto o la copiada) la que expone. Tres ejemplos típicos: CORS abierto (cualquier origen) con credenciales, cabeceras que delatan el stack y errores con trazas internas.
 
-**Cómo se ataca en AcademIA:** basta mirar las cabeceras (salida real de `origin/s5-start`, recortada):
+**Cómo se ataca en AcademIA:** basta mirar las cabeceras (salida real de `origin/s5-broken`, recortada):
 
 ```bash
 curl -s -D - -o /dev/null $API/courses
@@ -437,7 +437,7 @@ coursesRouter.patch('/:id', requireAuth,
 <!-- copia S5-10: Minilab 1 (2/2) · PATCH con instructorId (terminal) -->
 
 ```bash
-curl -i -X PATCH \
+curl -si -X PATCH \
   -H 'Content-Type: application/json' \
   -H "Authorization: Bearer $TOKEN" \
   -d '{"price":20,"instructorId":999}' \
@@ -579,7 +579,7 @@ curl -s --get --data-urlencode "q=' OR '1'='1" \
 curl -s --get --data-urlencode "q=%%" \
   $API/courses/search
 # → [{"id":1,"title":"TypeScript desde cero"},
-#    {"id":2,"title":"Prisma avanzado"}]
+#    {"id":2,"title":"Prisma avanzado"}, …]   ← todos los publicados
 ```
 
 **2 · Cambia** (✍️ a mano): escapa los comodines con `escapeLike` y úsalo en `search`:
@@ -610,7 +610,7 @@ curl -s "$API/courses/search?q=Type"
 # → [{"id":1,"title":"TypeScript desde cero"}]
 ```
 
-**✓ Hecho cuando:** `q=%%` antes devuelve 2 cursos → después `[]` (y `q=Type` sigue encontrando *TypeScript desde cero*).
+**✓ Hecho cuando:** `q=%%` antes devuelve todos los cursos publicados → después `[]` (y `q=Type` sigue encontrando *TypeScript desde cero*).
 
 **Lo que acabáis de ver:** el payload de inyección da `[]` **con y sin** `escapeLike`: `$queryRaw` lo manda como parámetro y se busca literalmente ese texto en los títulos. El `%%` no es inyección: es que `%` y `_` son comodines dentro de `LIKE`, y eso lo arregla `escapeLike`. Parametrizar evita la inyección, pero no te libra de entender el lenguaje en el que va el parámetro.
 
@@ -834,7 +834,7 @@ curl -i -H 'Content-Type: application/json' \
 
 **✓ Hecho cuando:** antes `401` ×6 → después cinco `401` y un `429`. Después, **reinicia la API** (`Ctrl+C` y `npm run dev`): si no, tu IP no puede hacer login durante 15 min (y `checks/s5.ts` se para).
 
-> 🧑‍🏫 **Profesor:** salidas reales de un clon de `origin/s5-start`. Haz tú el bucle primero en el proyector (1 min) y deja que lo repitan. Que alguien pruebe a hacer login **correcto** con la IP bloqueada: también recibe `429` (el límite bloquea la IP entera, `skipSuccessfulRequests` solo decide qué cuenta). Errores típicos: el limitador general después de `express.json()` (funciona, pero ya ha parseado el body); olvidar `skip` (no rompe hoy, rompe el 14 de diciembre). Commit al acabar.
+> 🧑‍🏫 **Profesor:** salidas reales de un clon de `origin/s5-broken`. Haz tú el bucle primero en el proyector (1 min) y deja que lo repitan. Que alguien pruebe a hacer login **correcto** con la IP bloqueada: también recibe `429` (el límite bloquea la IP entera, `skipSuccessfulRequests` solo decide qué cuenta). Errores típicos: el limitador general después de `express.json()` (funciona, pero ya ha parseado el body); olvidar `skip` (no rompe hoy, rompe el 14 de diciembre). Commit al acabar.
 
 ---
 
@@ -931,7 +931,7 @@ El tercero **sí recibe los cursos**, y es lo esperado: CORS lo aplica el **nave
 
 **✓ Hecho cuando:** antes ninguna respuesta trae `Access-Control-Allow-Origin` → después `5173` sí y `evil.example` no (y `curl` recibe los cursos igual).
 
-> 🧑‍🏫 **Profesor:** salidas reales de un clon de `origin/s5-start` con los minilabs 1–3. El tercer `curl` es el momento de la sección: deja que alguien diga en voz alta "pero si me ha devuelto los datos". Si preguntan por el navegador: desde una página en otro origen, el `fetch` llega y el servidor responde `200`, pero el navegador no le entrega la respuesta al JS (error de CORS en la consola). Error típico: `import { cors }` con llaves. Commit al acabar.
+> 🧑‍🏫 **Profesor:** salidas reales de un clon de `origin/s5-broken` con los minilabs 1–3. El tercer `curl` es el momento de la sección: deja que alguien diga en voz alta "pero si me ha devuelto los datos". Si preguntan por el navegador: desde una página en otro origen, el `fetch` llega y el servidor responde `200`, pero el navegador no le entrega la respuesta al JS (error de CORS en la consola). Error típico: `import { cors }` con llaves. Commit al acabar.
 
 ### 5.3 El cabo suelto de ayer: ¿`localStorage` o cookie `httpOnly`?
 
@@ -1039,10 +1039,18 @@ Así queda `src/app.ts` (§6.1), por este motivo:
 - `express.json({ limit: '100kb' })`: también es API4, un body de 50 MB no llega a parsearse. Para que responda `413` y no un `500` genérico, el `errorHandler` añade su caso, junto al de JSON mal formado (✍️ a mano):
 
   ```ts
-  // src/middlewares/error-handler.ts
+  // src/middlewares/error-handler.ts, justo DEBAJO del if de 'entity.parse.failed'
   if ((err as { type?: string }).type === 'entity.too.large') {
     return res.status(413).json({ error: 'Payload too large' });
   }
+  ```
+
+  Compruébalo con un body de 200 kB (antes `500`, después `413`):
+
+  ```bash
+  node -e 'console.log(JSON.stringify({email:"a@b.c",password:"x".repeat(200000)}))' \
+    | curl -s -w " %{http_code}\n" -H 'Content-Type: application/json' --data-binary @- $API/auth/login
+  # → {"error":"Payload too large"} 413
   ```
 - `errorHandler` siempre el último.
 
@@ -1077,7 +1085,7 @@ La checklist de todo el bloque, incluida la gestión de secretos (en el deck, un
 
 ### 7.2 Práctica guiada: hardening final de AcademIA (40 min)
 
-**Punto de partida:** tu rama con los cinco minilabs. Si te has quedado atrás, receta «Cambiar de rama» ([comandos arriba](#tu-rama-y-los-puntos-de-recuperación)) con `origin/s5-checkpoint` en lugar de `origin/s5-start`:
+**Punto de partida:** tu rama con los cinco minilabs. Si te has quedado atrás, receta «Cambiar de rama» ([comandos arriba](#tu-rama-y-los-puntos-de-recuperación)) con `origin/s5-checkpoint` en lugar de `origin/s5-broken`:
 
 <!-- copia S5-35: receta «Cambiar de rama» al checkpoint (terminal) -->
 
@@ -1090,7 +1098,7 @@ npx prisma generate
 npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma migrate reset y npm run seed
 ```
 
-El checkpoint tiene todo lo de hoy menos las dos piezas de la práctica, marcadas con `// Práctica:`. Si sigues en tu rama (o vienes de `origin/s5-start`), el script de comprobación aún no está: tráetelo (y, con la API arrancada, lánzalo):
+El checkpoint tiene todo lo de hoy menos las dos piezas de la práctica, marcadas con `// Práctica:`. Si vienes de `origin/s5-broken` con tus minilabs, el script de comprobación aún no está: tráetelo (y, con la API arrancada, lánzalo):
 
 <!-- copia S5-36: traer y lanzar checks/s5.ts (terminal) -->
 
@@ -1127,8 +1135,11 @@ Si un `✗` sale, lee el mensaje: el script imprime lo que esperaba y lo que lle
 <!-- copia S5-37: pista BOLA (src/controllers/enrollments.controller.ts, en listForUser) -->
 
 ```ts
-// src/controllers/enrollments.controller.ts, en listForUser (donde dice // Práctica:)
-const { id: userId } = idParamSchema.parse(req.params);
+// src/controllers/enrollments.controller.ts
+// 1) arriba, con los demás imports:
+import { ForbiddenError } from '../errors/app-error.js';
+// 2) en listForUser, justo DEBAJO de const { id: userId } = …
+//    (donde dice // Práctica: o // ⚠ Pendiente para la sesión 5):
 // Ojo: sub viaja como string;
 // comparamos números (currentUserId ya convierte)
 if (currentUserId(req) !== userId && req.user!.role !== 'ADMIN') {
@@ -1136,7 +1147,7 @@ if (currentUserId(req) !== userId && req.user!.role !== 'ADMIN') {
 }
 ```
 
-(`ForbiddenError` se importa de `../errors/app-error.js`.)
+(No vuelvas a declarar `userId`: ya lo tienes en la línea de arriba.)
 
 **Solución del 2** (en la corrección):
 
@@ -1173,7 +1184,7 @@ La clave desconocida aparece en `formErrors` (es un error del objeto entero), no
 
 <!-- /solucion -->
 
-> 🧑‍🏫 **Profesor:** avisa antes de que lo lancen: **`checks/s5.ts` se ejecuta una vez**; si lo lanzan al principio para ver el rojo, que reinicien la API antes del siguiente intento. Si un alumno hizo el Minilab 3 y no reinició, el script se para con el mensaje del `429` («El limitador de login te ha bloqueado…»): reiniciar la API. En `origin/s5-start` el script no existe (`ERR_MODULE_NOT_FOUND`): que se lo traigan con el `git checkout origin/s5-checkpoint -- checks/s5.ts`. Si su API no está en el 3000, el script usa la variable `API` (con `export`). Errores típicos: comparar `req.user.sub` con `userId` (→ Luis recibe `403` en las suyas); olvidar el import de `ForbiddenError`; `/search` declarada después de `/:id` (→ `400` de validación del id) si venían de su rama. Si alguien acaba pronto: que lea `checks/s5.ts` y explique cómo comprueba el BOLA, o que repase la checklist de §7.1 punto por punto en su código.
+> 🧑‍🏫 **Profesor:** avisa antes de que lo lancen: **`checks/s5.ts` se ejecuta una vez**; si lo lanzan al principio para ver el rojo, que reinicien la API antes del siguiente intento. Si un alumno hizo el Minilab 3 y no reinició, el script se para con el mensaje del `429` («El limitador de login te ha bloqueado…»): reiniciar la API. En `origin/s5-broken` el script no existe (`ERR_MODULE_NOT_FOUND`): que se lo traigan con el `git checkout origin/s5-checkpoint -- checks/s5.ts`. Si su API no está en el 3000, el script usa la variable `API` (con `export`). Errores típicos: comparar `req.user.sub` con `userId` (→ Luis recibe `403` en las suyas); olvidar el import de `ForbiddenError`; `/search` declarada después de `/:id` (→ `400` de validación del id) si venían de su rama. Si alguien acaba pronto: que lea `checks/s5.ts` y explique cómo comprueba el BOLA, o que repase la checklist de §7.1 punto por punto en su código.
 >
 > **Corrección (19:15–19:20):** destapa `origin/s5-end` y proyecta las dos piezas.
 
@@ -1201,12 +1212,12 @@ Hoy terminamos de **construir y asegurar** AcademIA. Recorrido rápido de las 5 
 
 ## Checklist de materiales para el profesor (antes de la sesión)
 
-- [ ] Repo `academia-api` distribuido (GitHub o zip en el campus, pendiente de cerrar) con `origin/s5-start` y `origin/s5-checkpoint`; `origin/s5-end` lista para destapar en la corrección
+- [ ] Repo `academia-api` distribuido (GitHub o zip en el campus, pendiente de cerrar) con `origin/s5-broken`, `origin/s5-start` y `origin/s5-checkpoint`; `origin/s5-end` lista para destapar en la corrección
 - [ ] `npx tsx checks/s5.ts` pasado contra `origin/s5-checkpoint` (14 ok, 2 fallos) y contra `origin/s5-end` (16 ok, 0 fallos), reiniciando la API entre uno y otro
-- [ ] Receta «Cambiar de rama» probada en un clon recién hecho con `origin/s5-start` y `origin/s5-checkpoint` (`git fetch`, `git switch -c`, `npm install`, `npx prisma generate`, `npx prisma migrate dev`)
+- [ ] Receta «Cambiar de rama» probada en un clon recién hecho con `origin/s5-broken` y `origin/s5-checkpoint` (`git fetch`, `git switch -c`, `npm install`, `npx prisma generate`, `npx prisma migrate dev`)
 - [ ] `ia-review/s5-patch-course.ia.ts` en la web (📋 S5·05) y `ia-review/CLAVE-PROFESOR.md` (S5) a mano
 - [ ] `npm view express-rate-limit` y `npm view express-rate-limiter` probados (por si la wifi falla, captura de ambos)
-- [ ] Los comandos de los cinco minilabs probados en tu máquina desde `origin/s5-start`, en orden, con un commit por minilab (y en Git Bash, si hay alumnos con Windows)
+- [ ] Los comandos de los cinco minilabs probados en tu máquina desde `origin/s5-broken`, en orden, con un commit por minilab (y en Git Bash, si hay alumnos con Windows)
 - [ ] Recordatorio programado en el canal, unos días antes del 14 de diciembre
 
 <!-- /alumno:fuera -->

@@ -264,10 +264,10 @@ npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma mi
           rate limiters, TRUST_PROXY, select del instructor, búsqueda
           segura); le faltan exactamente BOLA y strictObject, marcados con
           // Práctica:. Hoy los minilabs se construyen uno sobre otro desde
-          origin/s5-start: commit tras cada minilab. npm install hace falta en el
+          origin/s5-broken: commit tras cada minilab. npm install hace falta en el
           checkpoint (trae helmet, cors y express-rate-limit). Política única
           del bloque: quien pasa los checks del inicio sigue en su rama; quien
-          no, o va tarde, receta con origin/s5-start. Hoy no hay migraciones
+          no, o va tarde, receta con origin/s5-broken. Hoy no hay migraciones
           nuevas: desde una rama del repo la base de la sesión 4 sirve tal
           cual; quien salta desde su propia rama verá que migrate dev pide
           reset (es lo esperado) y después npm run seed. checks/s4.ts hace
@@ -365,7 +365,7 @@ curl -s -H "Authorization: Bearer $TOKEN" $API/users/6/enrollments
         <aside class="notes">
           4 min de explicación + 3 con el teclado. Hazlo tú primero en el
           proyector y deja que lo repitan. Salida real en una base recién
-          sembrada desde origin/s5-start: Luis es el 4, Omar el 5 y Sara
+          sembrada desde origin/s5-broken: Luis es el 4, Omar el 5 y Sara
           el 6, pero el seed crea a los tres alumnos en paralelo y en su
           base pueden salir en otro orden: que prueben ids cercanos hasta
           dar con la inscripción COMPLETED con grade 9 (es la de Sara).
@@ -415,7 +415,7 @@ curl -s -X PATCH -H 'Content-Type: application/json' \
         <p style="font-size:0.8em"><strong>Ataque:</strong> <code>price</code> es suyo; <code>instructorId</code>, no. Con <code>data: req.body</code> (lo de la IA) el curso <strong>cambia de dueño</strong>: <code>200</code> y <code>"instructorId":2</code></p>
         <p style="font-size:0.8em"><strong>Defensa:</strong> el schema es la <strong>lista blanca</strong> de lo que el cliente puede escribir. Vuestro <code>z.object</code> ya <strong>descarta</strong> <code>instructorId</code> en silencio (<code>200</code>, nada cambia: Minilab 1); <code>z.strictObject</code> lo hace <strong>visible</strong> (<code>400</code>: la práctica). <code>instructorId</code> sale de <code>req.user</code>, nunca del body</p>
         <aside class="notes">
-          2–3 min. Comprobado en un clon de origin/s5-start quitando
+          2–3 min. Comprobado en un clon de origin/s5-broken quitando
           validateBody(updateCourseSchema) del PATCH (equivale al data:
           req.body de la IA): el curl de la slide da 200 con
           "instructorId":2 y, a partir de ahí, Marta recibe 403 en su
@@ -464,7 +464,7 @@ curl -s "$API/courses?pageSize=1"
         </table>
         <p style="font-size:0.8em"><strong>Un rate limiter:</strong> ventana de tiempo + contador por IP (o por clave). Cada petición suma; al pasar el límite → <code>429</code> con cabeceras <code>RateLimit</code></p>
         <aside class="notes">
-          3 min. Comprobado contra origin/s5-start: el bucle de 6 logins
+          3 min. Comprobado contra origin/s5-broken: el bucle de 6 logins
           con contraseña mala da 401 401 401 401 401 401 (sin limitador,
           un atacante puede probar contraseñas sin fin); pageSize=100000 da
           400 "Too big: expected number to be &lt;=50" (el tope de la
@@ -490,7 +490,7 @@ curl -s "$API/courses?pageSize=1"
           <li><strong>Defensa:</strong> lista explícita de orígenes (§5) · Helmet (§6) · errores genéricos (vuestro <code>errorHandler</code> de la S3 ya lo hace)</li>
         </ul>
         <aside class="notes">
-          3 min. Salida real de origin/s5-start: X-Powered-By: Express, sin
+          3 min. Salida real de origin/s5-broken: X-Powered-By: Express, sin
           ninguna cabecera de seguridad. CORS abierto con credenciales: si
           el servidor dejara leer respuestas a cualquier origen con las
           credenciales del usuario, una web ajena leería datos en su
@@ -714,7 +714,7 @@ coursesRouter.patch('/:id', requireAuth,
           </div>
           <div class="callout callout-bad" style="padding:24px 12px 6px">
             <p class="callout-label">1 · Antes <span class="copy-id" style="font-size:1em; padding:0 6px; margin-left:6px">📋 S5·10</span></p>
-            <pre><code data-trim data-copia="S5-10" style="font-size:0.46em; padding:6px 10px" class="language-bash">curl -i -X PATCH \
+            <pre><code data-trim data-copia="S5-10" style="font-size:0.46em; padding:6px 10px" class="language-bash">curl -si -X PATCH \
   -H 'Content-Type: application/json' \
   -H "Authorization: Bearer $TOKEN" \
   -d '{"price":20,"instructorId":999}' \
@@ -886,7 +886,7 @@ AND title ILIKE ${'%' + q + '%'}</code></pre>
 curl -s --get --data-urlencode "q=%%" \
   $API/courses/search
 # → [{"id":1,"title":"TypeScript desde cero"},
-#    {"id":2,"title":"Prisma avanzado"}]</code></pre>
+#    {"id":2,"title":"Prisma avanzado"}, …]   ← todos los publicados</code></pre>
           </div>
           <div class="callout" style="padding:22px 12px 4px">
             <p class="callout-label">2 · Cambia: con escapeLike · ✍️ a mano</p>
@@ -909,7 +909,7 @@ curl -s "$API/courses/search?q=Type"
           </div>
         </div>
         <p style="font-size:0.46em; margin:2px 0 0">La inyección da <code>[]</code> siempre (va como parámetro). <code>%%</code> no es inyección: son los comodines de <code>LIKE</code>; lo arregla <code>escapeLike</code></p>
-        <p class="done-criteria" style="margin-top:0">✓ Hecho cuando: <code>q=%%</code> antes 2 cursos → después <code>[]</code> (y <code>q=Type</code> sigue encontrando su curso)</p>
+        <p class="done-criteria" style="margin-top:0">✓ Hecho cuando: <code>q=%%</code> antes todos los publicados → después <code>[]</code> (y <code>q=Type</code> sigue encontrando su curso)</p>
         <aside class="notes">
           6 min. Salidas reales (clon con la búsqueda del live coding, sin
           escapeLike: el minilab empieza roto sin tocar nada). En el navegador: ?q=Type,
@@ -970,7 +970,7 @@ npm install -D @types/cors</code></pre>
         <aside class="notes">
           2 min aquí. Ya vieron el ataque en la slide de API4 (401 ×6):
           ahora lo ejecutan ellos, ANTES de escribir el limitador, para
-          tener su «antes». Salida real de un clon de origin/s5-start:
+          tener su «antes». Salida real de un clon de origin/s5-broken:
           401 401 401 401 401 401. Fuerza bruta: el API2 pendiente de
           ayer; no hace falta un atacante, un bug de cliente reintentando
           en bucle basta. npm view antes de instalar (slopsquatting).
@@ -1117,7 +1117,7 @@ done
         <p style="font-size:0.5em; margin:6px 0 0">El <code>429</code> sale en el <strong>6º fallo desde que arrancó la API</strong> (el contador vive en memoria; guardar un fichero de <code>src/</code> también reinicia). Después, también un login <em>correcto</em> da <code>429</code>: se bloquea la IP</p>
         <p class="done-criteria" style="margin-top:8px">✓ Hecho cuando: antes <code>401</code> ×6 → después <code>401</code> ×5 y <code>429</code>. Luego <strong>reinicia la API</strong> (<code>Ctrl+C</code>, <code>npm run dev</code>)</p>
         <aside class="notes">
-          Salidas reales (clon de origin/s5-start con el código de las 4
+          Salidas reales (clon de origin/s5-broken con el código de las 4
           slides anteriores). Haz tú el bucle primero en el proyector (1
           min) y deja que lo repitan. Con curl -i salen dos pares de
           cabeceras RateLimit: las del límite general ("100-in-1min") y
@@ -1228,7 +1228,7 @@ app.use(cors({ origin: config.CORS_ORIGINS }));</code></pre>
         </div>
         <p style="font-size:0.5em; margin:6px 0 0">✍️ A mano: las dos líneas de <code>app.ts</code> (<code>import cors</code> sin llaves; <code>config</code> ya está importado) · <code>.env.example</code>: 📋 S5·30 (el <code>.env</code> no se toca: es el default)</p>
         <aside class="notes">
-          Salida real de un clon de origin/s5-start con los minilabs 1–3:
+          Salida real de un clon de origin/s5-broken con los minilabs 1–3:
           sin cors, ninguna respuesta lleva Access-Control-Allow-Origin
           (para un navegador: ningún origen ajeno puede leer). El default
           de CORS_ORIGINS es http://localhost:5173, así que en .env no hace
@@ -1365,7 +1365,7 @@ app.use(errorHandler); // siempre el último</code></pre>
         </div>
         <p style="font-size:0.5em; margin:6px 0 0">Copia el fichero entero de la web y sustituye el tuyo. Lo nuevo: <code>import helmet</code>, <code>app.use(helmet())</code> y <code>limit: '100kb'</code>; el resto ya lo tenías, solo se reordena</p>
         <aside class="notes">
-          Salida real del «antes» en un clon de origin/s5-start con los
+          Salida real del «antes» en un clon de origin/s5-broken con los
           minilabs 1–4. El app.ts se copia entero de la web (📋 S5·33):
           lo leemos juntos línea a línea, que es lo que enseña el orden. Que apunten las cabeceras de antes: X-Powered-By:
           Express está ahí. En el fichero real, encima de los app.use, el
@@ -1518,7 +1518,7 @@ npx tsx checks/s5.ts   # lee la misma API que tus curl</code></pre>
         </ul>
         <p class="done-criteria">✓ Hecho cuando: <code>npx tsx checks/s5.ts</code> termina en <code>16 ok, 0 fallos</code></p>
         <aside class="notes">
-          En origin/s5-start el script aún no existe (ERR_MODULE_NOT_FOUND): hay
+          En origin/s5-broken el script aún no existe (ERR_MODULE_NOT_FOUND): hay
           que traerlo con la primera línea. Desde el checkpoint, o desde
           su rama con los cinco minilabs, antes de tocar nada da 14 ok, 2
           fallos: PATCH con instructorId → 400 y Luis → Sara 403. Si
@@ -1532,7 +1532,8 @@ npx tsx checks/s5.ts   # lee la misma API que tus curl</code></pre>
       <section class="solucion">
         <span class="badge badge-codigo">Pista · solo tras intentarlo</span><span class="copy-id">📋 S5·37</span>
         <h2>BOLA en <code>enrollments.controller.ts</code></h2>
-        <pre><code data-trim data-copia="S5-37" class="language-typescript">const { id: userId } = idParamSchema.parse(req.params);
+        <pre><code data-trim data-copia="S5-37" class="language-typescript">import { ForbiddenError } from '../errors/app-error.js';
+// 2) en listForUser, justo DEBAJO de const { id: userId } = …
 // Ojo: sub viaja como string;
 // comparamos números (currentUserId ya convierte)
 if (currentUserId(req) !== userId &amp;&amp; req.user!.role !== 'ADMIN') {
