@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AcademIA — Repaso de las sesiones 1 a 4</title>
+
+  <link rel="stylesheet" href="node_modules/reveal.js/dist/reset.css" />
+  <link rel="stylesheet" href="node_modules/reveal.js/dist/reveal.css" />
+
+  <link rel="stylesheet" href="node_modules/@fontsource/archivo/400.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/archivo/500.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/archivo/600.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/archivo/700.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/big-shoulders-display/700.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/big-shoulders-display/800.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/space-mono/400.css" />
+  <link rel="stylesheet" href="node_modules/@fontsource/space-mono/700.css" />
+
+  <link rel="stylesheet" href="theme/academia-theme.css" />
+</head>
+<body>
+  <div class="reveal">
+    <div class="reg-tick tl"></div>
+    <div class="reg-tick tr"></div>
+    <div class="reg-tick bl"></div>
+    <div class="reg-tick br"></div>
+
+    <div class="titleblock">
+      <div class="tb-cell">
+        <div class="tb-label">SESIÓN</div>
+        <div class="tb-value">1–4</div>
+      </div>
+      <div class="tb-cell tb-grow">
+        <div class="tb-label">PROYECTO</div>
+        <div class="tb-value">ACADEMIA — REPASO SESIONES 1 A 4</div>
+      </div>
+    </div>
+
+    <div class="slides">
+      <section class="slide-title">
+        <img class="edem-logo" src="theme/edem/edem-logo.png" alt="EDEM" />
+        <p class="edem-programme">Máster en Desarrollo Web, IA aplicada y DevOps · 1ª edición 2026/2027</p>
+        <p class="kicker">Bloque: ORMs, APIs REST y Seguridad</p>
+        <h1>Repaso</h1>
+        <h2>Sesiones 1 a 4</h2>
+        <p class="meta">De la base de datos a una API con login · Proyecto guía: Academ<span class="brand-ia">IA</span></p>
+        <p class="teacher-name">Emilio Carrión</p>
+        <aside class="notes">15–20 min. Una idea por hoja. En cada sección, la hoja «lo que más se falló» sale de los quizzes: pregunta antes de enseñar la respuesta.</aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">Mapa</span>
+        <h2>Lo que hemos construido</h2>
+        <div class="compare-grid compare-2">
+          <div class="card"><h3>Datos</h3><p><strong>S1</strong> · ORM, Prisma, modelos y 1:N</p><p><strong>S2</strong> · N:M, include/select, paginación, transacciones, N+1</p></div>
+          <div class="card"><h3>API</h3><p><strong>S3</strong> · REST, capas, Zod, errores centralizados</p><p><strong>S4</strong> · contraseñas, JWT, requireAuth, roles y ownership</p></div>
+        </div>
+        <aside class="notes">El hilo: AcademIA (usuarios, cursos, inscripciones). Lo de cada sesión se apoya en la anterior: el ORM de la S1 es el repository de la S3, y el service de la S3 es donde la S4 pone el ownership.</aside>
+      </section>
+
+      <section class="slide-section">
+        <span class="section-number">01</span>
+        <h2>Sesión 1 · ORM y Prisma</h2>
+        <aside class="notes">Prisma 7, schema, relación 1:N, migraciones y CRUD.</aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">S1</span>
+        <h2>ORM: objetos en vez de SQL a mano</h2>
+        <div class="compare-grid compare-2">
+          <div class="card"><h3>Lo que da</h3><p>Tipos de TypeScript generados desde el schema, queries sin SQL, migraciones versionadas</p></div>
+          <div class="card"><h3>Cuándo NO</h3><p>Informes complejos, SQL muy optimizado o un esquema que no controlas: SQL a mano (lo veremos en la S5 con <code>$queryRaw</code>)</p></div>
+        </div>
+        <aside class="notes">Un ORM no es gratis: esconde el SQL. Por eso medimos (N+1) y leemos el SQL que genera la migración.</aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">S1</span>
+        <h2>El schema y la relación 1:N</h2>
+        <pre><code data-trim class="language-prisma" style="font-size:0.77em">model User {
+  id            Int      @id @default(autoincrement())
+  email         String   @unique
+  coursesTaught Course[]          // lado inverso: no es una columna
+}
+model Course {
+  id           Int  @id @default(autoincrement())
+  instructorId Int                // la FK, la columna real
+  instructor   User @relation(fields: [instructorId], references: [id])
+}</code></pre>
+        <aside class="notes">Los dos lados de la relación: la FK vive en Course (instructorId); User.coursesTaught solo existe para Prisma, no en la tabla. Es lo que más se falló en el quiz de la S1.</aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">S1</span>
+        <h2>Del schema a la base: dos comandos</h2>
+        <pre><code data-trim class="language-bash" style="font-size:0.67em">npx prisma migrate dev --name add-category   # genera el SQL y lo aplica
+npx prisma generate                          # regenera el cliente con los tipos nuevos</code></pre>
+        <p class="done-criteria">¿«Property X does not exist» tras cambiar el schema? Falta <code>generate</code></p>
+        <aside class="notes">migrate dev crea un fichero SQL en prisma/migrations (se sube a git) y lo aplica. generate regenera generated/prisma: sin él TypeScript no ve los campos nuevos.</aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">S1 · lo que más se falló</span>
+        <h2>Lo que más se falló</h2>
+        <table style="font-size:0.66em">
+          <thead><tr><th>Pregunta del quiz</th><th>Acierto</th><th>La respuesta</th></tr></thead>
+          <tbody><tr><td>¿Dónde está la columna de la relación User–Course?</td><td><strong>0 %</strong></td><td>En <code>Course.instructorId</code>; <code>User.coursesTaught</code> es el lado inverso, sin columna</td></tr></tbody>
+        </table>
+        <aside class="notes">Pregúntalo antes de enseñar la tabla. Pista: abre la migración y busca qué tabla tiene la FOREIGN KEY.</aside>
+      </section>
+
+      <section class="slide-section">
+        <span class="section-number">02</span>
+        <h2>Sesión 2 · Relaciones y transacciones</h2>
+        <aside class="notes">N:M, leer relaciones, paginar, transacciones y N+1.</aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">S2</span>
+        <h2>N:M explícita y leer relaciones</h2>
+        <pre><code data-trim class="language-typescript" style="font-size:0.67em">// Enrollment: la N:M User↔Course con datos propios (status, grade)
+prisma.course.findMany({ include: { category: true } })       // trae el objeto entero
+prisma.course.findMany({ select: { title: true,
+  instructor: { select: { name: true } } } })                 // solo lo que pides
+prisma.user.findMany({ select: { name: true,
+  _count: { select: { enrollments: true } } } })               // solo el número</code></pre>
+        <aside class="notes">La N:M necesita modelo propio (Enrollment) en cuanto tiene datos de la relación: estado, nota, fecha. include trae todo; select elige; _count cuenta en la base.</aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">S2</span>
+        <h2>Paginar: offset o cursor</h2>
+        <div class="compare-grid compare-2">
+          <div class="card"><h3>Offset</h3><p><code>skip: (page - 1) * pageSize, take: pageSize</code></p><p class="card-note">Simple, salta a cualquier página; lento y con saltos si cambian los datos</p></div>
+          <div class="card"><h3>Cursor</h3><p><code>cursor: { id: last }, skip: 1, take: 20</code></p><p class="card-note">Estable y rápido: «cargar más»; no salta a la página 7</p></div>
+        </div>
+        <p class="done-criteria">Siempre con <code>orderBy</code>: sin orden, la paginación no es determinista</p>
+        <aside class="notes">En la API usamos offset (page/pageSize con tope de 50). El orderBy es lo que más se olvida.</aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">S2</span>
+        <h2>Transacción: todo o nada… y el aforo</h2>
+        <pre><code data-trim class="language-typescript" style="font-size:0.68em">await prisma.$transaction(async (tx) => {
+  const taken = await tx.enrollment.count({ where: { courseId, status: 'ACTIVE' } });
+  if (taken >= course.maxSeats) throw new ConflictError('Curso completo');
+  return tx.enrollment.create({ data: { userId, courseId } });   // tx, no prisma
+}, { isolationLevel: 'Serializable' });   // + reintentar si choca (P2034)</code></pre>
+        <aside class="notes">Dos ideas: dentro de $transaction todo va con tx (si usas prisma, esa query queda FUERA de la transacción). Y una transacción sola no evita sobrevender el aforo: con READ COMMITTED dos inscripciones leen el mismo conteo. Serializable + reintento sí.</aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">S2</span>
+        <h2>N+1: se mide, no se adivina</h2>
+        <pre><code data-trim class="language-typescript" style="font-size:0.66em">// ❌ 1 query + 1 por alumno → con 1.000 alumnos, 1.001 queries
+for (const s of students) await prisma.enrollment.findMany({ where: { userId: s.id } });
+// ✓ include: 2 queries fijas (no es un JOIN: la segunda va con WHERE … IN)
+prisma.user.findMany({ include: { enrollments: true } });
+// ✓ _count: 1 query, el número lo calcula la base
+prisma.user.findMany({ select: { _count: { select: { enrollments: true } } } });</code></pre>
+        <aside class="notes">Contamos queries con el log de eventos de Prisma ($on query). Lo que crece con N es el bucle.</aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">S2 · lo que más se falló</span>
+        <h2>Lo que más se falló</h2>
+        <table style="font-size:0.66em">
+          <thead><tr><th>Pregunta del quiz</th><th>Acierto</th><th>La respuesta</th></tr></thead>
+          <tbody><tr><td>Usar <code>prisma</code> dentro de <code>$transaction</code></td><td><strong>11 %</strong></td><td>Esa query va fuera de la transacción: dentro, siempre <code>tx</code></td></tr><tr><td>¿La transacción evita sobrevender el aforo?</td><td><strong>33 %</strong></td><td>No sola: hace falta <code>Serializable</code> + reintento</td></tr><tr><td>¿Cuántas queries lanza <code>include</code>?</td><td><strong>33 %</strong></td><td>2, no 1: no es un JOIN</td></tr></tbody>
+        </table>
+        <aside class="notes">Las tres son de modelo mental: qué hace de verdad la base de datos.</aside>
+      </section>
+
+      <section class="slide-section">
+        <span class="section-number">03</span>
+        <h2>Sesión 3 · APIs REST con Express</h2>
+        <aside class="notes">Recursos y códigos, capas, Zod y errores centralizados.</aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">S3</span>
+        <h2>REST: recursos, verbos y códigos</h2>
+        <div class="compare-grid compare-2">
+          <div class="card"><h3>URL = sustantivos</h3><p><code>GET /courses</code> · <code>POST /courses</code> · <code>PATCH /courses/3</code> · <code>DELETE /courses/3</code> · <code>GET /courses/3/enrollments</code></p></div>
+          <div class="card"><h3>El código cuenta lo que pasó</h3><p>200 · 201 creado · 204 sin cuerpo · 400 input malo · 404 no existe · 409 conflicto · 500 bug nuestro</p></div>
+        </div>
+        <aside class="notes">El verbo va en el método, no en la URL. Un 500 ante un input del cliente es un bug nuestro.</aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">S3</span>
+        <h2>El viaje de una petición</h2>
+        <pre><code data-trim class="language-plaintext" style="font-size:0.79em">POST /api/v1/courses
+  → router       ruta + middlewares (validateBody…)
+  → controller   HTTP ↔ dominio: parse(req.query), res.status(201).json(…)
+  → service      reglas de negocio (no conoce req ni res)
+  → repository   solo Prisma
+  si algo lanza  → errorHandler → 400 / 404 / 409 / 500</code></pre>
+        <aside class="notes">Cada capa una responsabilidad. El repository y el service devuelven la Promise; solo el controller necesita await para responder.</aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">S3</span>
+        <h2>Validar la entrada con Zod</h2>
+        <pre><code data-trim class="language-typescript" style="font-size:0.69em">// query y params llegan como texto → z.coerce
+const listCoursesQuerySchema = z.object({
+  page: z.coerce.number().int().positive().default(1),
+  pageSize: z.coerce.number().int().positive().max(50).default(10),
+});
+const query = listCoursesQuerySchema.parse(req.query);   // controller
+coursesRouter.post('/', validateBody(createCourseSchema), coursesController.create);</code></pre>
+        <aside class="notes">Body: validateBody en la ruta (sustituye req.body). Query y params: parse en el controller, porque en Express 5 req.query es de solo lectura.</aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">S3</span>
+        <h2>Errores: lanza y olvídate</h2>
+        <pre><code data-trim class="language-typescript" style="font-size:0.62em">// service
+if (!course) throw new NotFoundError('Course');
+// controller: sin try/catch (Express 5 pasa el error async a next)
+// errorHandler, el último app.use()
+AppError → su código · ZodError → 400 · P2002 → 409 · P2025 → 404 · P2003 → 409 · resto → 500</code></pre>
+        <aside class="notes">Un solo sitio traduce errores a HTTP. El try/catch en cada controller es lo que hay que evitar.</aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">S3 · lo que más se falló</span>
+        <h2>Lo que más se falló</h2>
+        <table style="font-size:0.66em">
+          <thead><tr><th>Pregunta del quiz</th><th>Acierto</th><th>La respuesta</th></tr></thead>
+          <tbody><tr><td>¿Qué hace falta para que <code>NotFoundError</code> dé 404?</td><td><strong>20 %</strong></td><td>Nada: Express 5 lo pasa al <code>errorHandler</code>; sin try/catch</td></tr><tr><td>El fallo más grave del <code>create</code> de la IA</td><td><strong>20 %</strong></td><td>Meter <code>req.body</code> en la base sin validar</td></tr><tr><td>¿Dónde va «solo el dueño edita su curso»?</td><td><strong>30 %</strong></td><td>En el service: es una regla de negocio</td></tr><tr><td><code>?page=abc</code> da 500: ¿qué significa?</td><td><strong>40 %</strong></td><td>Un bug nuestro: un input malo debe dar 400</td></tr></tbody>
+        </table>
+        <aside class="notes">La de las capas se resolvió en la S4 con getOwnedCourse en el service.</aside>
+      </section>
+
+      <section class="slide-section">
+        <span class="section-number">04</span>
+        <h2>Sesión 4 · Autenticación y autorización</h2>
+        <aside class="notes">Contraseñas, JWT, requireAuth, roles y ownership.</aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">S4</span>
+        <h2>Contraseñas: Argon2id y sal</h2>
+        <pre><code data-trim class="language-typescript" style="font-size:0.77em">export const hashPassword = (plain: string) =>
+  argon2.hash(plain, { type: argon2.argon2id });   // la sal la genera sola
+export const verifyPassword = (plain: string, hash: string) =>
+  argon2.verify(hash, plain);                      // nunca ===</code></pre>
+        <aside class="notes">Cada hash lleva su sal aleatoria: misma contraseña, hashes distintos. Por eso no se compara con === un hash nuevo con el guardado.</aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">S4</span>
+        <h2>JWT: se lee, no se cambia</h2>
+        <div class="compare-grid compare-2">
+          <div class="card"><h3>El payload</h3><p><code>{ sub: "42", role: "STUDENT", exp }</code> en base64, <strong>sin cifrar</strong>: lo lee cualquiera</p><p class="card-note">Nada secreto dentro</p></div>
+          <div class="card"><h3>La firma</h3><p>Impide modificarlo. Al verificar, fija el algoritmo: <code>{ algorithms: ['HS256'] }</code></p><p class="card-note"><code>decode</code> solo lee; <code>verify</code> comprueba</p></div>
+        </div>
+        <aside class="notes">jwt.io lo enseña en un segundo. decode para autenticar = aceptar cualquier token inventado.</aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">S4</span>
+        <h2>requireAuth: ante la duda, 401</h2>
+        <pre><code data-trim class="language-typescript" style="font-size:0.62em">const header = req.headers.authorization;
+if (!header?.startsWith('Bearer ')) throw new UnauthorizedError('Missing or malformed token');
+try {
+  const decoded = jwt.verify(header.slice(7), config.JWT_SECRET, { algorithms: ['HS256'] });
+  req.user = authPayloadSchema.parse(decoded);
+} catch {
+  throw new UnauthorizedError('Invalid or expired token');   // fail-closed
+}
+next();</code></pre>
+        <aside class="notes">El catch vacío + next() es fail-open: deja pasar tokens manipulados. Lo de la IA del ejercicio en parejas.</aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">S4</span>
+        <h2>401, 403 y el ownership</h2>
+        <div class="compare-grid compare-2">
+          <div class="card"><h3>401 · ¿quién eres?</h3><p>Sin token o token inválido · <code>requireAuth</code></p><h3>403 · sé quién eres, y no puedes</h3><p>Sin el rol (<code>requireRole</code>) o sin ser el dueño</p></div>
+          <div class="card"><h3>Ownership, en el service</h3><p><code>getOwnedCourse(id, actor)</code>: 404 si no existe, 403 si no es tuyo y no eres ADMIN</p><p class="card-note">El controller construye el <code>Actor</code> con <code>actorOf(req)</code></p></div>
+        </div>
+        <aside class="notes">RBAC responde «qué tipo de usuario eres»; ownership, «¿es tuyo este recurso?». instructorId sale del token, nunca del body.</aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">S4 · lo que más se falló</span>
+        <h2>Lo que más se falló</h2>
+        <table style="font-size:0.66em">
+          <thead><tr><th>Pregunta del quiz</th><th>Acierto</th><th>La respuesta</th></tr></thead>
+          <tbody><tr><td>Pablo (instructor, token válido) edita un curso de Marta</td><td><strong>30 %</strong></td><td>403, no 401: sabemos quién es</td></tr><tr><td><code>catch</code> vacío y <code>next()</code> con firma manipulada</td><td><strong>30 %</strong></td><td>Deja pasar la petición: fail-open</td></tr><tr><td>¿Por qué hashes distintos para la misma contraseña?</td><td><strong>60 %</strong></td><td>La sal aleatoria de cada hash</td></tr><tr><td>¿Qué lee quien roba el token?</td><td><strong>60 %</strong></td><td>Todo el payload</td></tr></tbody>
+        </table>
+        <aside class="notes">Las dos primeras son las que más importan para la S5: BOLA es un 403 que falta.</aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">Todo junto</span>
+        <h2>Una petición de AcademIA, de punta a punta</h2>
+        <pre><code data-trim class="language-plaintext" style="font-size:0.75em">PATCH /api/v1/courses/3   Authorization: Bearer eyJ…
+  requireAuth           → 401 si el token falta o no verifica        (S4)
+  requireRole           → 403 si no es INSTRUCTOR o ADMIN            (S4)
+  validateBody(schema)  → 400 si el body no cumple el schema          (S3)
+  controller            → actorOf(req) y llama al service             (S3·S4)
+  service               → getOwnedCourse: 404 / 403 si no es suyo     (S4)
+  repository            → prisma.course.update(...)                   (S1·S2)
+  errorHandler          → P2025 → 404 · P2003 → 409 · resto → 500    (S3)</code></pre>
+        <aside class="notes">Pide que cuenten qué pasa en cada línea y en qué sesión lo vimos. Es el resumen de todo el bloque.</aside>
+      </section>
+
+    </div>
+  </div>
+
+  <script src="node_modules/reveal.js/dist/reveal.js"></script>
+  <script src="node_modules/reveal.js/dist/plugin/notes.js"></script>
+  <script src="node_modules/reveal.js/dist/plugin/highlight.js"></script>
+  <script>
+    // Versión para alumnos (?alumno): quita las slides que dan la solución
+    // de un ejercicio de clase (marcadas con class="solucion").
+    if (new URLSearchParams(location.search).has('alumno')) {
+      document.querySelectorAll('.slides section.solucion').forEach((s) => s.remove());
+    }
+    Reveal.initialize({
+      width: 1280,
+      height: 720,
+      margin: 0.08,
+      minScale: 0.2,
+      maxScale: 2.0,
+      hash: true,
+      controls: true,
+      progress: true,
+      slideNumber: 'c/t',
+      pdfSeparateFragments: false, // PDF: una página por slide, sin un paso por fragmento
+      transition: 'fade',
+      transitionSpeed: 'fast',
+      plugins: [ RevealHighlight, RevealNotes ],
+    });
+  </script>
+</body>
+</html>
