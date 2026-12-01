@@ -500,7 +500,9 @@ En SQL crudo, **regla para la clase:** `$queryRaw` (template tag) parametriza; `
 
 ### 3.1 Live coding: `GET /api/v1/courses/search?q=` (15 min, lo escribís a la vez)
 
-✍️ **A mano: el repositorio** (`src/repositories/courses.repository.ts`), con el template tag `$queryRaw`, que envía cada `${}` como **parámetro**, nunca concatenado. Es lo que enseña la idea: lo escribimos juntos.
+**El repositorio** (`src/repositories/courses.repository.ts`), con el template tag `$queryRaw`, que envía cada `${}` como **parámetro**, nunca concatenado. Se copia de 📋 S5·11 y lo leemos juntos; ✍️ **a mano solo el `WHERE`**, la línea que enseña la idea (el `${}` con el texto del usuario).
+
+<!-- copia S5-11: search en el repositorio (src/repositories/courses.repository.ts, dentro de coursesRepository) -->
 
 ```ts
 // src/repositories/courses.repository.ts
@@ -510,6 +512,7 @@ En SQL crudo, **regla para la clase:** `$queryRaw` (template tag) parametriza; `
 search: (q: string) =>
   prisma.$queryRaw<{ id: number; title: string }[]>`
     SELECT id, title FROM "Course"
+    -- ✍️ a mano: el WHERE, con el texto del usuario como parámetro
     WHERE published = true AND title ILIKE ${'%' + q + '%'}
     ORDER BY id
     LIMIT 20`,
@@ -517,7 +520,7 @@ search: (q: string) =>
 
 El resto de capas, ya conocidas de la sesión 3: **cópialas de la web y las leemos juntos**, una por fichero.
 
-<!-- copia S5-11: searchQuerySchema (src/schemas/course.schema.ts) -->
+<!-- copia S5-12: searchQuerySchema (src/schemas/course.schema.ts) -->
 
 ```ts
 // src/schemas/course.schema.ts (añade, junto a listCoursesQuerySchema)
@@ -526,14 +529,14 @@ export const searchQuerySchema = z.object({
 });
 ```
 
-<!-- copia S5-12: searchCourses (src/services/courses.service.ts) -->
+<!-- copia S5-13: searchCourses (src/services/courses.service.ts) -->
 
 ```ts
 // src/services/courses.service.ts (dentro de coursesService)
 searchCourses: (q: string) => coursesRepository.search(q),
 ```
 
-<!-- copia S5-13: search en el controlador (src/controllers/courses.controller.ts) -->
+<!-- copia S5-14: search en el controlador (src/controllers/courses.controller.ts) -->
 
 ```ts
 // src/controllers/courses.controller.ts (dentro de coursesController)
@@ -543,9 +546,9 @@ search: async (req: Request, res: Response) => {
 },
 ```
 
-✍️ **A mano**, en ese mismo controlador: añade `searchQuerySchema` al import que ya tienes de `../schemas/course.schema.js` (queda `import { idParamSchema, listCoursesQuerySchema, searchQuerySchema } from '../schemas/course.schema.js';`).
+En ese mismo controlador, añade `searchQuerySchema` al import que ya tienes de `../schemas/course.schema.js` (queda `import { idParamSchema, listCoursesQuerySchema, searchQuerySchema } from '../schemas/course.schema.js';`).
 
-<!-- copia S5-14: ruta /search (src/routes/courses.routes.ts) -->
+<!-- copia S5-15: ruta /search (src/routes/courses.routes.ts) -->
 
 ```ts
 // src/routes/courses.routes.ts: ANTES de la ruta '/:id'
@@ -567,7 +570,7 @@ AND title ILIKE ${'%' + q + '%'}
 
 **1 · Antes:**
 
-<!-- copia S5-15: Minilab 2 · antes (terminal) -->
+<!-- copia S5-16: Minilab 2 · antes (terminal) -->
 
 ```bash
 curl -s --get --data-urlencode "q=' OR '1'='1" \
@@ -594,7 +597,7 @@ AND title ILIKE ${'%' + escapeLike(q) + '%'}
 
 **3 · Después**, los mismos `curl` y uno normal:
 
-<!-- copia S5-16: Minilab 2 · después (terminal) -->
+<!-- copia S5-17: Minilab 2 · después (terminal) -->
 
 ```bash
 curl -s --get --data-urlencode "q=' OR '1'='1" \
@@ -625,7 +628,7 @@ curl -s "$API/courses/search?q=Type"
 
 **1 · Antes**, ahora: seis logins fallidos seguidos (`for i in 1 2 3 4 5 6; do … done` repite el `curl` seis veces; `-o /dev/null -w "%{http_code}\n"` tira el cuerpo y deja solo el código de estado, ver la chuleta de la S3):
 
-<!-- copia S5-17: Minilab 3 · antes: seis logins fallidos (terminal) -->
+<!-- copia S5-18: Minilab 3 · antes: seis logins fallidos (terminal) -->
 
 ```bash
 for i in 1 2 3 4 5 6; do
@@ -639,7 +642,7 @@ done
 
 Instalad ya todo lo de hoy (2 min):
 
-<!-- copia S5-18: instalar las dependencias de hoy (terminal) -->
+<!-- copia S5-19: instalar las dependencias de hoy (terminal) -->
 
 ```bash
 npm view express-rate-limit
@@ -648,13 +651,13 @@ npm install express-rate-limit helmet cors
 npm install -D @types/cors
 ```
 
-**2 · Cambia:** lo de §4.1 y §4.2: `src/middlewares/rate-limit.ts` (nuevo), `src/routes/auth.routes.ts`, `src/config.ts`, `src/app.ts` y `.env.example`. Casi todo se copia de la web (📋); se escriben a mano (✍️) el `loginRateLimiter` y `TRUST_PROXY`. **3 · Después:** en §4.3.
+**2 · Cambia:** lo de §4.1 y §4.2: `src/middlewares/rate-limit.ts` (nuevo), `src/routes/auth.routes.ts`, `src/config.ts`, `src/app.ts` y `.env.example`. Casi todo se copia de la web (📋); se escriben a mano (✍️) las tres opciones del `loginRateLimiter` y `TRUST_PROXY`. **3 · Después:** en §4.3.
 
 ### 4.1 Los tres limitadores
 
-`src/middlewares/rate-limit.ts` (fichero nuevo; express-rate-limit 8). Empieza copiando la cabecera del fichero:
+`src/middlewares/rate-limit.ts` (fichero nuevo; express-rate-limit 8). Se copia de 📋 S5·20; ✍️ **a mano solo las tres opciones del limitador del login** que enseñan la idea: la ventana, el límite y qué cuenta (`windowMs`, `limit` y `skipSuccessfulRequests`).
 
-<!-- copia S5-19: rate-limit.ts · imports y skip (src/middlewares/rate-limit.ts, nuevo) -->
+<!-- copia S5-20: rate-limit.ts · imports, skip y loginRateLimiter (src/middlewares/rate-limit.ts, nuevo) -->
 
 ```ts
 // src/middlewares/rate-limit.ts (fichero nuevo)
@@ -664,12 +667,9 @@ import { config } from '../config.js';
 // En tests no limitamos: Supertest hace todas las peticiones desde la misma IP
 // y el contador en memoria se comparte entre tests.
 const skip = () => config.NODE_ENV === 'test';
-```
 
-✍️ **A mano**, debajo: el limitador del login, el que enseña la idea (ventana, límite y qué cuenta):
-
-```ts
 export const loginRateLimiter = rateLimit({
+  // ✍️ a mano: la ventana, el límite y qué cuenta
   windowMs: 15 * 60 * 1000, // 15 minutos
   limit: 5,                  // 5 intentos fallidos por IP en la ventana
   skipSuccessfulRequests: true, // un login correcto no gasta intento
@@ -682,7 +682,7 @@ export const loginRateLimiter = rateLimit({
 
 Los otros dos siguen el mismo patrón: cópialos debajo.
 
-<!-- copia S5-20: registerRateLimiter (src/middlewares/rate-limit.ts, debajo) -->
+<!-- copia S5-21: registerRateLimiter (src/middlewares/rate-limit.ts, debajo) -->
 
 ```ts
 // sigue en src/middlewares/rate-limit.ts
@@ -700,7 +700,7 @@ export const registerRateLimiter = rateLimit({
 });
 ```
 
-<!-- copia S5-21: generalRateLimiter (src/middlewares/rate-limit.ts, al final) -->
+<!-- copia S5-22: generalRateLimiter (src/middlewares/rate-limit.ts, al final) -->
 
 ```ts
 // sigue en src/middlewares/rate-limit.ts
@@ -717,7 +717,7 @@ export const generalRateLimiter = rateLimit({
 
 Aplicación: estricto en login y registro (`src/routes/auth.routes.ts`, el fichero entero: sustituye el tuyo) y general para toda la API (`src/app.ts`, **antes** de `express.json()`: en §4.2, junto con `trust proxy`):
 
-<!-- copia S5-22: auth.routes.ts completo (src/routes/auth.routes.ts) -->
+<!-- copia S5-23: auth.routes.ts completo (src/routes/auth.routes.ts) -->
 
 ```ts
 // src/routes/auth.routes.ts (completo): limitadores delante de validateBody
@@ -752,7 +752,7 @@ y `app.ts` lo aplica, antes que cualquier otro middleware, con `app.set('trust p
 
 `src/app.ts` con lo nuevo (dos imports, `trust proxy` y el límite general), el fichero entero: sustituye el tuyo:
 
-<!-- copia S5-23: app.ts completo tras el Minilab 3 (src/app.ts) -->
+<!-- copia S5-24: app.ts completo tras el Minilab 3 (src/app.ts) -->
 
 ```ts
 // src/app.ts (completo tras el Minilab 3: sustituye el tuyo)
@@ -782,7 +782,7 @@ app.use(errorHandler); // siempre el último
 
 Documenta la variable en `.env.example` (el `.env` no hace falta tocarlo: el default es `0`):
 
-<!-- copia S5-24: TRUST_PROXY (.env.example) -->
+<!-- copia S5-25: TRUST_PROXY (.env.example) -->
 
 ```bash
 # Nº de proxies delante de la API (0 en local; 1 detrás de un load balancer)
@@ -795,14 +795,14 @@ TRUST_PROXY=0
 
 **2 · Cambia** (lo de §4.1 y §4.2, repaso):
 
-1. `src/middlewares/rate-limit.ts` (nuevo): 📋 S5·19, ✍️ `loginRateLimiter`, 📋 S5·20 y 📋 S5·21.
-2. `src/routes/auth.routes.ts`: 📋 S5·22 (el import y `loginRateLimiter` / `registerRateLimiter` delante de `validateBody`).
-3. `src/config.ts`: ✍️ `TRUST_PROXY` en `envSchema`; `.env.example`: 📋 S5·24.
-4. `src/app.ts`: 📋 S5·23 (los imports de `config` y `generalRateLimiter`, `app.set('trust proxy', config.TRUST_PROXY)` justo después de `const app = express()` y `app.use('/api/v1', generalRateLimiter)` justo antes de `express.json()`).
+1. `src/middlewares/rate-limit.ts` (nuevo): 📋 S5·20 (✍️ las tres opciones de `loginRateLimiter`), 📋 S5·21 y 📋 S5·22.
+2. `src/routes/auth.routes.ts`: 📋 S5·23 (el import y `loginRateLimiter` / `registerRateLimiter` delante de `validateBody`).
+3. `src/config.ts`: ✍️ `TRUST_PROXY` en `envSchema`; `.env.example`: 📋 S5·25.
+4. `src/app.ts`: 📋 S5·24 (los imports de `config` y `generalRateLimiter`, `app.set('trust proxy', config.TRUST_PROXY)` justo después de `const app = express()` y `app.use('/api/v1', generalRateLimiter)` justo antes de `express.json()`).
 
 **3 · Después:** el mismo bucle del «antes»:
 
-<!-- copia S5-25: Minilab 3 · después: el mismo bucle (terminal) -->
+<!-- copia S5-26: Minilab 3 · después: el mismo bucle (terminal) -->
 
 ```bash
 for i in 1 2 3 4 5 6; do
@@ -816,7 +816,7 @@ done
 
 Y uno más con `curl -i` (cabeceras y cuerpo; salida recortada):
 
-<!-- copia S5-26: Minilab 3 · un login más, con cabeceras (terminal) -->
+<!-- copia S5-27: Minilab 3 · un login más, con cabeceras (terminal) -->
 
 ```bash
 curl -i -H 'Content-Type: application/json' \
@@ -873,7 +873,7 @@ No ponemos `credentials: true` porque AcademIA no usa cookies: el token va en la
 
 **1 · Antes** (aún sin `cors`):
 
-<!-- copia S5-27: Minilab 4 · antes (terminal) -->
+<!-- copia S5-28: Minilab 4 · antes (terminal) -->
 
 ```bash
 curl -s -D - -o /dev/null \
@@ -887,7 +887,7 @@ curl -s -D - -o /dev/null \
 
 **2 · Cambia** (3 ficheros):
 
-<!-- copia S5-28: CORS_ORIGINS (src/config.ts, dentro de envSchema) -->
+<!-- copia S5-29: CORS_ORIGINS (src/config.ts, dentro de envSchema) -->
 
 ```ts
 // src/config.ts: dentro de envSchema
@@ -896,7 +896,7 @@ CORS_ORIGINS: z.string()
   .transform((s) => s.split(',').map((o) => o.trim())),
 ```
 
-<!-- copia S5-29: CORS_ORIGINS (.env.example) -->
+<!-- copia S5-30: CORS_ORIGINS (.env.example) -->
 
 ```bash
 # .env.example: añade la línea (el .env no se toca: es el default)
@@ -916,7 +916,7 @@ app.use(cors({ origin: config.CORS_ORIGINS }));
 
 **3 · Después:** el mismo `curl` y dos más:
 
-<!-- copia S5-30: Minilab 4 · después (terminal) -->
+<!-- copia S5-31: Minilab 4 · después (terminal) -->
 
 ```bash
 curl -s -D - -o /dev/null -H "Origin: http://localhost:5173" $API/courses
@@ -964,7 +964,7 @@ El resto, con matices: `Strict-Transport-Security` (forzar HTTPS) **no tiene efe
 
 **1 · Antes** (aún sin Helmet; o en el navegador: DevTools → Network → la petición → Headers):
 
-<!-- copia S5-31: Minilab 5 · antes (terminal) -->
+<!-- copia S5-32: Minilab 5 · antes (terminal) -->
 
 ```bash
 curl -s -D - -o /dev/null $API/courses
@@ -977,7 +977,7 @@ curl -s -D - -o /dev/null $API/courses
 
 **2 · Cambia:** `src/app.ts` entero, con este orden exacto: **cópialo de la web y sustituye el tuyo** (lo nuevo: `import helmet`, `app.use(helmet())` y `limit: '100kb'`; el resto ya lo tenías, solo se reordena; el porqué de cada posición, en §6.2):
 
-<!-- copia S5-32: app.ts completo, el orden final (src/app.ts) -->
+<!-- copia S5-33: app.ts completo, el orden final (src/app.ts) -->
 
 ```ts
 // src/app.ts (completo: sustituye el tuyo)
@@ -1012,7 +1012,7 @@ app.use(errorHandler); // siempre el último
 
 **3 · Después**, el mismo `curl` (recortado):
 
-<!-- copia S5-33: Minilab 5 · después (terminal) -->
+<!-- copia S5-34: Minilab 5 · después (terminal) -->
 
 ```bash
 curl -s -D - -o /dev/null $API/courses
@@ -1079,7 +1079,7 @@ La checklist de todo el bloque, incluida la gestión de secretos (en el deck, un
 
 **Punto de partida:** tu rama con los cinco minilabs. Si te has quedado atrás, receta «Cambiar de rama» ([comandos arriba](#tu-rama-y-los-puntos-de-recuperación)) con `origin/s5-checkpoint` en lugar de `origin/s5-start`:
 
-<!-- copia S5-34: receta «Cambiar de rama» al checkpoint (terminal) -->
+<!-- copia S5-35: receta «Cambiar de rama» al checkpoint (terminal) -->
 
 ```bash
 git add -A && git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
@@ -1092,7 +1092,7 @@ npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma mi
 
 El checkpoint tiene todo lo de hoy menos las dos piezas de la práctica, marcadas con `// Práctica:`. Si sigues en tu rama (o vienes de `origin/s5-start`), el script de comprobación aún no está: tráetelo (y, con la API arrancada, lánzalo):
 
-<!-- copia S5-35: traer y lanzar checks/s5.ts (terminal) -->
+<!-- copia S5-36: traer y lanzar checks/s5.ts (terminal) -->
 
 ```bash
 # en tu rama el script aún no está: tráetelo
@@ -1124,7 +1124,7 @@ Si un `✗` sale, lee el mensaje: el script imprime lo que esperaba y lo que lle
 
 **Pista para el 1 (solo tras intentarlo):**
 
-<!-- copia S5-36: pista BOLA (src/controllers/enrollments.controller.ts, en listForUser) -->
+<!-- copia S5-37: pista BOLA (src/controllers/enrollments.controller.ts, en listForUser) -->
 
 ```ts
 // src/controllers/enrollments.controller.ts, en listForUser (donde dice // Práctica:)
@@ -1140,7 +1140,7 @@ if (currentUserId(req) !== userId && req.user!.role !== 'ADMIN') {
 
 **Solución del 2** (en la corrección):
 
-<!-- copia S5-37: createCourseSchema estricto (src/schemas/course.schema.ts) -->
+<!-- copia S5-38: createCourseSchema estricto (src/schemas/course.schema.ts) -->
 
 ```ts
 // src/schemas/course.schema.ts
