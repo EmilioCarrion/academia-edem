@@ -132,12 +132,82 @@
       <!-- ================================================================
            ARRANQUE COMÚN (sin separador: se entra directamente)
            ================================================================ -->
+      <section class="slide-section">
+        <span class="section-number">00</span>
+        <h2>Repaso rápido de la sesión 5</h2>
+        <aside class="notes">
+          15:30. Cinco minutos como mucho, mientras instalan: las tres ideas
+          que más fallaron en el quiz del 1 de diciembre (9 alumnos).
+          Pregunta primero, deja que contesten y luego enseña la respuesta.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">Repaso S5</span>
+        <h2>Inyección: el parámetro no es SQL</h2>
+        <pre><code data-trim class="language-typescript" style="font-size:0.66em">prisma.$queryRaw`
+  SELECT id, title FROM "Course"
+  WHERE published = true AND title ILIKE ${'%' + q + '%'}`
+// q = "' OR '1'='1"  →  []   (se busca ese texto, literal)
+// q = "%%"           →  todos los publicados (% es comodín de LIKE: escapeLike)</code></pre>
+        <p class="done-criteria">En el quiz, el 78 % creyó que la inyección devolvía todos los cursos. Con <code>$queryRaw</code> el valor viaja aparte: no puede cambiar la consulta</p>
+        <aside class="notes">
+          La diferencia está en $queryRaw (template tag, parametriza) frente a
+          $queryRawUnsafe con un string construido. El %% sí lo acertaron
+          todos: no es inyección, son comodines de LIKE.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">Repaso S5</span>
+        <h2>CORS no protege tu API</h2>
+        <div class="compare-grid compare-2">
+          <div class="card">
+            <h3>Lo que hace</h3>
+            <p>Dice al <strong>navegador</strong> qué orígenes pueden leer la respuesta desde JavaScript</p>
+            <p class="card-note"><code>cors({ origin: ['http://localhost:5173'] })</code></p>
+          </div>
+          <div class="card">
+            <h3>Lo que no hace</h3>
+            <p>Un <code>curl</code>, Postman o un script reciben los datos igual: el servidor responde 200</p>
+            <p class="card-note">Quien protege es <code>requireAuth</code>, no CORS</p>
+          </div>
+        </div>
+        <p class="done-criteria">En el quiz, el 78 % creyó que el curl con otro Origin recibía 401, 403 o un rechazo</p>
+        <aside class="notes">
+          Fue además lo que más os costó según la encuesta (rate limit, CORS
+          y Helmet: 4 de 9). CORS es una protección del usuario en su
+          navegador, no de la API.
+        </aside>
+      </section>
+
+      <section>
+        <span class="badge badge-concepto">Repaso S5</span>
+        <h2><code>z.object</code> calla, <code>z.strictObject</code> avisa</h2>
+        <div class="compare-grid compare-2">
+          <div class="card">
+            <h3><code>z.object</code></h3>
+            <p><code>{ "price": 20, "instructorId": 2 }</code> → <strong>200</strong>: el precio cambia e <code>instructorId</code> se descarta en silencio</p>
+          </div>
+          <div class="card">
+            <h3><code>z.strictObject</code></h3>
+            <p>El mismo body → <strong>400</strong>: el cliente se entera de que ese campo no se admite</p>
+          </div>
+        </div>
+        <p class="done-criteria">En el quiz acertaron el 56 % y el 44 %. Hoy lo veréis en un test: «400 si el body trae campos no permitidos»</p>
+        <aside class="notes">
+          Enlace directo con hoy: el describe POST de la sección 6 tiene un
+          test de mass assignment que espera 400, y solo pasa porque
+          createCourseSchema es strictObject.
+        </aside>
+      </section>
+
       <section>
         <span class="badge badge-practica">Ahora vosotros</span><span class="copy-id">📋 S6·01</span><span class="copy-id">📋 S6·02</span>
-        <h2>Sigue en tu rama · receta «Cambiar de rama»</h2>
-        <p class="done-criteria">Bloques para copiar: web del curso → Sesión 6 → Chuleta (📋) · a mano (✍️) solo 4 tests</p>
+        <h2>Hoy todos partimos de <code>s6-start</code></h2>
+        <p class="done-criteria">Guarda lo tuyo y salta a <code>origin/s6-start</code>: la solución de la S5 · bloques en la web → Sesión 6 → Chuleta (📋)</p>
         <ul style="font-size:0.68em">
-          <li>Checks del inicio: <code>npm run seed</code>, la API recién arrancada y <code>npx tsx checks/s5.ts</code> → <strong>16 ok, 0 fallos</strong> (si sale 429, reinicia la API); <code>npm run typecheck</code> sin errores. <strong>Si fallan o vas tarde: esta receta</strong></li>
+          <li>Después: <code>npm run seed</code>, la API recién arrancada y <code>npx tsx checks/s5.ts</code> → <strong>16 ok, 0 fallos</strong> (si sale 429, reinicia la API) · ¿clon nuevo? antes, <code>cp .env.example .env</code> + <code>JWT_SECRET</code></li>
         </ul>
         <pre><code data-trim data-copia="S6-01" class="language-bash" style="font-size:0.52em; white-space:pre-wrap">git add -A &amp;&amp; git commit -m "wip: mi trabajo"   # guarda lo tuyo (si hay algo)
 git fetch origin
@@ -153,11 +223,10 @@ npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma mi
           15 min (10 de manos a la obra). Empieza recuperando literalmente la
           promesa del 26 de noviembre: "dijimos que la arquitectura en capas y
           separar app.ts de server.ts no era gratis, que se pagaba sola más
-          adelante — hoy es el día en que se cobra esa inversión". Política única
-          del bloque: quien pasa los checks del inicio sigue en su rama (su
-          código de S1–S5 es lo que va a testear; la suite de s6-end pasa
-          sobre un proyecto propio que haya seguido los contratos); quien no,
-          o va tarde, receta con origin/s6-start. Quien salta desde su
+          adelante — hoy es el día en que se cobra esa inversión". Hoy, como en S4
+          y S5, todos parten de origin/s6-start (la solución de la S5). Avisos
+          a ignorar: allow-scripts de argon2 y el banner de Prisma 8 (no
+          actualizar). Quien salta desde su
           propia rama: migrate dev pide reset (es lo esperado) y después npm
           run seed. checks/s5.ts: una vez por arranque; si sale el 429 del
           limitador, Ctrl+C y npm run dev. Ojo: en s6-start todavía no hay
@@ -174,8 +243,8 @@ npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma mi
           Hoy el code-along es "copia y lee conmigo": la infraestructura de
           test, los helpers y los tests que repiten patrón se copian de la
           web (📋 S6·01–24) y se leen juntos en el proyector; a mano (✍️)
-          solo cuatro tests: 403 y dueño en el unitario, el primer GET con
-          Supertest y el PATCH de ownership (≈45 líneas).
+          solo las comprobaciones de cuatro tests: 403 y dueño en el unitario,
+          el primer GET con Supertest y el PATCH de ownership (≈15 líneas).
           Mientras instalan, por qué testear y no "probar con Postman": corre
           en segundos y es repetible; detecta regresiones (si en 3 meses
           rompéis la autorización de la sesión 4, lo sabréis al instante); es
@@ -576,24 +645,25 @@ describe('coursesService.updateCourse', () => {
       </section>
 
       <section>
-        <span class="badge badge-codigo">✍️ Teclea</span>
+        <span class="badge badge-codigo">Copia y teclea los expect</span><span class="copy-id">📋 S6·13</span>
         <h2>403: lanza y no escribe</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">it('lanza 403 si el usuario no es el dueño ni admin, y no actualiza',
-  async () => {
+        <pre><code data-trim class="language-typescript" style="font-size:0.5em">it('lanza 403 si el usuario no es el dueño ni admin, y no actualiza',
+  async () =&gt; {
     vi.mocked(coursesRepository.findById)
       .mockResolvedValue(course(99));
 
     // toThrow(AppError) no distinguiría 403 de 404
-    await expect(
-      coursesService.updateCourse(1, { id: 42, role: 'INSTRUCTOR' },
-        { title: 'Nuevo título' }),
-    ).rejects.toMatchObject({ statusCode: 403 });
-
-    expect(coursesRepository.update).not.toHaveBeenCalled();
+    // ✍️ a mano: las comprobaciones
   });</code></pre>
-        <p class="done-criteria">✍️ A mano: todo el test, dentro del <code>describe</code></p>
+        <pre><code data-trim class="language-typescript" style="font-size:0.5em">await expect(
+  coursesService.updateCourse(1, { id: 42, role: 'INSTRUCTOR' },
+    { title: 'Nuevo título' }),
+).rejects.toMatchObject({ statusCode: 403 });
+
+expect(coursesRepository.update).not.toHaveBeenCalled();</code></pre>
+        <p class="done-criteria">✍️ A mano: solo las comprobaciones · el resto del test viene en 📋 S6·13</p>
         <aside class="notes">
-          Lo teclean ellos (no está en la chuleta como bloque copiable).
+          Se copia de la chuleta y teclean solo las comprobaciones.
           Que lance 403 no basta: lo que protege los datos es que no se
           escriba. Por eso not.toHaveBeenCalled() sobre update. Con este
           primer test escrito, siguiente slide: lo ejecutan.
@@ -605,9 +675,9 @@ describe('coursesService.updateCourse', () => {
         <h2>Primer npm test: globalSetup y guarda</h2>
         <ol>
           <li><code>npm test</code> → <code>migrate deploy</code> aplica tus migraciones a <code>academia_test</code> (2 en la rama de referencia); el test del 403, en verde</li>
-          <li>En <code>.env.test</code>, cambiad <code>academia_test</code> por <code>academia</code> y lanzad <code>npm test</code></li>
-          <li>Aborta: «DATABASE_URL de test no termina en _test». Arriba sale también «No test files found»: ignoradlo, el error que cuenta es el de la guarda. Restaurad el fichero</li>
-          <li>Seguid: 404 y ADMIN se copian (📋 S6·14 y S6·15); el del dueño, a mano</li>
+          <li>Apuntad <code>.env.test</code> a la DB de desarrollo con el primer comando de la web (§4.2) y lanzad <code>npm test</code></li>
+          <li>Aborta con <em>Unhandled Error</em>: «DATABASE_URL de test no termina en _test» y <em>Errors 1 error</em>. Es la guarda: ningún test se ha ejecutado. Restaurad con el segundo comando</li>
+          <li>Seguid: 404, dueño y ADMIN se copian (📋 S6·14 y S6·15); en el del dueño, a mano solo las comprobaciones</li>
         </ol>
         <p class="done-criteria">✓ Hecho cuando: la guarda os ha parado una vez y el 403 está en verde</p>
         <aside class="notes">
@@ -640,9 +710,9 @@ describe('coursesService.updateCourse', () => {
       </section>
 
       <section>
-        <span class="badge badge-codigo">✍️ Teclea</span>
+        <span class="badge badge-codigo">Copia y teclea los expect</span><span class="copy-id">📋 S6·14</span>
         <h2>El dueño sí actualiza</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">it('actualiza el curso cuando el usuario es el dueño', async () => {
+        <pre><code data-trim class="language-typescript" style="font-size:0.5em">it('actualiza el curso cuando el usuario es el dueño', async () =&gt; {
   vi.mocked(coursesRepository.findById)
     .mockResolvedValue(course(42));
   vi.mocked(coursesRepository.update)
@@ -651,11 +721,12 @@ describe('coursesService.updateCourse', () => {
   const result = await coursesService.updateCourse(
     1, { id: 42, role: 'INSTRUCTOR' }, { title: 'Nuevo título' });
 
-  expect(result.title).toBe('Nuevo título');
-  expect(coursesRepository.update)
-    .toHaveBeenCalledWith(1, { title: 'Nuevo título' });
+  // ✍️ a mano: las comprobaciones
 });</code></pre>
-        <p class="done-criteria">✍️ A mano: todo el test, dentro del <code>describe</code></p>
+        <pre><code data-trim class="language-typescript" style="font-size:0.5em">expect(result.title).toBe('Nuevo título');
+expect(coursesRepository.update)
+  .toHaveBeenCalledWith(1, { title: 'Nuevo título' });</code></pre>
+        <p class="done-criteria">✍️ A mano: solo las comprobaciones · el test viene en 📋 S6·14</p>
         <aside class="notes">
           Camino feliz: instructorId 42 = actor 42. Se comprueba el resultado
           y qué se escribió.
@@ -722,13 +793,13 @@ if (!isOwner &amp;&amp; !isAdmin)
   throw new ForbiddenError(…);</code></pre>
           </div>
           <div class="callout callout-bad">
-            <p class="callout-label">✗ 1 · Cambia <code>&amp;&amp;</code> por <code>||</code></p>
+            <p class="callout-label">✗ 1 · Cambia <code>&amp;&amp;</code> por <code>||</code> (comando en la web, §4.3)</p>
             <pre><code data-trim class="language-typescript">// solo pasa quien es dueño Y ADMIN:
 // el dueño ya no edita su curso
 if (!isOwner || !isAdmin)</code></pre>
           </div>
         </div>
-        <p style="font-size:0.75em"><strong>2 ·</strong> <code>npm test</code> → <strong>fallan 2</strong>: «actualiza cuando es el dueño» y «permite a un ADMIN». Que fallen es la buena noticia: han cazado el fallo<br><strong>3 ·</strong> Deshaz el cambio y <code>npm test</code> otra vez → todo verde</p>
+        <p style="font-size:0.75em"><strong>2 ·</strong> <code>npm test</code> → <strong>fallan 2</strong>: «actualiza cuando es el dueño» y «permite a un ADMIN». Que fallen es la buena noticia: han cazado el fallo<br><strong>3 ·</strong> Deshazlo con el segundo comando y <code>npm test</code> otra vez → todo verde</p>
         <aside class="notes">
           Prueba de mutación manual: la hacen todos. Un test que sigue verde
           con el código roto no está protegiendo nada — esta idea es la base
@@ -831,11 +902,11 @@ beforeEach(resetDb);</code></pre>
       </section>
 
       <section>
-        <span class="badge badge-codigo">✍️ Teclea</span>
+        <span class="badge badge-codigo">Copia y teclea los expect</span><span class="copy-id">📋 S6·17</span>
         <h2>Primer test de integración</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// test/courses.routes.test.ts (sigue, tras el beforeEach)
-describe('GET /api/v1/courses', () => {
-  it('devuelve solo los cursos publicados', async () => {
+        <pre><code data-trim class="language-typescript" style="font-size:0.5em">// test/courses.routes.test.ts (sigue, tras el beforeEach)
+describe('GET /api/v1/courses', () =&gt; {
+  it('devuelve solo los cursos publicados', async () =&gt; {
     const { user } = await createUser('INSTRUCTOR');
     await prisma.course.createMany({ data: [
       { title: 'Publicado', price: 10, published: true,
@@ -844,11 +915,12 @@ describe('GET /api/v1/courses', () => {
         instructorId: user.id },
     ] });
     const res = await request(app).get('/api/v1/courses');
-    expect(res.status).toBe(200);
-    expect(res.body).toHaveLength(1);
-    expect(res.body[0].title).toBe('Publicado');
+    // ✍️ a mano: las comprobaciones
   });</code></pre>
-        <p class="done-criteria">✍️ A mano: el <code>describe</code> y este primer test, debajo del <code>beforeEach</code></p>
+        <pre><code data-trim class="language-typescript" style="font-size:0.5em">expect(res.status).toBe(200);
+expect(res.body).toHaveLength(1);
+expect(res.body[0].title).toBe('Publicado');</code></pre>
+        <p class="done-criteria">✍️ A mano: solo las tres comprobaciones · el test viene en 📋 S6·17 · el <code>describe</code> lo cierra 📋 S6·18</p>
         <aside class="notes">
           Contraste explícito con los unitarios: aquí sí hay una base de datos
           real de por medio (prisma.course.createMany inserta filas de
@@ -960,11 +1032,11 @@ it('400 si el body trae campos no permitidos (mass assignment)',
       </section>
 
       <section>
-        <span class="badge badge-codigo">✍️ Teclea</span>
+        <span class="badge badge-codigo">Copia y teclea los expect</span><span class="copy-id">📋 S6·19</span>
         <h2>PATCH: ownership y el precio no cambió</h2>
-        <pre><code data-trim data-line-numbers class="language-typescript">// test/courses.routes.test.ts — al final
-describe('PATCH /api/v1/courses/:id (ownership)', () => {
-  it('403 si otro instructor intenta editar el curso', async () => {
+        <pre><code data-trim class="language-typescript" style="font-size:0.5em">// test/courses.routes.test.ts — al final
+describe('PATCH /api/v1/courses/:id (ownership)', () =&gt; {
+  it('403 si otro instructor intenta editar el curso', async () =&gt; {
     const owner = await createUser('INSTRUCTOR');
     const other = await createUser('INSTRUCTOR');
     const course = await prisma.course.create({ data: {
@@ -972,12 +1044,13 @@ describe('PATCH /api/v1/courses/:id (ownership)', () => {
     const res = await request(app)
       .patch(`/api/v1/courses/${course.id}`)
       .set(bearer(other.token)).send({ price: 1 });
-    expect(res.status).toBe(403);
-    expect((await prisma.course.findUniqueOrThrow({
-      where: { id: course.id } })).price.toNumber()).toBe(10);
+    // ✍️ a mano: las comprobaciones
   });
 });</code></pre>
-        <p class="done-criteria">✍️ A mano: todo el <code>describe</code> PATCH, al final del fichero</p>
+        <pre><code data-trim class="language-typescript" style="font-size:0.5em">expect(res.status).toBe(403);
+expect((await prisma.course.findUniqueOrThrow({
+  where: { id: course.id } })).price.toNumber()).toBe(10);</code></pre>
+        <p class="done-criteria">✍️ A mano: solo las comprobaciones · el <code>describe</code> viene en 📋 S6·19</p>
         <aside class="notes">
           Igual que en el unitario: lo importante no es solo el código de
           estado, sino que no se escribió nada. Se comprueba en la DB que el
@@ -1157,12 +1230,12 @@ it('lanza un error si algo va mal', async () => {
         <h2>¿Protege de algo?</h2>
         <ol class="ol-dense">
           <li>Copia 📋 S6·24 de la web a <code>src/services/s6-tests.ia.test.ts</code> → <code>npm test</code> en verde</li>
-          <li>Mutación en <code>getOwnedCourse</code> (o como se llame en tu código): <code>if (!isOwner &amp;&amp; !isAdmin)</code> → <code>if (isOwner &amp;&amp; !isAdmin)</code> (el dueño ya no puede y el ajeno sí)</li>
-          <li>¿Qué tests de la IA siguen en verde? Explicad qué comprueba realmente cada uno</li>
+          <li>Mutación con el comando de la web: <code>if (!isOwner &amp;&amp; !isAdmin)</code> → <code>if (isOwner &amp;&amp; !isAdmin)</code> (el dueño ya no puede y el ajeno sí)</li>
+          <li><code>npx vitest run src/services/s6-tests.ia.test.ts --reporter=verbose</code>: ¿qué tests de la IA siguen en verde? Explicad qué comprueba realmente cada uno</li>
           <li>Reescribid o añadid tests hasta que la mutación haga fallar alguno; deshaced la mutación</li>
           <li>Extra: <code>DELETE</code> por otro instructor → <code>403</code> y el curso sigue existiendo</li>
         </ol>
-        <p class="done-criteria">✓ Hecho cuando: verde con el código correcto y al menos un test vuestro falla con la mutación</p>
+        <p class="done-criteria">✓ Hecho cuando: verde con el código correcto y, con la mutación, falla al menos un test de <code>s6-tests.ia.test.ts</code></p>
         <aside class="notes">
           Fichero (📋 S6·24) y enunciado, en la web. La mutación se aplica en
           src/services/courses.service.ts. Los unitarios de referencia (doc §4) son

@@ -13,7 +13,7 @@
 > - **Conceptos núcleo (6):** pirámide de testing · base de datos de test aislada (guarda + `globalSetup` + `resetDb`) · tests unitarios con el repositorio mockeado (comprobando *qué* error) · tests de integración con Supertest · rutas protegidas con tokens de test · evaluar una suite (mutación; tests generados por IA)
 > - **Solo mención:** E2E desplegado, cobertura y CI, `clearMocks` vs `resetAllMocks`, transacciones revertidas como alternativa a `deleteMany`
 > - **Manos a la obra:** ~125 de 215 min de trabajo (**58 %**), sin ningún tramo de más de 20 min sin que el alumno ejecute algo
-> - **Tecleo:** la infraestructura de test, los helpers y los tests que repiten patrón se copian de la web (📋 S6·01–S6·24); a mano solo cuatro tests que enseñan (≈45 líneas, ✍️): el 403 y el del dueño en el unitario, el primer test de Supertest y el PATCH de ownership
+> - **Tecleo:** la infraestructura de test, los helpers y los tests que repiten patrón se copian de la web (📋 S6·01–S6·24); a mano solo las comprobaciones (`expect`) de cuatro tests que enseñan (≈15 líneas, ✍️): el 403 y el del dueño en el unitario, el primer test de Supertest y el PATCH de ownership
 > - **Práctica final:** 45 min (≈35 de trabajo + 10 de puesta en común)
 
 <!-- /alumno:fuera -->
@@ -41,7 +41,7 @@ Han pasado casi dos semanas desde la sesión 5. Hoy no se añade funcionalidad n
 
 | Hora | Duración | Bloque | Manos a la obra |
 |---|---|---|---|
-| 15:30–15:45 | 15 min | Arranque: checks del inicio en tu rama (o `s6-start`) y por qué testear | 10 min |
+| 15:30–15:45 | 15 min | Repaso rápido de la S5 (desde el quiz) · todos a `s6-start` y por qué testear | 10 min |
 | 15:45–15:55 | 10 min | La pirámide de testing | — |
 | 15:55–16:30 | 35 min | Setup de Vitest y base de datos de test aislada | 20 min |
 | 16:30–16:45 | 15 min | ☕ Descanso | |
@@ -61,13 +61,17 @@ Han pasado casi dos semanas desde la sesión 5. Hoy no se añade funcionalidad n
 
 ## 1. Arranque común y por qué testear (15 min)
 
-**Punto de partida**, en vuestro clon de `academia-api`: **sigue en tu rama. Si los checks del inicio de la sesión fallan o vas tarde, usa la receta "Cambiar de rama".** Lo que hoy testeamos es lo que escribisteis en S1–S5. Primero la base de datos: `docker compose up -d` (PostgreSQL 16 · plan B sin Docker: `npx prisma dev`). **Windows: todo en Git Bash (no PowerShell)**, hoy y en todo el bloque.
+**Punto de partida**, en vuestro clon de `academia-api`: **hoy todos partimos de `origin/s6-start`**, la solución completa de la sesión 5, con la receta "Cambiar de rama" de abajo. Lo que hoy testeamos es lo que construimos en S1–S5. Primero la base de datos: `docker compose up -d` (PostgreSQL 16 · plan B sin Docker: `npx prisma dev`). **Windows: todo en Git Bash (no PowerShell)**, hoy y en todo el bloque.
 
-**Checks del inicio:** `npm run seed`, la API recién arrancada (`npm run dev`) y, en otra terminal, `npx tsx checks/s5.ts` → **16 ok, 0 fallos** (si sale 429, reinicia la API); `npm run typecheck` sin errores.
+**Comprueba que estás al día** (después de la receta): `npm run seed`, la API recién arrancada (`npm run dev`) y, en otra terminal, `npx tsx checks/s5.ts` → **16 ok, 0 fallos** (si sale 429, reinicia la API); `npm run typecheck` sin errores.
 
-**Hoy casi todo se copia de la web** (web del curso → Sesión 6 → Chuleta): la infraestructura de test, los helpers y los tests que repiten patrón llevan un ID 📋 S6·NN, el mismo que veis en la slide. **A mano** (✍️) solo cuatro tests, los que enseñan la idea: el 403 y el del dueño en el unitario, el primer test con Supertest y el PATCH de ownership.
+**¿Clon nuevo?** Antes de la receta, `cp .env.example .env` y genera el `JWT_SECRET` como en la sesión 4 (`node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`); sin `.env`, `prisma migrate dev` falla con *"The datasource.url property is required"*.
 
-**Si fallan o vas tarde**, receta **Cambiar de rama** hacia `s6-start` (en un clon las ramas solo existen como remotas, `origin/…`):
+**Avisos que puedes ignorar:** `npm warn allow-scripts … argon2` (argon2 funciona igual) y el banner de Prisma *"Update available … 8.0.0"*: **no actualices**, el curso va con Prisma 7.
+
+**Hoy casi todo se copia de la web** (web del curso → Sesión 6 → Chuleta): la infraestructura de test, los helpers y los tests que repiten patrón llevan un ID 📋 S6·NN, el mismo que veis en la slide. **A mano** (✍️) solo las comprobaciones de cuatro tests, los que enseñan la idea: el 403 y el del dueño en el unitario, el primer test con Supertest y el PATCH de ownership.
+
+Receta **Cambiar de rama** hacia `s6-start` (en un clon las ramas solo existen como remotas, `origin/…`):
 
 <!-- copia S6-01: receta «Cambiar de rama» a s6-start -->
 
@@ -113,7 +117,7 @@ Han pasado dos semanas. Esto es lo que vuelve a aparecer hoy:
 
 Concepto nuevo de hoy que no ha salido nunca: el **mock** (§4).
 
-> 🧑‍🏫 **Profesor:** empieza recuperando literalmente la promesa del 26 de noviembre: *"dijimos que la arquitectura en capas y separar `app.ts` de `server.ts` no era gratis, que se pagaba sola más adelante — hoy es el día en que se cobra esa inversión"*. Política única del bloque: quien pasa los checks del inicio sigue en su rama (es su código el que va a testear; la suite de `s6-end` pasa sobre un proyecto propio que haya seguido los contratos de S3–S5); quien no, o va tarde, a `origin/s6-start` con la receta. No depures setups durante la sesión: si los checks fallan, receta. Ojo: en `s6-start` todavía no hay `.env.test.example` ni script `test` (se crean en §3); esos dos pasos solo valen desde `s6-checkpoint`. El repaso S1–S5 (5 min) va en voz alta mientras instalan. Quien clone el repo de cero necesita además su `.env` de desarrollo (`cp .env.example .env` y `npx prisma migrate dev`, como dice el README) para poder arrancar la API; para los tests basta `.env.test`. Plan B sin Docker verificado: con `npx prisma dev` la suite entera pasa igual; la `DATABASE_URL` de `.env.test` tiene que seguir terminando en `_test` (la guarda de §3 lo exige). Pendiente: cómo se reparte el repo (GitHub o zip) — confírmalo en el recordatorio previo.
+> 🧑‍🏫 **Profesor:** empieza recuperando literalmente la promesa del 26 de noviembre: *"dijimos que la arquitectura en capas y separar `app.ts` de `server.ts` no era gratis, que se pagaba sola más adelante — hoy es el día en que se cobra esa inversión"*. Hoy, como en S4 y S5, todos parten de `origin/s6-start` (la solución de la S5): así la suite de hoy pasa igual para todos. No depures setups durante la sesión: si los checks fallan, receta. Ojo: en `s6-start` todavía no hay `.env.test.example` ni script `test` (se crean en §3); esos dos pasos solo valen desde `s6-checkpoint`. El repaso S1–S5 (5 min) va en voz alta mientras instalan. Quien clone el repo de cero necesita además su `.env` de desarrollo (`cp .env.example .env` y `npx prisma migrate dev`, como dice el README) para poder arrancar la API; para los tests basta `.env.test`. Plan B sin Docker verificado: con `npx prisma dev` la suite entera pasa igual; la `DATABASE_URL` de `.env.test` tiene que seguir terminando en `_test` (la guarda de §3 lo exige). Pendiente: cómo se reparte el repo (GitHub o zip) — confírmalo en el recordatorio previo.
 
 **Por qué importa testear una API y no solo "probarla a mano con Postman":**
 
@@ -385,26 +389,24 @@ const course = (instructorId: number) =>
 describe('coursesService.updateCourse', () => {
   beforeEach(() => { vi.resetAllMocks(); });
   // aquí dentro, los it de las slides siguientes
+  it('lanza 403 si el usuario no es el dueño ni admin, y no actualiza',
+    async () => {
+      vi.mocked(coursesRepository.findById)
+        .mockResolvedValue(course(99));
+
+      // toThrow(AppError) no distinguiría 403 de 404
+      // ✍️ a mano: las comprobaciones
+      await expect(
+        coursesService.updateCourse(1, { id: 42, role: 'INSTRUCTOR' },
+          { title: 'Nuevo título' }),
+      ).rejects.toMatchObject({ statusCode: 403 });
+
+      expect(coursesRepository.update).not.toHaveBeenCalled();
+    });
 });
 ```
 
-**✍️ A mano, dentro del `describe`:** el primer test, el que enseña la idea — lanza 403 **y** no escribe.
-
-```ts
-it('lanza 403 si el usuario no es el dueño ni admin, y no actualiza',
-  async () => {
-    vi.mocked(coursesRepository.findById)
-      .mockResolvedValue(course(99));
-
-    // toThrow(AppError) no distinguiría 403 de 404
-    await expect(
-      coursesService.updateCourse(1, { id: 42, role: 'INSTRUCTOR' },
-        { title: 'Nuevo título' }),
-    ).rejects.toMatchObject({ statusCode: 403 });
-
-    expect(coursesRepository.update).not.toHaveBeenCalled();
-  });
-```
+**El primer test, el que enseña la idea** — lanza 403 **y** no escribe — viene en 📋 S6·13, dentro del `describe`. ✍️ **A mano solo las comprobaciones** (el `expect` del error y el de que no se escribió).
 
 Tres detalles que importan:
 
@@ -419,13 +421,20 @@ Tres detalles que importan:
 En cuanto tengáis escrito el primer `it` (el del 403), lanzad `npm test`:
 
 - La primera vez veréis a `migrate deploy` encontrar vuestras migraciones (2 en la rama de referencia; si hicisteis la práctica de la S1, 3) y aplicarlas a `academia_test` — el `globalSetup` ha creado la base de datos de test por vosotros. Y el test, en verde.
-- Ahora **romped la guarda a propósito**: en `.env.test`, cambiad `academia_test` por `academia` y lanzad `npm test` → aborta con *"DATABASE_URL de test no termina en _test"*, sin tocar la DB de desarrollo. Arriba del error veréis también *"No test files found, exiting with code 1"*: ignoradlo, el que cuenta es el de la guarda (ningún test se ha borrado). Restaurad el fichero.
+- Ahora **romped la guarda a propósito**: el primer comando apunta `.env.test` a la DB de desarrollo (`academia` en vez de `academia_test`); lanzad `npm test` → Vitest lo muestra como *Unhandled Error* con *"DATABASE_URL de test no termina en _test"* y termina con *Errors 1 error*: es la guarda actuando, ningún test se ha ejecutado y ningún dato se ha borrado. El segundo comando lo restaura.
+
+  ```bash
+  node -e "const fs=require('fs');fs.writeFileSync('.env.test',fs.readFileSync('.env.test','utf8').replace('/academia_test','/academia'))"
+  npm test     # → Unhandled Error: DATABASE_URL de test no termina en _test
+  node -e "const fs=require('fs');fs.writeFileSync('.env.test',fs.readFileSync('.env.test','utf8').replace(/\/academia(?=[\"?])/,'/academia_test'))"
+  npm test     # → otra vez en verde
+  ```
 
 La protección no es "acordarse de tener bien el `.env.test`": el código se niega a hacer daño. Es la idea de la sesión 4 (`config.ts` que falla al arrancar) aplicada al testing.
 
 Después, los otros tres casos, también dentro del `describe`. El 404 y el ADMIN siguen el mismo patrón y se copian:
 
-<!-- copia S6-14: test del 404 (dentro del describe) -->
+<!-- copia S6-14: tests del 404 y del dueño (dentro del describe) -->
 
 ```ts
 it('lanza 404 si el curso no existe', async () => {
@@ -436,11 +445,6 @@ it('lanza 404 si el curso no existe', async () => {
       1, { id: 42, role: 'INSTRUCTOR' }, { title: 'x' }),
   ).rejects.toMatchObject({ statusCode: 404 });
 });
-```
-
-**✍️ A mano:** el del dueño, que comprueba el resultado **y** con qué se llamó al repositorio.
-
-```ts
 it('actualiza el curso cuando el usuario es el dueño', async () => {
   vi.mocked(coursesRepository.findById)
     .mockResolvedValue(course(42));
@@ -450,11 +454,14 @@ it('actualiza el curso cuando el usuario es el dueño', async () => {
   const result = await coursesService.updateCourse(
     1, { id: 42, role: 'INSTRUCTOR' }, { title: 'Nuevo título' });
 
+  // ✍️ a mano: las comprobaciones
   expect(result.title).toBe('Nuevo título');
   expect(coursesRepository.update)
     .toHaveBeenCalledWith(1, { title: 'Nuevo título' });
 });
 ```
+
+**El del dueño** viene en 📋 S6·14, debajo del 404. ✍️ **A mano solo las comprobaciones:** el resultado **y** con qué se llamó al repositorio.
 
 <!-- copia S6-15: test del ADMIN (dentro del describe) -->
 
@@ -480,13 +487,20 @@ Volved a lanzar `npm test`: 4 tests en verde.
 
 ### 4.3 ¿Protegen de algo? Comprobadlo rompiendo el código
 
-Prueba de mutación manual: en `getOwnedCourse` de `src/services/courses.service.ts` (o como se llame en tu código), cambiad
+Prueba de mutación manual: en `getOwnedCourse` de `src/services/courses.service.ts`, la línea
 
 ```ts
   if (!isOwner && !isAdmin) throw new ForbiddenError('You do not own this course');
 ```
 
-por `!isOwner || !isAdmin` y lanzad `npm test` → fallan 2 tests (el del dueño y el del ADMIN). Deshaced el cambio. Un test que sigue verde con el código roto no está protegiendo nada — esta idea es la base de la práctica final.
+pasa a `!isOwner || !isAdmin` con el primer comando. Lanzad `npm test` → fallan 2 tests (el del dueño y el del ADMIN). El segundo comando lo deshace:
+
+```bash
+node -e "const fs=require('fs'),f='src/services/courses.service.ts';fs.writeFileSync(f,fs.readFileSync(f,'utf8').replace('!isOwner && !isAdmin','!isOwner || !isAdmin'))"
+npm test     # → fallan 2: el del dueño y el del ADMIN
+node -e "const fs=require('fs'),f='src/services/courses.service.ts';fs.writeFileSync(f,fs.readFileSync(f,'utf8').replace('!isOwner || !isAdmin','!isOwner && !isAdmin'))"
+npm test     # → todo verde otra vez
+``` Un test que sigue verde con el código roto no está protegiendo nada — esta idea es la base de la práctica final.
 
 > 🧑‍🏫 **Profesor:** pregunta para comprobar comprensión: *"¿qué pasaría si en vez de mockear el repositorio, mockeáramos directamente `PrismaClient`?"* → seguiría siendo un test unitario válido, pero más acoplado a los detalles de Prisma (nombres de métodos como `findUnique`) en vez de a la interfaz que vosotros diseñasteis (`findById`). Mockear vuestra propia capa de abstracción da tests más estables ante cambios de implementación. Ojo con generalizar: `enrollStudent` no pasa por un repositorio (usa `prisma` directamente dentro de una transacción), así que no se puede testear así — su lógica de aforo se prueba mejor con un test de integración contra la DB real.
 
@@ -553,9 +567,9 @@ export const bearer = (token: string) =>
 
 ### 5.3 Primer test de integración
 
-La cabecera del fichero se copia:
+La cabecera del fichero y el primer test se copian:
 
-<!-- copia S6-17: test/courses.routes.test.ts, cabecera -->
+<!-- copia S6-17: test/courses.routes.test.ts, cabecera y primer test -->
 
 ```ts
 // test/courses.routes.test.ts
@@ -568,12 +582,7 @@ import { bearer, createUser, resetDb } from './helpers.js';
 // Supertest arranca la app en un puerto efímero:
 // vosotros no llamáis a app.listen() ni elegís puerto.
 beforeEach(resetDb);
-```
 
-**✍️ A mano, debajo:** el primer test con Supertest — filas reales en la DB, una petición HTTP y tres comprobaciones.
-
-```ts
-// test/courses.routes.test.ts (sigue, tras el beforeEach)
 describe('GET /api/v1/courses', () => {
   it('devuelve solo los cursos publicados', async () => {
     const { user } = await createUser('INSTRUCTOR');
@@ -584,11 +593,14 @@ describe('GET /api/v1/courses', () => {
         instructorId: user.id },
     ] });
     const res = await request(app).get('/api/v1/courses');
+    // ✍️ a mano: las comprobaciones
     expect(res.status).toBe(200);
     expect(res.body).toHaveLength(1);
     expect(res.body[0].title).toBe('Publicado');
   });
 ```
+
+**El primer test con Supertest** — filas reales en la DB y una petición HTTP — viene en 📋 S6·17, debajo del `beforeEach`. ✍️ **A mano solo las tres comprobaciones.** El `describe` se queda abierto a propósito: lo cierra 📋 S6·18.
 
 Los otros dos casos del `GET` se copian, y cierran el `describe`:
 
@@ -622,7 +634,7 @@ Los otros dos casos del `GET` se copian, y cierran el `describe`:
 
 Con `createUser` tenemos tokens válidos sin pasar por el login en cada test. El `describe` del `POST` repite el mismo patrón cuatro veces: se copia entero y lo leemos juntos.
 
-<!-- copia S6-19: describe POST /api/v1/courses completo (al final de courses.routes.test.ts) -->
+<!-- copia S6-19: describe POST y describe PATCH de ownership (al final de courses.routes.test.ts) -->
 
 ```ts
 // test/courses.routes.test.ts — añade al final
@@ -658,12 +670,7 @@ describe('POST /api/v1/courses', () => {
       expect(res.status).toBe(400);
     });
 }); // cierra el describe POST
-```
 
-**✍️ A mano, al final del fichero:** el de ownership, que comprueba en la DB que **el precio no cambió**.
-
-```ts
-// test/courses.routes.test.ts — al final
 describe('PATCH /api/v1/courses/:id (ownership)', () => {
   it('403 si otro instructor intenta editar el curso', async () => {
     const owner = await createUser('INSTRUCTOR');
@@ -673,12 +680,15 @@ describe('PATCH /api/v1/courses/:id (ownership)', () => {
     const res = await request(app)
       .patch(`/api/v1/courses/${course.id}`)
       .set(bearer(other.token)).send({ price: 1 });
+    // ✍️ a mano: las comprobaciones
     expect(res.status).toBe(403);
     expect((await prisma.course.findUniqueOrThrow({
       where: { id: course.id } })).price.toNumber()).toBe(10);
   });
 });
 ```
+
+**El de ownership** viene en 📋 S6·19, al final del fichero. ✍️ **A mano solo las comprobaciones:** el `403` y que **el precio no cambió** en la DB.
 
 Qué cubre cada uno: `401` (autenticación, sesión 4), `403` (RBAC), `201` con `instructorId` sacado de `req.user` y no del body (sesión 4), `400` por el `strictObject` de la sesión 5, y ownership comprobando que **el precio no cambió** en la DB — igual que en el unitario, lo importante no es solo el código de estado sino que no se escribió nada.
 
@@ -782,12 +792,21 @@ Le pedimos a un asistente de IA *"Escribe tests para coursesService.updateCourse
 **Enunciado para el alumno:**
 
 1. Copiad 📋 S6·24 a `src/services/s6-tests.ia.test.ts` y lanzad `npm test` → verde.
-2. Romped el ownership en `getOwnedCourse` de `src/services/courses.service.ts` (o como se llame en tu código): `if (!isOwner && !isAdmin)` → `if (isOwner && !isAdmin)`, es decir, el dueño ya no puede editar y el ajeno sí. Lanzad `npm test` otra vez.
-3. ¿Qué tests de la IA siguen en verde con el código roto? Para cada uno, explicad por qué no vale (qué comprueba realmente).
-4. Reescribid el fichero (o añadid tests) hasta que la mutación haga fallar al menos uno. Después, deshaced la mutación.
+2. Romped el ownership en `getOwnedCourse` con el primer comando de abajo: `if (!isOwner && !isAdmin)` → `if (isOwner && !isAdmin)`, es decir, el dueño ya no puede editar y el ajeno sí.
+3. Lanzad **solo la suite de la IA**, con un ✓/× por test: `npx vitest run src/services/s6-tests.ia.test.ts --reporter=verbose`. ¿Cuáles siguen en verde con el código roto? Para cada uno, explicad por qué no vale (qué comprueba realmente).
+4. Reescribid el fichero (o añadid tests) hasta que la mutación haga fallar al menos uno **de `s6-tests.ia.test.ts`**. Después, deshaced la mutación con el segundo comando.
+
+```bash
+# 2 · aplicar la mutación
+node -e "const fs=require('fs'),f='src/services/courses.service.ts';fs.writeFileSync(f,fs.readFileSync(f,'utf8').replace('!isOwner && !isAdmin','isOwner && !isAdmin'))"
+# 3 · ver la suite de la IA test a test
+npx vitest run src/services/s6-tests.ia.test.ts --reporter=verbose
+# 4 · al acabar, deshacerla
+node -e "const fs=require('fs'),f='src/services/courses.service.ts';fs.writeFileSync(f,fs.readFileSync(f,'utf8').replace('if (isOwner && !isAdmin)','if (!isOwner && !isAdmin)'))"
+```
 5. Si sobra tiempo: un test de integración de vuestra cosecha, por ejemplo `DELETE /api/v1/courses/:id` por otro instructor → `403` y el curso sigue existiendo.
 
-**Criterio de "hecho":** la suite está en verde con el código correcto **y** al menos un test vuestro falla con la mutación aplicada.
+**Criterio de "hecho":** la suite está en verde con el código correcto **y**, con la mutación aplicada, falla al menos un test **de `s6-tests.ia.test.ts`** (los de §4 y §6 ya fallan solos: no cuentan).
 
 <!-- copia S6-24: src/services/s6-tests.ia.test.ts (la suite de la IA) -->
 
