@@ -10,7 +10,7 @@
 > Convención: contenido normal = lo que ve el alumno. Bloques `🧑‍🏫 Profesor` = notas solo para ti (timing, qué remarcar, errores típicos, preguntas para lanzar).
 
 > **Carga de la sesión**
-> - **Conceptos núcleo (6):** pirámide de testing · base de datos de test aislada (guarda + `globalSetup` + `resetDb`) · tests unitarios con el repositorio mockeado (comprobando *qué* error) · tests de integración con Supertest · rutas protegidas con tokens de test · evaluar una suite (mutación; tests generados por IA)
+> - **Conceptos núcleo (6):** pirámide de testing · base de datos de test aislada (`.env.test` + `globalSetup` + `resetDb`) · tests unitarios con el repositorio mockeado (comprobando *qué* error) · tests de integración con Supertest · rutas protegidas con tokens de test · evaluar una suite (mutación; tests generados por IA)
 > - **Solo mención:** E2E desplegado, cobertura y CI, `clearMocks` vs `resetAllMocks`, transacciones revertidas como alternativa a `deleteMany`
 > - **Manos a la obra:** ~125 de 215 min de trabajo (**58 %**), sin ningún tramo de más de 20 min sin que el alumno ejecute algo
 > - **Tecleo:** la infraestructura de test, los helpers y los tests que repiten patrón se copian de la web (📋 S6·01–S6·24); a mano solo las comprobaciones (`expect`) de cuatro tests que enseñan (≈15 líneas, ✍️): el 403 y el del dueño en el unitario, el primer test de Supertest y el PATCH de ownership
@@ -25,7 +25,7 @@
 Al terminar, el alumno debe ser capaz de:
 
 1. Explicar la pirámide de testing y por qué no todos los tests deben ser del mismo tipo.
-2. Configurar Vitest con una base de datos de test aislada de la de desarrollo (guarda, `globalSetup` y limpieza entre tests).
+2. Configurar Vitest con una base de datos de test aislada de la de desarrollo (`.env.test`, `globalSetup` y limpieza entre tests).
 3. Escribir tests unitarios de la capa de servicios mockeando el repositorio y comprobando *qué* error se lanza.
 4. Escribir tests de integración con Supertest contra la API real (sin levantar un puerto).
 5. Testear rutas protegidas por JWT generando tokens válidos en los tests.
@@ -126,7 +126,7 @@ Han pasado dos semanas. Esto es lo que vuelve a aparecer hoy:
 
 Concepto nuevo de hoy que no ha salido nunca: el **mock** (§4).
 
-> 🧑‍🏫 **Profesor:** empieza recuperando literalmente la promesa del 26 de noviembre: *"dijimos que la arquitectura en capas y separar `app.ts` de `server.ts` no era gratis, que se pagaba sola más adelante — hoy es el día en que se cobra esa inversión"*. Hoy, como en S4 y S5, todos parten de `origin/s6-start` (la solución de la S5): así la suite de hoy pasa igual para todos. No depures setups durante la sesión: si los checks fallan, receta. Ojo: en `s6-start` todavía no hay `.env.test.example` ni script `test` (se crean en §3); esos dos pasos solo valen desde `s6-checkpoint`. El repaso S1–S5 (5 min) va en voz alta mientras instalan. Quien clone el repo de cero necesita además su `.env` de desarrollo (`cp .env.example .env` y `npx prisma migrate dev`, como dice el README) para poder arrancar la API; para los tests basta `.env.test`. Plan B sin Docker verificado: con `npx prisma dev` la suite entera pasa igual; la `DATABASE_URL` de `.env.test` tiene que seguir terminando en `_test` (la guarda de §3 lo exige). Pendiente: cómo se reparte el repo (GitHub o zip) — confírmalo en el recordatorio previo.
+> 🧑‍🏫 **Profesor:** empieza recuperando literalmente la promesa del 26 de noviembre: *"dijimos que la arquitectura en capas y separar `app.ts` de `server.ts` no era gratis, que se pagaba sola más adelante — hoy es el día en que se cobra esa inversión"*. Hoy, como en S4 y S5, todos parten de `origin/s6-start` (la solución de la S5): así la suite de hoy pasa igual para todos. No depures setups durante la sesión: si los checks fallan, receta. Ojo: en `s6-start` todavía no hay `.env.test.example` ni script `test` (se crean en §3); esos dos pasos solo valen desde `s6-checkpoint`. El repaso S1–S5 (5 min) va en voz alta mientras instalan. Quien clone el repo de cero necesita además su `.env` de desarrollo (`cp .env.example .env` y `npx prisma migrate dev`, como dice el README) para poder arrancar la API; para los tests basta `.env.test`. Plan B sin Docker verificado: con `npx prisma dev` la suite entera pasa igual; la `DATABASE_URL` de `.env.test` tiene que seguir apuntando a una base `_test`, nunca a la de desarrollo. Pendiente: cómo se reparte el repo (GitHub o zip) — confírmalo en el recordatorio previo.
 
 **Por qué importa testear una API y no solo "probarla a mano con Postman":**
 
@@ -162,7 +162,7 @@ Concepto nuevo de hoy que no ha salido nunca: el **mock** (§4).
 
 ## 3. Setup de Vitest y base de datos de test aislada (35 min)
 
-Las piezas de esta sección son **un solo concepto**: una base de datos de test que no puede confundirse con la de desarrollo (la guarda), que se crea y migra sola (`globalSetup`) y que se vacía antes de cada test (`resetDb`). **Es infraestructura: se copia entera de la web** (📋 S6·03 a S6·12), en este orden, y la leemos juntos fichero a fichero. No se teclea nada en esta sección.
+Las piezas de esta sección son **un solo concepto**: una base de datos de test separada de la de desarrollo (cargando `.env.test`), que se crea y migra sola (`globalSetup`) y que se vacía antes de cada test (`resetDb`). **Es infraestructura: se copia entera de la web** (📋 S6·03 a S6·12), en este orden, y la leemos juntos fichero a fichero. No se teclea nada en esta sección.
 
 ### 3.1 Instalación y primera ejecución
 
@@ -197,7 +197,7 @@ En `package.json` quedan así:
 No test files found, exiting with code 1
 ```
 
-Es lo esperado: Vitest está instalado y el script funciona, pero todavía no hay ningún `*.test.ts`. Mientras no haya tests, Vitest no ejecuta nada más — ni la guarda ni el `globalSetup` que vamos a añadir — así que de momento no puede tocar ninguna base de datos. Los veremos actuar en §4.2, con el primer test.
+Es lo esperado: Vitest está instalado y el script funciona, pero todavía no hay ningún `*.test.ts`. Mientras no haya tests, Vitest no ejecuta nada más — ni el `globalSetup` que vamos a añadir — así que de momento no puede tocar ninguna base de datos. Los veremos actuar en §4.2, con el primer test.
 
 ### 3.2 El problema: nada carga `.env.test` por sí solo
 
@@ -214,7 +214,7 @@ JWT_SECRET="secreto-solo-para-tests-de-al-menos-32-caracteres"
 NODE_ENV="test"
 ```
 
-Copiad la URL entera: si falta `academia:academia@`, la guarda la deja pasar (termina en `_test`) pero el `globalSetup` rompe con *"SASL: … client password must be a string"*. Y comprobad que git no lo va a subir:
+Copiad la URL entera, y que termine en `academia_test`: si apunta a `academia`, los tests vaciarán vuestra base de desarrollo. Si falta `academia:academia@`, el `globalSetup` rompe con *"SASL: … client password must be a string"*. Y comprobad que git no lo va a subir:
 
 <!-- copia S6-06: comprobar que git ignora .env.test (terminal) -->
 
@@ -224,7 +224,7 @@ git check-ignore -q .env.test || echo ".env.test" >> .gitignore
 git check-ignore -v .env.test   # → .gitignore:N:.env.test   .env.test
 ```
 
-La solución del repo: una función que carga `.env.test` **por encima** de lo que haya y se niega a seguir si la URL no acaba en `_test`. Leedla con calma: la condición del `if` es la guarda.
+La solución del repo: una función que carga `.env.test` **por encima** de lo que haya, para que todo (los tests y el `globalSetup`) vaya contra la base de test.
 
 <!-- copia S6-07: test/load-test-env.ts completo -->
 
@@ -232,19 +232,11 @@ La solución del repo: una función que carga `.env.test` **por encima** de lo q
 // test/load-test-env.ts
 import { config } from 'dotenv';
 
-// Carga .env.test por encima de cualquier variable ya definida y se niega a
-// seguir si la URL no apunta a una base de datos *_test: los tests hacen
-// deleteMany() y no queremos vaciar la base de datos de desarrollo.
+// Carga .env.test por encima de cualquier variable ya definida: los tests
+// hacen deleteMany() y tienen que ir contra la base de datos de test.
 export function loadTestEnv() {
   config({ path: '.env.test', override: true, quiet: true });
-  const url = process.env.DATABASE_URL ?? '';
-  if (!/\/\w+_test(\?|$)/.test(url)) {
-    throw new Error(
-      `DATABASE_URL de test no termina en _test: "${url}". ` +
-        'Revisa .env.test',
-    );
-  }
-  return url;
+  return process.env.DATABASE_URL ?? '';
 }
 ```
 
@@ -279,7 +271,7 @@ export default async function setup() {
   await admin.connect();
   const { rowCount } = await admin.query(
     'SELECT 1 FROM pg_database WHERE datname = $1', [dbName]);
-  // dbName ya lo validó loadTestEnv: es seguro interpolarlo
+  // dbName sale de vuestro .env.test
   if (!rowCount) await admin.query(`CREATE DATABASE "${dbName}"`);
   await admin.end();
   execSync('npx prisma migrate deploy',
@@ -347,7 +339,7 @@ Si se borra `User` antes que `Course`, la base de datos rechaza el borrado por l
 
 **Alternativa más avanzada (mención):** envolver cada test en una transacción que se revierte al final. Es más rápida, pero más compleja de montar con Prisma; para el volumen de este proyecto, `deleteMany` sobra.
 
-> 🧑‍🏫 **Profesor:** esta sección es la más larga de configuración y ahora **no se teclea**: cada fichero se copia de la web (📋 S6·03–S6·12) y lo leéis juntos en el proyector, preguntando por qué está cada pieza (la regex de la guarda, `override: true`, la base `postgres`, `migrate deploy`, `fileParallelism`, el orden de `resetDb`). Así sobran minutos para lo que sí se teclea en §4–§6. Tres momentos en que todos ejecutan algo: `npm test` nada más instalar ("No test files found" — que nadie se asuste por el `code 1`), `git check-ignore -v .env.test` al crear el fichero, y el primer `npm test` con un test de verdad en §4.2. La demo de la guarda **no** se puede hacer aquí: sin ningún fichero de test, Vitest termina con "No test files found" antes de ejecutar `globalSetup` (verificado). Por eso la hacen ellos en §4.2, en cuanto exista el primer `it`. Quien vaya rápido: que lea en voz alta a su compañero por qué `setup-env` tiene que correr antes de importar `app.ts`.
+> 🧑‍🏫 **Profesor:** esta sección es la más larga de configuración y ahora **no se teclea**: cada fichero se copia de la web (📋 S6·03–S6·12) y lo leéis juntos en el proyector, preguntando por qué está cada pieza (`override: true`, la base `postgres`, `migrate deploy`, `fileParallelism`, el orden de `resetDb`). Así sobran minutos para lo que sí se teclea en §4–§6. Tres momentos en que todos ejecutan algo: `npm test` nada más instalar ("No test files found" — que nadie se asuste por el `code 1`), `git check-ignore -v .env.test` al crear el fichero, y el primer `npm test` con un test de verdad en §4.2. Quien vaya rápido: que lea en voz alta a su compañero por qué `setup-env` tiene que correr antes de importar `app.ts`.
 
 ---
 
@@ -425,21 +417,11 @@ Tres detalles que importan:
 
 > 🧑‍🏫 **Profesor:** el `as never` / el helper `course()` con un objeto parcial es intencional y hay que justificarlo en voz alta: en un test unitario no necesitamos un `Course` completo, solo los campos que la función bajo test usa (`instructorId`). Rellenar un objeto entero para contentar a TypeScript sería ruido. Es un trade-off aceptado, no un descuido. Sobre el `vi.resetAllMocks()` (mención, solo si alguien pregunta): en Vitest 5, `clearMocks: true` viene activado por defecto y vacía el historial de llamadas entre tests, pero **no** borra las implementaciones (`mockResolvedValue`) del test anterior; `resetAllMocks` resetea también eso, para que ningún test herede respuestas de otro.
 
-### 4.2 Primer `npm test` con un test de verdad: la guarda y el `globalSetup` en acción
+### 4.2 Primer `npm test` con un test de verdad: el `globalSetup` en acción
 
 En cuanto tengáis escrito el primer `it` (el del 403), lanzad `npm test`:
 
 - La primera vez veréis a `migrate deploy` encontrar vuestras migraciones (2 en la rama de referencia; si hicisteis la práctica de la S1, 3) y aplicarlas a `academia_test` — el `globalSetup` ha creado la base de datos de test por vosotros. Y el test, en verde.
-- Ahora **romped la guarda a propósito**: el primer comando apunta `.env.test` a la DB de desarrollo (`academia` en vez de `academia_test`); lanzad `npm test` → Vitest lo muestra como *Unhandled Error* con *"DATABASE_URL de test no termina en _test"* y termina con *Errors 1 error*: es la guarda actuando, ningún test se ha ejecutado y ningún dato se ha borrado. El segundo comando lo restaura.
-
-  ```bash
-  node -e "const fs=require('fs');fs.writeFileSync('.env.test',fs.readFileSync('.env.test','utf8').replace('/academia_test','/academia'))"
-  npm test     # → Unhandled Error: DATABASE_URL de test no termina en _test
-  node -e "const fs=require('fs');fs.writeFileSync('.env.test',fs.readFileSync('.env.test','utf8').replace(/\/academia(?=[\"?])/,'/academia_test'))"
-  npm test     # → otra vez en verde
-  ```
-
-La protección no es "acordarse de tener bien el `.env.test`": el código se niega a hacer daño. Es la idea de la sesión 4 (`config.ts` que falla al arrancar) aplicada al testing.
 
 Después, los otros tres casos, también dentro del `describe`. El 404 y el ADMIN siguen el mismo patrón y se copian:
 
@@ -892,7 +874,6 @@ Preguntas de cierre (las respondéis entre vosotros):
 - [ ] `npm test` probado en tu máquina desde un clon limpio: `git switch -c mi-s6-cp origin/s6-checkpoint` → `npm install` → `cp .env.test.example .env.test` → `docker compose up -d` → `npx prisma generate` → `npm test`: 3 ficheros, 14 tests en verde, dos ejecuciones seguidas, DB de desarrollo intacta
 - [ ] Plan B probado: lo mismo con `npx prisma dev` en vez de Docker
 - [ ] `.env.test.example` en el repo (con `JWT_SECRET` y `NODE_ENV="test"` propios de test, nunca los de desarrollo)
-- [ ] Guarda comprobada con un fichero de test presente: `.env.test` apuntando a `academia` → aborta con "DATABASE_URL de test no termina en _test" (sin tests, Vitest sale antes con "No test files found")
 - [ ] Web del curso con la sesión 6 generada (chuleta 📋 S6·01–S6·24, incluida la suite de la IA) y `CLAVE-PROFESOR.md` (S6) a mano; mutación probada (3 tests IA en verde; referencia con 3 fallos: 2 unitarios + el PATCH de integración)
 - [ ] Confirmado con coordinación que el bloque de IA Aplicada (2–9 dic, Copilot en modo agente) no audita ya tests generados
 - [ ] Enunciado de la práctica final (sección 8) visible en la web (documento de la sesión 6)

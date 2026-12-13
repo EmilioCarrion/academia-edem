@@ -119,7 +119,7 @@
         <h2>Objetivos de la sesión</h2>
         <ol class="ol-dense">
           <li>La pirámide de testing: por qué no todo es del mismo tipo</li>
-          <li>Una base de datos de test aislada: guarda, globalSetup y resetDb</li>
+          <li>Una base de datos de test aislada: .env.test, globalSetup y resetDb</li>
           <li>Tests unitarios con el repositorio mockeado, comprobando qué error</li>
           <li>Tests de integración con Supertest, sin levantar puerto</li>
           <li>Testear rutas protegidas generando JWT válidos</li>
@@ -385,12 +385,11 @@ npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma mi
         <h2>Vitest y una DB de test aislada</h2>
         <aside class="notes">
           35 min (20 de manos a la obra). Un solo concepto: una DB de test que
-          no puede confundirse con la de desarrollo (guarda), que se crea y
+          está separada de la de desarrollo (.env.test), que se crea y
           migra sola (globalSetup) y que se vacía antes de cada test
           (resetDb). Toda la sección se copia de la web (📋 S6·03–12): no
           se teclea nada. El tiempo se usa en leer cada fichero en el
-          proyector y preguntar por qué está cada pieza (regex de la guarda,
-          override, base "postgres", migrate deploy, fileParallelism, orden
+          proyector y preguntar por qué está cada pieza (override, base "postgres", migrate deploy, fileParallelism, orden
           de resetDb).
         
           ⏱ Tramo de más riesgo: 10 bloques sin nada visible hasta el primer npm test (§4.2). Punto de control: a las 17:00 deberías estar empezando los unitarios. No depures setups individuales: quien se atasque, al checkpoint antes de la práctica.
@@ -410,10 +409,8 @@ npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma mi
           sesión 1. dotenv y pg ya están instalados. Primer momento de
           ejecutar: Vitest responde y el script funciona; que nadie se asuste
           por el "code 1". Mientras no haya ningún *.test.ts, Vitest sale
-          antes de ejecutar nada más — ni la guarda ni el globalSetup que
-          vamos a escribir (verificado) — así que todavía no puede tocar
-          ninguna base de datos. Por eso la guarda la vemos actuar con el
-          primer test (doc §4.2).
+          antes de ejecutar nada más — ni el globalSetup que vamos a escribir
+          (verificado) — así que todavía no puede tocar ninguna base de datos.
         </aside>
       </section>
 
@@ -428,42 +425,34 @@ NODE_ENV="test"</code></pre>
         <p class="done-criteria">✓ Cread <code>.env.test</code> y comprobad que git lo ignora: <code>git check-ignore -v .env.test</code> (📋 S6·06)</p>
         <aside class="notes">
           Fichero completo, tres variables. En s6-start no existe
-          .env.test.example (llega en s6-checkpoint): lo crean a mano. Si
-          alguien deja usuario/contraseña fuera de la URL, la guarda pasa
-          (termina en _test) pero globalSetup rompe con "SASL: ... client
+          .env.test.example (llega en s6-checkpoint): lo crean a mano. Que la URL
+          termine en academia_test: si apunta a academia, los tests vacían la
+          base de desarrollo. Si alguien deja usuario/contraseña fuera de la
+          URL, globalSetup rompe con "SASL: ... client
           password must be a string". Vitest no lee .env.test y
           src/config.ts hace import 'dotenv/config', que carga .env. JWT_SECRET
           y NODE_ENV propios de test, nunca los de desarrollo; NODE_ENV="test"
           servirá para saltar el rate limiter. git check-ignore -v .env.test
           debe responder ".gitignore:3:.env.test  .env.test". La solución del repo: una
-          función que carga .env.test por encima de lo que haya y se niega a
-          seguir si la URL no acaba en _test.
+          función que carga .env.test por encima de lo que haya.
         </aside>
       </section>
 
       <section>
-        <span class="badge badge-seguridad">Guarda · copia y lee conmigo</span><span class="copy-id">📋 S6·07</span>
-        <h2>loadTestEnv: se niega a hacer daño</h2>
+        <span class="badge badge-codigo">Copia y lee conmigo</span><span class="copy-id">📋 S6·07</span>
+        <h2>loadTestEnv: carga .env.test por encima</h2>
         <pre><code data-trim data-line-numbers data-copia="S6-07" class="language-typescript">// test/load-test-env.ts
 import { config } from 'dotenv';
 
 export function loadTestEnv() {
   config({ path: '.env.test', override: true, quiet: true });
-  const url = process.env.DATABASE_URL ?? '';
-  if (!/\/\w+_test(\?|$)/.test(url)) {
-    throw new Error(
-      `DATABASE_URL de test no termina en _test: "${url}". ` +
-        'Revisa .env.test',
-    );
-  }
-  return url;
+  return process.env.DATABASE_URL ?? '';
 }</code></pre>
         <aside class="notes">
-          Se copia (📋 S6·07): leed juntos la condición del if, que es la
-          guarda (¿qué URL pasa y cuál no?). Comentario del fichero: carga .env.test por encima de cualquier
-          variable ya definida (override: true) y se niega a seguir si la URL
-          no apunta a una base de datos *_test: los tests hacen deleteMany() y
-          no queremos vaciar la base de datos de desarrollo.
+          Se copia (📋 S6·07). Una frase: los tests borran datos, así que
+          cargamos .env.test por encima de cualquier variable ya definida
+          (override: true) para que vayan contra la base de test y no contra
+          la de desarrollo.
         </aside>
       </section>
 
@@ -512,7 +501,7 @@ export default async function setup() {
           "postgres" (la que Postgres trae siempre) porque academia_test aún
           puede no existir, y desde ahí la creamos. Se ejecuta UNA vez antes de toda la suite: crea la DB de test si no
           existe y le aplica las migraciones. Interpolar dbName en CREATE
-          DATABASE es seguro porque loadTestEnv ya validó el nombre. Segundo
+          DATABASE: dbName sale de vuestro .env.test. Segundo
           paso del resaltado: migrate deploy, no migrate dev — aplica las
           migraciones existentes sin preguntar ni generar nuevas, lo mismo que
           en CI o en producción (en un proceso automático no hay nadie para
@@ -701,23 +690,18 @@ expect(coursesRepository.update).not.toHaveBeenCalled();</code></pre>
 
       <section>
         <span class="badge badge-practica">Ahora vosotros</span>
-        <h2>Primer npm test: globalSetup y guarda</h2>
+        <h2>Primer npm test: el globalSetup en acción</h2>
         <ol>
           <li><code>npm test</code> → <code>migrate deploy</code> aplica tus migraciones a <code>academia_test</code> (2 en la rama de referencia); el test del 403, en verde</li>
-          <li>Apuntad <code>.env.test</code> a la DB de desarrollo con el primer comando de la web (§4.2) y lanzad <code>npm test</code></li>
-          <li>Aborta con <em>Unhandled Error</em>: «DATABASE_URL de test no termina en _test» y <em>Errors 1 error</em>. Es la guarda: ningún test se ha ejecutado. Restaurad con el segundo comando</li>
           <li>Seguid: 404, dueño y ADMIN se copian (📋 S6·14 y S6·15); en el del dueño, a mano solo las comprobaciones</li>
         </ol>
-        <p class="done-criteria">✓ Hecho cuando: la guarda os ha parado una vez y el 403 está en verde</p>
+        <p class="done-criteria">✓ Hecho cuando: la DB de test se ha creado y migrado sola y el 403 está en verde</p>
         <aside class="notes">
-          Esta es la demo de la guarda, pero la hacen ellos: necesita al menos
-          un fichero de test (sin tests, Vitest sale con "No test files found"
-          antes del globalSetup). La migración solo se ve la primera vez; en
-          ejecuciones siguientes dice "No pending migrations to apply". Que
-          vean que la protección no es "acordarse de tener bien el .env.test",
-          sino que el código se niega a hacer daño — la idea de la sesión 4
-          (config.ts que falla al arrancar) aplicada al testing, sin tocar la
-          DB de desarrollo.
+          Primer npm test con un test de verdad: el globalSetup crea
+          academia_test y le aplica las migraciones (sin tests, Vitest sale
+          con "No test files found" antes del globalSetup). La migración solo
+          se ve la primera vez; en ejecuciones siguientes dice "No pending
+          migrations to apply".
         </aside>
       </section>
 
@@ -1361,7 +1345,7 @@ it('lanza un error si algo va mal', async () => {
         <h2>Objetivos de la sesión</h2>
         <ol class="ol-dense">
           <li>La pirámide de testing: por qué no todo es del mismo tipo</li>
-          <li>Una base de datos de test aislada: guarda, globalSetup y resetDb</li>
+          <li>Una base de datos de test aislada: .env.test, globalSetup y resetDb</li>
           <li>Tests unitarios con el repositorio mockeado, comprobando qué error</li>
           <li>Tests de integración con Supertest, sin levantar puerto</li>
           <li>Testear rutas protegidas generando JWT válidos</li>
