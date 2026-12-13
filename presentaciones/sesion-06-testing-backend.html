@@ -273,6 +273,8 @@ npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma mi
           seguridad. El rate limiter se salta en test con NODE_ENV="test".
           Concepto nuevo que nadie ha visto aún: mock (lo definimos antes de
           los unitarios).
+        
+          ⏱ Recorte si vas tarde: no la comentes, queda en la web.
         </aside>
       </section>
 
@@ -304,6 +306,8 @@ npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma mi
           y E2E solo para los caminos más importantes de todo el sistema.
           "Mocks" = dependencias falsas: lo definimos con calma en la sección
           03, antes del primer unitario.
+        
+          ⏱ Recorte si vas tarde: la pirámide entera en 5 min (esta y la comparativa); sáltate la pregunta siguiente.
         </aside>
       </section>
 
@@ -365,6 +369,8 @@ npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma mi
           proyector y preguntar por qué está cada pieza (regex de la guarda,
           override, base "postgres", migrate deploy, fileParallelism, orden
           de resetDb).
+        
+          ⏱ Tramo de más riesgo: 10 bloques sin nada visible hasta el primer npm test (§4.2). Punto de control: a las 17:00 deberías estar empezando los unitarios. No depures setups individuales: quien se atasque, al checkpoint antes de la práctica.
         </aside>
       </section>
 
@@ -1154,6 +1160,8 @@ echo "coverage" &gt;&gt; .gitignore      # que no acabe en git</code></pre>
           Actions u otro; el globalSetup con migrate deploy está pensado justo
           para eso: arranca contra una DB vacía sin intervención manual. Se
           retoma con detalle en el bloque de DevOps.
+        
+          ⏱ Recorte si vas tarde: sáltala, está en la web.
         </aside>
       </section>
 
@@ -1178,6 +1186,8 @@ echo "coverage" &gt;&gt; .gitignore      # que no acabe en git</code></pre>
           Aplicada usa Copilot en modo agente; confirma con coordinación que
           allí no auditan ya tests generados (si lo hacen, esta práctica
           repite: haz obligatorio el paso 5).
+        
+          ⏱ Punto de control 18:30. Quien no tenga la suite en verde: s6-checkpoint (📋 S6·02 / S6·23) y empieza con el resto. Si vas tarde, el paso 5 (DELETE) queda como extra.
         </aside>
       </section>
 
@@ -1317,6 +1327,8 @@ it('lanza un error si algo va mal', async () => {
           queda verificada automáticamente — incluidas las protecciones de
           seguridad, que ahora tienen un test que avisa si alguien las rompe.
           Al terminar, destapa la rama s6-end.
+        
+          ⏱ Recorte si vas tarde: de 15 a 10 min.
         </aside>
       </section>
 

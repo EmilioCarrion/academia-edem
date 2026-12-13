@@ -55,6 +55,15 @@ Han pasado casi dos semanas desde la sesión 5. Hoy no se añade funcionalidad n
 
 **Total:** 240 min = 215 min de trabajo + 25 min de descansos. Manos a la obra: 125 min → **58 %** de los 215.
 
+> 🧑‍🏫 **Profesor · plan de recorte (S3–S5 fueron justas de tiempo).** Puntos de control: a las **17:00** deberías estar empezando los unitarios (§4); a las **18:30**, la práctica. Si vas tarde, recorta en este orden, sin tocar unitarios, Supertest ni la práctica:
+> 1. **Repaso «lo que damos por sabido» (§1):** no lo comentes; queda en la web.
+> 2. **Pirámide (§2):** de 10 a 5 min, solo la slide del triángulo y la comparativa (sáltate la pregunta).
+> 3. **Cobertura y CI (§7):** sáltala; está en la web.
+> 4. **Cierre (§9):** de 15 a 10 min.
+> 5. **Práctica (§8):** el paso 5 (DELETE) queda como extra para quien acabe.
+>
+> **Red de seguridad a las 18:30:** quien no tenga la suite en verde salta a `s6-checkpoint` (📋 S6·02 / S6·23, trae los 14 tests resueltos) y empieza la práctica con el resto. El tramo de más riesgo es el setup (§3): 10 bloques de infraestructura sin nada visible hasta el primer `npm test` de §4.2; no depures setups individuales, manda al checkpoint.
+
 <!-- /alumno:fuera -->
 
 ---
