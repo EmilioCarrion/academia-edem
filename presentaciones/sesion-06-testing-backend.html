@@ -293,13 +293,36 @@ npx prisma migrate dev   # desde tu rama pedirá reset (esperado): npx prisma mi
       <section>
         <span class="badge badge-concepto">Concepto</span>
         <h2>Muchos abajo, pocos arriba</h2>
-        <pre><code data-trim class="language-plaintext">        /\
-       /e2e\          ← pocos, lentos, cubren el flujo completo
-      /------\
-     /integr. \       ← testean varias piezas juntas (API + DB real)
-    /----------\
-   /   unit     \     ← muchos, rápidos, aíslan una sola pieza (mocks)
-  /--------------\</code></pre>
+        <svg viewBox="0 0 1060 430" width="1060" height="430" role="img" aria-label="Pirámide de testing: muchos unitarios abajo, menos de integración en medio, pocos E2E arriba" style="display:block;margin:0 auto;font-family:'Archivo',sans-serif">
+          <!-- bandas -->
+          <polygon points="370,30 470,30 540,140 300,140" fill="#e2622b" fill-opacity="0.18" stroke="#e2622b" stroke-width="2.5"/>
+          <polygon points="300,150 540,150 620,265 220,265" fill="#1b3a6b" fill-opacity="0.12" stroke="#1b3a6b" stroke-width="2.5"/>
+          <polygon points="220,275 620,275 710,400 130,400" fill="#2f7d4f" fill-opacity="0.15" stroke="#2f7d4f" stroke-width="2.5"/>
+          <!-- nombres -->
+          <text x="420" y="98" text-anchor="middle" font-family="'Big Shoulders Display',sans-serif" font-weight="800" font-size="34" fill="#e2622b">E2E</text>
+          <text x="420" y="218" text-anchor="middle" font-family="'Big Shoulders Display',sans-serif" font-weight="800" font-size="36" fill="#1b3a6b">INTEGRACIÓN</text>
+          <text x="420" y="348" text-anchor="middle" font-family="'Big Shoulders Display',sans-serif" font-weight="800" font-size="40" fill="#2f7d4f">UNIT</text>
+          <!-- descripciones -->
+          <g font-size="19" fill="#48597a">
+            <text x="560" y="78">Pocos · todo el sistema desplegado</text>
+            <text x="560" y="104" font-family="'Space Mono',monospace" font-size="15" fill="#e2622b">hoy no</text>
+            <text x="640" y="200">Algunos · API + base de datos real</text>
+            <text x="640" y="226" font-family="'Space Mono',monospace" font-size="15" fill="#1b3a6b">hoy · Supertest</text>
+            <text x="730" y="330">Muchos · una pieza aislada (mocks)</text>
+            <text x="730" y="356" font-family="'Space Mono',monospace" font-size="15" fill="#2f7d4f">hoy · Vitest + vi.mock</text>
+          </g>
+          <!-- eje izquierdo -->
+          <defs>
+            <marker id="pyr-up" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#48597a"/></marker>
+          </defs>
+          <line x1="30" y1="395" x2="30" y2="45" stroke="#48597a" stroke-width="2" marker-end="url(#pyr-up)"/>
+          <g font-family="'Space Mono',monospace" font-size="14" fill="#48597a">
+            <text x="45" y="52">más lentos y caros</text>
+            <text x="45" y="72">más confianza por test</text>
+            <text x="45" y="368">más rápidos</text>
+            <text x="45" y="388">y baratos</text>
+          </g>
+        </svg>
         <aside class="notes">
           Regla práctica: muchos tests unitarios rápidos en la base de la
           pirámide, menos tests de integración cubriendo los flujos críticos,
